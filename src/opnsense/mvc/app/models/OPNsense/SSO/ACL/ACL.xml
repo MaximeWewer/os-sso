@@ -1,6 +1,7 @@
 <?xml version="1.0"?>
 <!--
-  Privileges for the two os-sso pages. Deliberately their own rather than folded into
+  Privileges for the two os-sso pages and the Logout menu item. The pages' are
+  deliberately their own rather than folded into
   page-system-usermanager: diagnostics exposes IdP endpoints and the list of open SSO
   sessions (read-only, but not something every operator needs), and the VPN page
   decides how tunnels get authenticated.
@@ -20,4 +21,18 @@
             <pattern>api/sso/diagnostics/*</pattern>
         </patterns>
     </page-system-sso-diagnostics>
+    <!--
+      Menu.xml re-points Lobby > Logout to /api/sso/logout, and the menu only shows an
+      item whose url one of the user's privileges matches. Core's page-system-login-logout
+      covers index.php*, not this url, so without a privilege of its own the Logout item
+      disappears for every user without page-all. The endpoint skips the ACL check (it
+      only ends the caller's own session), so this privilege grants nothing beyond the
+      menu item; give it to any group that has page-system-login-logout.
+    -->
+    <page-system-sso-logout>
+        <name>Lobby: Logout</name>
+        <patterns>
+            <pattern>api/sso/logout</pattern>
+        </patterns>
+    </page-system-sso-logout>
 </acl>
