@@ -57,14 +57,22 @@ class OidcController extends ApiControllerBase
     {
         if ($this->session->get('Username') !== null) {
             // A WebGUI login link (a dashboard tile, say) opened by someone already
-            // signed in goes to the GUI. VPN and portal logins, and anything that is
-            // not a top-level navigation, are still refused.
+            // signed in lands where the login would have: the requested page, else the
+            // provider's default, else the dashboard (ReturnUrl). VPN and portal
+            // logins, and anything that is not a top-level navigation, are still
+            // refused.
             if (
                 (string)$this->request->get('vpn') === ''
                 && (string)$this->request->get('cp') === ''
                 && NavigationGuard::isNavigation()
             ) {
-                $this->response->redirect('/', true);
+                try {
+                    $auth = $this->authServer($this->request->get('provider'));
+                } catch (\RuntimeException $e) {
+                    $auth = null;
+                }
+                $requested = (string)($this->request->get('url') ?? '');
+                $this->response->redirect($this->landing($requested, $auth), true);
                 return gettext('Already logged in.');
             }
             $this->response->setStatusCode(400, 'Bad Request');
