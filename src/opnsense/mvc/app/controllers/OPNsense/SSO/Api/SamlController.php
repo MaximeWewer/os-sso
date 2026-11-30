@@ -55,6 +55,23 @@ class SamlController extends ApiControllerBase
     public function loginAction()
     {
         if ($this->session->get('Username') != null) {
+            // As in OidcController::loginAction(): a signed-in user's WebGUI login link
+            // lands where the login would have; VPN, portal, and non-navigation
+            // requests are still refused.
+            if (
+                (string)$this->request->get('vpn') === ''
+                && (string)($this->request->get('cp') ?? '') === ''
+                && NavigationGuard::isNavigation()
+            ) {
+                try {
+                    $auth = $this->authServer($this->request->get('provider'));
+                } catch (\RuntimeException $e) {
+                    $auth = null;
+                }
+                $requested = (string)($this->request->get('url') ?? '');
+                $this->response->redirect($this->landing($requested, $auth), true);
+                return gettext('Already logged in.');
+            }
             $this->response->setStatusCode(400, 'Bad Request');
             return gettext('Already logged in.');
         }

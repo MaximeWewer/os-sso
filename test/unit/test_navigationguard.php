@@ -45,11 +45,22 @@ withDest(null, fn() => nothrow(
 ));
 withDest('', fn() => nothrow(fn() => NavigationGuard::assertNavigation(), 'an empty header too'));
 
+foreach (['document', 'Document', null, ''] as $dest) {
+    withDest($dest, fn() => truthy(
+        NavigationGuard::isNavigation(),
+        'isNavigation agrees for ' . var_export($dest, true)
+    ));
+}
+
 foreach (['image', 'iframe', 'script', 'empty', 'object', 'style'] as $dest) {
     withDest($dest, fn() => throws(
         fn() => NavigationGuard::assertNavigation(),
         'not a top-level navigation',
         "refuses a request made for a {$dest}"
+    ));
+    withDest($dest, fn() => falsy(
+        NavigationGuard::isNavigation(),
+        "isNavigation is false for a {$dest}"
     ));
 }
 
