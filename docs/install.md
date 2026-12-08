@@ -25,8 +25,9 @@ Then reload the WebGUI (or reboot). The new server types appear under
 
 os-sso points **Lobby ▸ Logout** at its own logout endpoint, so the menu shows that item
 only to users with the *Lobby: Logout* privilege (`page-system-sso-logout`). Members of
-groups with *All pages* already have it; add it to any other group whose members should
-see Logout, local or SSO.
+groups with *All pages* already have it, and installing or upgrading grants it to every
+group and user that holds core's `page-system-login-logout`. Add it to any group
+created afterwards whose members should see Logout, local or SSO.
 
 ## Firmware upgrades and removal
 
