@@ -134,6 +134,31 @@ else
     ko "diagnostics served to an anonymous caller"
 fi
 
+# --- 4b. a signed-in user's login link -----------------------------------------
+# A dashboard tile linking to the login endpoint lands where a login would, instead of
+# a 400; VPN, portal and subresource requests are still refused (SignedInLogin).
+echo ">>> case 4b: a signed-in user's WebGUI login link lands on the GUI"
+signedin() { curl -sk -b "$W/jar" -o /dev/null -w '%{http_code} %{redirect_url}' "$@"; }
+LOGIN_URL="$GUI/api/sso/oidc/login?provider=$PROVIDER"
+R=$(signedin -H 'Sec-Fetch-Dest: document' "$LOGIN_URL")
+check "a top-level navigation is redirected" 302 "${R%% *}"
+case "${R#* }" in "$GUI"/*) ok "it stays on the GUI" ;; *) ko "it left the GUI (${R#* })" ;; esac
+check "no Sec-Fetch-Dest is a navigation too" 302 "$(signedin "$LOGIN_URL" | cut -d' ' -f1)"
+check "the requested page is honoured" "302 $GUI/ui/diagnostics/log/core/system" \
+    "$(signedin -H 'Sec-Fetch-Dest: document' "$LOGIN_URL&url=/ui/diagnostics/log/core/system")"
+R=$(signedin -H 'Sec-Fetch-Dest: document' "$LOGIN_URL&url=//evil.example")
+case "$R" in
+    302\ "$GUI"/*) ok "an off-site url is not followed" ;;
+    *) ko "an off-site url (got: $R)" ;;
+esac
+check "a subresource is still refused" 400 \
+    "$(signedin -H 'Sec-Fetch-Dest: image' "$LOGIN_URL" | cut -d' ' -f1)"
+check "a VPN login is still refused" 400 \
+    "$(signedin -H 'Sec-Fetch-Dest: document' "$LOGIN_URL&vpn=0123abcd" | cut -d' ' -f1)"
+check "a portal login is still refused" 400 \
+    "$(signedin -H 'Sec-Fetch-Dest: document' "$LOGIN_URL&cp=0" | cut -d' ' -f1)"
+is_live "$W/jar" "the session is untouched"
+
 # --- 5. logout CSRF guard ------------------------------------------------------
 echo ">>> case 5: logout is not triggerable cross-site"
 curl -sk -b "$W/jar" -H 'Sec-Fetch-Site: cross-site' -o "$W/logout.html" \
