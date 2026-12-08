@@ -13,6 +13,7 @@ use OPNsense\SSO\AccessPolicy;
 use OPNsense\SSO\IdentityMapper;
 use OPNsense\SSO\GroupMapper;
 use OPNsense\SSO\SessionEstablisher;
+use OPNsense\SSO\SignedInLogin;
 use OPNsense\SSO\SessionRegistry;
 use OPNsense\SSO\VpnAuthorizer;
 use OPNsense\SSO\CaptivePortalAuthorizer;
@@ -56,23 +57,16 @@ class OidcController extends ApiControllerBase
     public function loginAction()
     {
         if ($this->session->get('Username') !== null) {
-            // A WebGUI login link (a dashboard tile, say) opened by someone already
-            // signed in lands where the login would have: the requested page, else the
-            // provider's default, else the dashboard (ReturnUrl). VPN and portal
-            // logins, and anything that is not a top-level navigation, are still
-            // refused.
-            if (
-                (string)$this->request->get('vpn') === ''
-                && (string)$this->request->get('cp') === ''
-                && NavigationGuard::isNavigation()
-            ) {
-                try {
-                    $auth = $this->authServer($this->request->get('provider'));
-                } catch (\RuntimeException $e) {
-                    $auth = null;
-                }
-                $requested = (string)($this->request->get('url') ?? '');
-                $this->response->redirect($this->landing($requested, $auth), true);
+            // A WebGUI login link opened by someone already signed in lands where the
+            // login would have; VPN, portal and non-navigation requests are refused.
+            $to = SignedInLogin::landing(
+                (string)($this->request->get('vpn') ?? ''),
+                (string)($this->request->get('cp') ?? ''),
+                (string)($this->request->get('url') ?? ''),
+                fn() => (string)($this->authServer($this->request->get('provider'))->ssoLoginRedirect ?? '')
+            );
+            if ($to !== null) {
+                $this->response->redirect($to, true);
                 return gettext('Already logged in.');
             }
             $this->response->setStatusCode(400, 'Bad Request');

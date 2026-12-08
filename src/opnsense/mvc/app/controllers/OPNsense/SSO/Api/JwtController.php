@@ -14,6 +14,7 @@ use OPNsense\SSO\IdentityMapper;
 use OPNsense\SSO\GroupMapper;
 use OPNsense\SSO\NavigationGuard;
 use OPNsense\SSO\SessionEstablisher;
+use OPNsense\SSO\SignedInLogin;
 use OPNsense\SSO\RateLimiter;
 use OPNsense\SSO\ReturnUrl;
 use OPNsense\SSO\ServiceScope;
@@ -47,17 +48,16 @@ class JwtController extends ApiControllerBase
     public function loginAction()
     {
         if ($this->session->get('Username') != null) {
-            // As in OidcController::loginAction(): a signed-in user's login link lands
-            // where the login would have, without reading the forwarded token.
-            // Forward-auth only serves the WebGUI, so only non-navigations are refused.
-            if (NavigationGuard::isNavigation()) {
-                try {
-                    $auth = $this->authServer($this->request->get('provider'));
-                } catch (\RuntimeException $e) {
-                    $auth = null;
-                }
-                $requested = (string)($this->request->get('url') ?? '');
-                $this->response->redirect($this->landing($requested, $auth), true);
+            // As for OIDC (see SignedInLogin), without reading the forwarded token.
+            // Forward-auth only serves the WebGUI, so there is no VPN or portal flow.
+            $to = SignedInLogin::landing(
+                '',
+                '',
+                (string)($this->request->get('url') ?? ''),
+                fn() => (string)($this->authServer($this->request->get('provider'))->ssoLoginRedirect ?? '')
+            );
+            if ($to !== null) {
+                $this->response->redirect($to, true);
                 return gettext('Already logged in.');
             }
             $this->response->setStatusCode(400, 'Bad Request');
