@@ -41,6 +41,8 @@ class Config
         self::$instance = new self($root);
         self::$saves = 0;
         self::$reloads = 0;
+        self::$locked = false;
+        self::$lockedSaves = 0;
         Backend::$calls = [];
     }
 
@@ -49,15 +51,40 @@ class Config
         return $this->root;
     }
 
+    /** Whether the code under test holds core's config lock right now. */
+    public static bool $locked = false;
+    /** Saves made while it did. */
+    public static int $lockedSaves = 0;
+
     public function save()
     {
         self::$saves++;
+        if (self::$locked) {
+            self::$lockedSaves++;
+        }
+        self::$locked = false; // core's save() gives the flock up as it writes
         return true;
     }
 
     public function forceReload()
     {
         self::$reloads++;
+        self::$locked = false; // closing the handle drops the flock
+    }
+
+    public function lock($reload = true)
+    {
+        self::$locked = true;
+        if ($reload) {
+            self::$reloads++;
+        }
+        return $this;
+    }
+
+    public function unlock()
+    {
+        self::$locked = false;
+        return $this;
     }
 }
 
