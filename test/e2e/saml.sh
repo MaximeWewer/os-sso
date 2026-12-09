@@ -75,9 +75,14 @@ is_live "$W/jar" "session reaches an authenticated API"
 
 # --- 3. replay ------------------------------------------------------------------
 echo ">>> case 3: the same assertion cannot be replayed"
+# Posted from another browser -- one without the login's binding cookie, as when an
+# attacker has their own response submitted by a victim's browser (login CSRF).
+check "assertion captured before delivery" captured "$(capture "$W/other.b64")"
+check "a response posted by another browser is refused" 400 \
+    "$(curl -sk --data-urlencode "SAMLResponse@$W/other.b64" -o /dev/null -w '%{http_code}' "$ACS")"
 check "assertion captured before delivery" captured "$(capture "$W/resp.b64")"
-check "first delivery accepted" 302 \
-    "$(curl -sk -c "$W/jar1" --data-urlencode "SAMLResponse@$W/resp.b64" -o /dev/null -w '%{http_code}' "$ACS")"
+check "first delivery, from the browser that asked, accepted" 302 \
+    "$(curl -sk -b "$W/cap.jar" -c "$W/jar1" --data-urlencode "SAMLResponse@$W/resp.b64" -o /dev/null -w '%{http_code}' "$ACS")"
 check "replayed assertion refused" 400 \
     "$(curl -sk --data-urlencode "SAMLResponse@$W/resp.b64" -o /dev/null -w '%{http_code}' "$ACS")"
 

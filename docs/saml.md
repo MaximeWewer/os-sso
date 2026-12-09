@@ -58,7 +58,9 @@ when your IdP emits OID-style names (`urn:oid:0.9.2342.19200300.100.1.1`).
 - **HTTP-POST binding** for the AuthnRequest, when the IdP will not take a redirect.
 - **Encrypted assertions** (needs the SP certificate + key).
 - **IdP-initiated login** - an unsolicited assertion proves nothing about who asked to log
-  in, hence off.
+  in, hence off. A login the firewall started is tied to the browser that started it, by
+  a cookie the ACS checks (over HTTPS), so a signed response posted from any other browser
+  is refused; an unsolicited one cannot be.
 
 ## Providers
 
