@@ -73,6 +73,24 @@ vm "rm -f /var/db/os-sso/ratelimit/*.json" >/dev/null
 check "ACS accepts the assertion" 302 "$(ceremony "$W/jar")"
 is_live "$W/jar" "session reaches an authenticated API"
 
+echo ">>> case 2b: a signed-in user's login link lands on the GUI (SignedInLogin)"
+signedin() { curl -sk -b "$W/jar" -o /dev/null -w '%{http_code} %{redirect_url}' "$@"; }
+LOGIN_URL="$GUI/api/sso/saml/login?provider=$PROVIDER"
+check "the requested page is honoured" "302 $GUI/ui/diagnostics/log/core/system" \
+    "$(signedin -H 'Sec-Fetch-Dest: document' "$LOGIN_URL&url=/ui/diagnostics/log/core/system")"
+R=$(signedin -H 'Sec-Fetch-Dest: document' "$LOGIN_URL&url=//evil.example")
+case "$R" in
+    302\ "$GUI"/*) ok "an off-site url is not followed" ;;
+    *) ko "an off-site url (got: $R)" ;;
+esac
+check "a subresource is still refused" 400 \
+    "$(signedin -H 'Sec-Fetch-Dest: image' "$LOGIN_URL" | cut -d' ' -f1)"
+check "a VPN login is still refused" 400 \
+    "$(signedin -H 'Sec-Fetch-Dest: document' "$LOGIN_URL&vpn=0123abcd" | cut -d' ' -f1)"
+check "a portal login is still refused" 400 \
+    "$(signedin -H 'Sec-Fetch-Dest: document' "$LOGIN_URL&cp=0" | cut -d' ' -f1)"
+is_live "$W/jar" "the session is untouched"
+
 # --- 3. replay ------------------------------------------------------------------
 echo ">>> case 3: the same assertion cannot be replayed"
 # Posted from another browser -- one without the login's binding cookie, as when an

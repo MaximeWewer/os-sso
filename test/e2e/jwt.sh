@@ -49,6 +49,21 @@ curl -ks -c "$W/jar" -o /dev/null -H "$HDR: $TOKEN" "$GUI/api/sso/jwt/login?prov
 c=$(curl -ks -b "$W/jar" -o /dev/null -w '%{http_code}' "$GUI/api/core/menu/search")
 check "session cookie authenticated" 200 "$c"
 
+# --- a signed-in user's login link ---------------------------------------------
+echo ">>> case 2b: a signed-in user's login link lands on the GUI (SignedInLogin)"
+signedin() { curl -ks -b "$W/jar" -o /dev/null -w '%{http_code} %{redirect_url}' "$@"; }
+R=$(signedin -H 'Sec-Fetch-Dest: document' "$GUI/api/sso/jwt/login?provider=jwttest&url=/ui/diagnostics/log/core/system")
+check "a navigation lands on the requested page" "302 $GUI/ui/diagnostics/log/core/system" "$R"
+R=$(signedin -H 'Sec-Fetch-Dest: document' "$GUI/api/sso/jwt/login?provider=jwttest&url=//evil.example")
+case "$R" in
+    "302 $GUI"/*) echo "  PASS an off-site url is not followed ($R)"; pass=$((pass+1)) ;;
+    *) echo "  FAIL an off-site url (got: $R)"; fail=$((fail+1)) ;;
+esac
+check "a subresource is still refused" 400 \
+    "$(signedin -H 'Sec-Fetch-Dest: image' "$GUI/api/sso/jwt/login?provider=jwttest" | cut -d' ' -f1)"
+check "and the session is untouched" 200 \
+    "$(curl -ks -b "$W/jar" -o /dev/null -w '%{http_code}' "$GUI/api/core/menu/search")"
+
 # --- negative: untrusted source ----------------------------------------------
 echo ">>> case 3: same token but source not in trusted list -> rejected"
 JWT_TRUSTED='10.99.0.0/16' JWT_PUBKEY="$(cat "$W/pub.pem")" php "$H/add_jwt_authserver.php" >/dev/null
