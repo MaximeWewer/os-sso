@@ -147,11 +147,16 @@ final class CaptivePortalAuthorizer
         if ($node === null) {
             return;
         }
-        if (Deprovisioner::isDeprovisioned($node)) {
-            ConfigLock::with(function () use ($find, $accounts) {
+        // Only for an account this provider is bound to. Matched by username alone, it
+        // may be somebody else's: another directory's "alice", which the login path's
+        // binding rules would never let this one claim -- and reviving it would hand her
+        // account back, API keys included, on the strength of this provider's word.
+        $ours = fn(\SimpleXMLElement $n) => $accounts->isClaimedBy($n, $providerName);
+        if (Deprovisioner::isDeprovisioned($node) && $ours($node)) {
+            ConfigLock::with(function () use ($find, $accounts, $ours) {
                 // Re-find: the lock reloads config.xml, so the node found above is stale.
                 $fresh = $find();
-                if ($fresh !== null && Deprovisioner::reviveNode($fresh, $accounts)) {
+                if ($fresh !== null && $ours($fresh) && Deprovisioner::reviveNode($fresh, $accounts)) {
                     $accounts->persist((string)$fresh->name);
                 }
                 return null;

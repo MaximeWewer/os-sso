@@ -163,6 +163,26 @@ throws(
 nothrow(fn() => CP::authorize('1', 'kc', cpIdentity('carol', [], 'sub-carol'), '10.0.0.1'), 'an enabled account still gets in');
 nothrow(fn() => CP::authorize('1', 'kc', cpIdentity('dave', [], 'sub-dave'), '10.0.0.1'), 'and so does an identity with no local account at all');
 
+if (stateDirUsable()) {
+    // A deprovisioned account comes back on the portal only for the provider bound to
+    // it: matched by username alone, it can be another directory's person.
+    Tree::build([
+        ['name' => 'erin', 'uid' => '2110', 'scrambled_password' => '1', 'sso_owned' => '1',
+            'sso_subject' => 'other|sub-e', 'sso_deprovisioned' => '1', 'disabled' => '1'],
+        ['name' => 'frank', 'uid' => '2111', 'scrambled_password' => '1', 'sso_owned' => '1',
+            'sso_subject' => 'kc|sub-f', 'sso_deprovisioned' => '1', 'disabled' => '1'],
+    ]);
+    throws(
+        fn() => CP::authorize('1', 'kc', cpIdentity('erin', [], 'sub-not-erin'), '10.0.0.1'),
+        'disabled or expired',
+        'another provider\'s deprovisioned account is not revived by a username match'
+    );
+    nothrow(
+        fn() => CP::authorize('1', 'kc', cpIdentity('frank', [], 'sub-f'), '10.0.0.1'),
+        'the bound provider still revives its own'
+    );
+}
+
 T::group('CaptivePortalAuthorizer: a grant that cannot be recorded is given back');
 
 // The portal reaches the network without going through IdentityMapper, so it is the one
