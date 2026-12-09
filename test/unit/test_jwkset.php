@@ -68,3 +68,35 @@ $keys = JwkSet::parse(['keys' => [$rsaJwk, array_merge($ecJwk, ['crv' => 'P-521'
 eq(['r1'], array_keys($keys), 'a key on an unsupported curve is dropped, not fatal to the set');
 
 throws(fn() => JwkSet::parse(['keys' => []], []), 'did not contain any keys', 'an empty set is still refused');
+
+T::group('EC keys whose coordinates start with a zero byte');
+
+// OpenSSL drops leading zero bytes from a coordinate, so about one P-256 key in 64 has a
+// short x or y. Published short, a strict IdP refuses our key; received short, php-jwt
+// could not build the IdP's. Find such a key rather than wait for one.
+$short = null;
+for ($i = 0; $i < 4000 && $short === null; $i++) {
+    $k = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+    $d = openssl_pkey_get_details($k)['ec'];
+    if (strlen($d['x']) < 32 || strlen($d['y']) < 32) {
+        openssl_pkey_export($k, $shortPem);
+        $short = $d;
+    }
+}
+if ($short === null) {
+    T::skip('the group', 'no key with a short coordinate turned up');
+} else {
+    $published = OPNsense\SSO\ClientAuth::publicJwks($shortPem, 'ES256', 'c1')['keys'][0];
+    eq(
+        [43, 43],
+        [strlen($published['x']), strlen($published['y'])],
+        'our published key carries full-length coordinates'
+    );
+    $shortJwk = ['kty' => 'EC', 'kid' => 's1', 'crv' => 'P-256', 'x' => $b64($short['x']), 'y' => $b64($short['y'])];
+    $keys = JwkSet::parse(['keys' => [$shortJwk]], ['ES256']);
+    $decoded = nothrow(
+        fn() => JWT::decode(JWT::encode($claims, $shortPem, 'ES256', 's1'), $keys),
+        'an IdP key published short still verifies'
+    );
+    eq('u1', $decoded->sub ?? null, 'with its claims');
+}

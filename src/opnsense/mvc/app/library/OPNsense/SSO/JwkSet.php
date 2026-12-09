@@ -43,9 +43,43 @@ final class JwkSet
         'secp256k1' => 'ES256K',
     ];
 
+    /** Coordinate length in bytes, per curve (RFC 7518 section 6.2.1.2). */
+    private const EC_CURVE_BYTES = [
+        'P-256' => 32,
+        'P-384' => 48,
+        'P-521' => 66,
+        'secp256k1' => 32,
+    ];
+
     private const OKP_CURVE_ALG = [
         'Ed25519' => 'EdDSA',
     ];
+
+    /**
+     * Restore the leading zero bytes an EC key's coordinates lost.
+     *
+     * RFC 7518 wants them full-length, and php-jwt builds the key from them as they
+     * are: a coordinate one byte short (one key in 128 on P-256, when the publisher
+     * took it straight from OpenSSL, which drops leading zeros) makes the key unusable.
+     * Padding is lossless, so an IdP that got this wrong still verifies.
+     */
+    private static function padEcPoint(array $jwk): array
+    {
+        $size = self::EC_CURVE_BYTES[(string)($jwk['crv'] ?? '')] ?? 0;
+        if (($jwk['kty'] ?? '') !== 'EC' || $size === 0) {
+            return $jwk;
+        }
+        foreach (['x', 'y'] as $c) {
+            if (!is_string($jwk[$c] ?? null)) {
+                continue;
+            }
+            $raw = base64_decode(strtr($jwk[$c], '-_', '+/'), true);
+            if ($raw !== false && strlen($raw) < $size) {
+                $jwk[$c] = rtrim(strtr(base64_encode(str_pad($raw, $size, "\0", STR_PAD_LEFT)), '+/', '-_'), '=');
+            }
+        }
+        return $jwk;
+    }
 
     /**
      * @param array $raw the JWKS document, decoded to arrays
@@ -59,6 +93,9 @@ final class JwkSet
         $algorithm = $jwt === '' ? null : self::algorithm($jwt, $advertised);
         if (isset($raw['keys']) && is_array($raw['keys'])) {
             foreach ($raw['keys'] as $i => $jwk) {
+                if (is_array($jwk)) {
+                    $raw['keys'][$i] = $jwk = self::padEcPoint($jwk);
+                }
                 if (!is_array($jwk) || isset($jwk['alg'])) {
                     continue;
                 }

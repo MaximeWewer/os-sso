@@ -372,16 +372,21 @@ final class ClientAuth
             if ($curve === '') {
                 throw new \RuntimeException('unsupported EC curve for a JWK');
             }
+            // Full-length coordinates (RFC 7518 section 6.2.1.2): OpenSSL drops leading
+            // zero bytes, and a strict IdP refuses the short form -- one key in 128.
+            $size = self::JWK_CURVE_BYTES[$curve];
             $jwk += [
                 'kty' => 'EC',
                 'crv' => $curve,
-                'x' => self::b64u((string)$details['ec']['x']),
-                'y' => self::b64u((string)$details['ec']['y']),
+                'x' => self::b64u(str_pad((string)$details['ec']['x'], $size, "\0", STR_PAD_LEFT)),
+                'y' => self::b64u(str_pad((string)$details['ec']['y'], $size, "\0", STR_PAD_LEFT)),
             ];
             return ['keys' => [$jwk]];
         }
         throw new \RuntimeException('only RSA and EC client keys can be published as a JWK');
     }
+
+    private const JWK_CURVE_BYTES = ['P-256' => 32, 'P-384' => 48, 'P-521' => 66];
 
     private const JWK_CURVES = [
         'prime256v1' => 'P-256',
