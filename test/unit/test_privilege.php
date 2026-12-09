@@ -111,3 +111,19 @@ eq('0,2100,2101', (string)Tree::group($root, 'admins')->member, 'writing the lis
 // membership, not only through its uid.
 truthy(Privilege::isPrivilegedAccount(Tree::user($root, 'root')), 'root is privileged');
 truthy(Privilege::isPrivilegedAccount(Tree::user($root, 'alice')), 'and so is the other admins member');
+
+T::group('Privilege: what hands over the firewall');
+
+foreach (['page-system-groupmanager', 'page-system-usermanager-addprivs', 'page-system-authservers', 'page-diagnostics-configurationhistory', 'page-system-firmware-manualupdate'] as $priv) {
+    truthy(Privilege::isEscalation($priv), "$priv is an escalation");
+}
+falsy(Privilege::isEscalation('page-diagnostics-log'), 'a log page is not');
+
+$dir = sys_get_temp_dir() . '/os-sso-acl-' . getmypid();
+@mkdir("$dir/OPNsense/Thing/ACL", 0700, true);
+file_put_contents("$dir/OPNsense/Thing/ACL/ACL.xml", '<acl>'
+    . '<page-thing-root><name>Thing</name><authority>unrestricted</authority></page-thing-root>'
+    . '<page-thing-view><name>Thing view</name><authority>limited</authority></page-thing-view>'
+    . '<page-thing-plain><name>Plain</name></page-thing-plain></acl>');
+eq(['page-thing-root' => true], Privilege::unrestrictedPrivs("$dir/*/*/ACL/ACL.xml"), 'an ACL file\'s unrestricted privileges are read, and only those');
+@unlink("$dir/OPNsense/Thing/ACL/ACL.xml");

@@ -30,12 +30,78 @@ final class Privilege
      * the ones this list protects. Restoring config.xml can grant any of those privileges
      * and is therefore equivalent to already holding them.
      */
+    /**
+     * Privileges that hand over the firewall, whatever else a holder is limited to.
+     *
+     * OPNsense 26.7 marks these itself (<authority>unrestricted</authority> in the ACL
+     * files, read by unrestrictedPrivs()); this list is the floor, and covers releases
+     * that do not mark them: editing users or groups or their privileges (25.7/26.1
+     * split them over three entries), editing authentication servers (default groups
+     * for the accounts they create, os-sso's group mapping), restoring or reverting the
+     * configuration, firmware and packages, XMLRPC (the HA sync writes the whole
+     * configuration), and the pages core 26.7 flags.
+     */
     public const ESCALATION_PRIVS = [
         'page-all',
-        'page-diagnostics-backup-restore',
         'user-shell-access',
         'page-system-usermanager',
+        'page-system-usermanager-addprivs',
+        'page-system-groupmanager',
+        'page-system-authservers',
+        'page-diagnostics-backup-restore',
+        'page-diagnostics-configurationhistory',
+        'page-diagnostics-authentication',
+        'page-system-firmware-manualupdate',
+        'page-xmlrpclibrary',
+        'page-system-advanced-admin',
+        'page-system-advanced-misc',
+        'page-system-generalsetup',
+        'page-wizard-system',
+        'page-interfaces',
+        'page-interfaces-ppps',
+        'page-interfaces-ppps-edit',
+        'page-diagnostics-wirelessstatus',
     ];
+
+    /** Where core and plugins keep their ACL files. */
+    public const ACL_GLOB = '/usr/local/opnsense/mvc/app/models/*/*/ACL/ACL.xml';
+
+    /** @var array<string,true>|null */
+    private static ?array $unrestricted = null;
+
+    /**
+     * Every privilege an installed ACL file marks <authority>unrestricted</authority>.
+     *
+     * @return array<string,true>
+     */
+    public static function unrestrictedPrivs(?string $glob = null): array
+    {
+        if ($glob === null && self::$unrestricted !== null) {
+            return self::$unrestricted;
+        }
+        $found = [];
+        foreach (glob($glob ?? self::ACL_GLOB) ?: [] as $file) {
+            $acl = @simplexml_load_file($file); // @ - an unreadable file marks nothing
+            if ($acl === false) {
+                continue;
+            }
+            foreach ($acl->children() as $priv) {
+                if (strtolower(trim((string)($priv->authority ?? ''))) === 'unrestricted') {
+                    $found[$priv->getName()] = true;
+                }
+            }
+        }
+        if ($glob === null) {
+            self::$unrestricted = $found;
+        }
+        return $found;
+    }
+
+    /** Whether one privilege hands over the firewall. */
+    public static function isEscalation(string $priv): bool
+    {
+        return in_array($priv, self::ESCALATION_PRIVS, true) || isset(self::unrestrictedPrivs()[$priv]);
+    }
 
     /**
      * Whether directory input may manage this group's membership without an explicit
@@ -71,7 +137,7 @@ final class Privilege
     {
         foreach ($node->priv as $priv) {
             foreach (array_filter(array_map('trim', explode(',', (string)$priv))) as $p) {
-                if (in_array($p, self::ESCALATION_PRIVS, true)) {
+                if (self::isEscalation($p)) {
                     return true;
                 }
             }
