@@ -56,7 +56,8 @@ vm()   { vagrant ssh -c "sudo sh -c '$1'" 2>/dev/null | tr -d '\r'; }
 
 echo "=== os-sso OpenVPN web-auth with a real client (idp=$IDP) ==="
 
-command -v openvpn >/dev/null || { echo "  SKIP openvpn is not installed on the host"; exit 0; }
+# 77: skipped, not passed -- run-all.sh reports it as such rather than as a pass.
+command -v openvpn >/dev/null || { echo "  SKIP openvpn is not installed on the host"; exit 77; }
 
 # Point the VPN web-auth setting at the provider under test and re-render vpn.conf: the
 # server hands the client a WEB_AUTH url built from that setting, so a suite driving one

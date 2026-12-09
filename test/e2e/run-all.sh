@@ -109,7 +109,12 @@ run_host() {
     SSO_GUI_PORT="$PORT" SSO_GUI_URL="$GUI_URL" IDP="$IDP" IDP_BASE="$IDP_BASE" \
     IDP_USER="$IDP_USER" IDP_PASS="$IDP_PASS" \
     SSO_PROVIDER="$OIDC_PROVIDER" SSO_SAML_PROVIDER="$SAML_PROVIDER" \
-        bash "./$1.sh" || rc=1
+        bash "./$1.sh"
+    case $? in
+        0) ;;
+        77) skipped="$skipped $1" ;;
+        *) rc=1 ;;
+    esac
 }
 
 run_vm() {
@@ -117,6 +122,7 @@ run_vm() {
     vagrant ssh -c "sudo sh /home/vagrant/os-sso/test/e2e/$1.sh" 2>/dev/null || rc=1
 }
 
+skipped=''
 sync_vm_clock
 assert_idp_hosts
 
@@ -127,5 +133,6 @@ for suite in $WANT; do
 done
 
 echo ""
+[ -z "$skipped" ] || echo "### SKIPPED:$skipped"
 [ "$rc" -eq 0 ] && echo "### ALL SUITES PASSED" || echo "### SOME SUITES FAILED"
 exit "$rc"
