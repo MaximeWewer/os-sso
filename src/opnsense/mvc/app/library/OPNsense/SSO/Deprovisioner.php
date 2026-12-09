@@ -66,6 +66,16 @@ final class Deprovisioner
                     return false;
                 }
                 $username = (string)$node->name;
+                // An account with a password of its own is somebody's local login as
+                // well, whatever binding it picked up: not the IdP's to switch off.
+                if ((new LocalAccountWriter())->hasUsableLocalPassword($node)) {
+                    syslog(LOG_WARNING, sprintf(
+                        "os-sso: NOT deprovisioning '%s' refused by %s -- it has a local password",
+                        $username,
+                        $identity->authServer
+                    ));
+                    return false;
+                }
                 if (Privilege::isPrivilegedAccount($node)) {
                     syslog(LOG_WARNING, sprintf(
                         "os-sso: NOT deprovisioning privileged account '%s' refused by %s -- " .
