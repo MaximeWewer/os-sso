@@ -16,7 +16,9 @@ Access).
    inject the token in the configured header (default `X-Auth-Request-Jwt`, or
    `Authorization: Bearer`).
 
-Only asymmetric algorithms (`RS256`/`ES256`/…) are accepted; `exp`/`nbf` are enforced.
+Only asymmetric algorithms (`RS256`/`ES256`/…) are accepted; `exp`/`nbf` are enforced,
+with the **Clock skew tolerance** (default 60 s, at most 300 s) for a proxy whose clock
+drifts from the firewall's.
 
 ## Proxies that start the login themselves
 

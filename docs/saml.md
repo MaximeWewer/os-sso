@@ -15,6 +15,8 @@ Two ways, and anything filled in by hand wins over the document:
   since TLS only says which host sent the thing that names every future signing key.
 - By hand: **IdP EntityID**, **IdP SSO URL** (HTTP-Redirect) and the **IdP x509
   certificate** (full PEM of the signing cert - not a fingerprint).
+- **IdP SLO URL** (optional): the IdP's Single Logout endpoint. Empty disables SLO - the
+  WebGUI Logout then only ends the local session.
 
 ## SP endpoints
 
@@ -38,7 +40,8 @@ it has no query string to sign.
 - **At least one attribute.** An empty `<AttributeStatement/>` is invalid per the schema
   and the strict validation rejects it - and you need the groups attribute anyway.
 
-Map the NameID to the username; set the username/email/display-name attributes explicitly
+**NameID format** is what the AuthnRequest asks for: `persistent` suits most IdPs, some
+want `unspecified` or `emailAddress`. Map the NameID to the username; set the username/email/display-name attributes explicitly
 when your IdP emits OID-style names (`urn:oid:0.9.2342.19200300.100.1.1`).
 
 ## Optional, all off by default
@@ -56,7 +59,10 @@ when your IdP emits OID-style names (`urn:oid:0.9.2342.19200300.100.1.1`).
 - **Sign the SP metadata** (needs the SP certificate + key) - for federations that only
   load signed metadata (Shibboleth, eduGAIN). Signed with SHA-256, digest included.
 - **HTTP-POST binding** for the AuthnRequest, when the IdP will not take a redirect.
-- **Encrypted assertions** (needs the SP certificate + key).
+- **Require signed response** - the `Response` message signed as well as the assertion;
+  turn it on whenever the IdP can, it closes off signature-wrapping.
+- **Encrypted assertions** (needs the SP certificate + key), and **Require encrypted
+  NameID** for the NameID alone.
 - **IdP-initiated login** - an unsolicited assertion proves nothing about who asked to log
   in, hence off. A login the firewall started is tied to the browser that started it, by
   a cookie the ACS checks (over HTTPS), so a signed response posted from any other browser

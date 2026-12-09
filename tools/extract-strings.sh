@@ -14,7 +14,12 @@ trap 'rm -rf "$STAGE"' EXIT HUP INT TERM
 mkdir -p "$ROOT/lang"
 cd "$ROOT"
 
-find src \( -name '*.php' -o -name '*.inc' -o -name '*.volt' \) \
+command -v python3 >/dev/null 2>&1 || {
+    echo "os-sso: python3 is missing (it stages the XML files' strings)" >&2
+    exit 1
+}
+
+find src \( -name '*.php' -o -name '*.inc' -o -name '*.volt' -o -name '*.xml' \) \
     | grep -v '/vendor/' \
     | sort > "$STAGE/POTFILES"
 
@@ -23,6 +28,17 @@ find src \( -name '*.php' -o -name '*.inc' -o -name '*.volt' \) \
 # surrounding HTML is enough to swallow whatever it did reach. Stage each view as
 # its lang._() calls and nothing else, one output line per input line, so the #:
 # references still name the volt line the string came from.
+# Forms, menus, ACLs and models: their text is translated at display time, so it has to
+# be in the template too (tools/xml-strings.py).
+while read -r f; do
+    case "$f" in
+        *.xml) ;;
+        *) continue ;;
+    esac
+    mkdir -p "$STAGE/$(dirname "$f")"
+    python3 -I "$ROOT/tools/xml-strings.py" "$f" "$STAGE/$f"
+done < "$STAGE/POTFILES"
+
 while read -r f; do
     case "$f" in
         *.volt) ;;

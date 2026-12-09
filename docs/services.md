@@ -20,6 +20,12 @@ A provider whose **Applies to** does not list `webgui` gets no button - and its 
 endpoint refuses a WebGUI login, which is the half that matters: the button is only the
 part an attacker does not need.
 
+A login link opened by someone **already signed in** (a dashboard tile, a bookmark, an IdP
+app launcher) does not start a second login: it lands where the login would have - the
+page the link asks for (`url=`), else the provider's **Default landing URL**, else the
+dashboard. A VPN or portal login link, or a request the browser does not report as a
+top-level navigation, is still refused.
+
 ## Captive Portal
 
 1. Add the OIDC/SAML server.
@@ -147,6 +153,11 @@ Initialization Sequence Completed
 and on the firewall: `os-sso vpn: authorized tunnel for 'kctest' from 10.0.2.2`.
 
 ## Logout
+
+The WebGUI's **Logout** menu item needs the *Lobby: Logout* privilege
+(`page-system-sso-logout`). Groups with *All pages* have it, and installing or upgrading
+gives it to every group and user that has core's own Logout privilege; a group created
+later needs it added, or its members see no Logout item - see [Install](install.md).
 
 The WebGUI **Logout** button performs Single Logout: it ends the IdP session for OIDC
 (`end_session_endpoint`) and SAML, and falls back to the normal local logout for password

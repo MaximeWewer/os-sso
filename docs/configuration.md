@@ -6,16 +6,19 @@ only what is easy to get wrong, and shared by all three types.
 
 | Option | What to watch |
 |---|---|
-| **Applies to** | Which of *webgui*, *portal*, *vpn* this provider serves. Empty = all three, so a provider added for the portal is also a WebGUI door. |
+| **Applies to** (OIDC/SAML) | Which of *webgui*, *portal*, *vpn* this provider serves. Empty = all three, so a provider added for the portal is also a WebGUI door. JWT forward-auth has no such field: it only ever serves the WebGUI. |
 | **Base URL** (required, OIDC/SAML) | Every URL the IdP is given is built from it; the fallback would trust the request `Host`. Mind a reverse proxy or port-forward - see [Security](security.md#the-base-url). |
 | **Username claim/attribute** | Must be immutable and IdP-administered: `preferred_username`, not `email`. |
 | **Required groups** | Empty lets in *every* account the IdP authenticates - WebGUI, portal and VPN alike. |
 | **Automatic user creation** | Off by default; on, it writes users into `config.xml` with no local password. |
 | **Strict account binding** | On for a newly added server. Turn it off only when two servers front the *same* directory - see [Account binding](security.md#account-binding). |
+| **Default groups** | Granted to every account this provider signs in, whatever the IdP asserts - so never a privileged group unless that is the point. |
 | **Group mapping** | An explicit mapping may target ACL-bearing groups (including `admins`); the 1:1 name fallback refuses every group carrying firewall privileges. |
 | **Strict group sync** | Off = additive. On, revokes only what os-sso granted, never the last privileged member. |
 | **Deprovision on refused login** | Disables the account behind a refused login, and re-enables it when the IdP allows that account again. Does nothing without *Required groups*. |
 | **Maximum session lifetime** | The WebGUI timeout is *idle*-only. Applies to the portal client and the VPN tunnel too (capped at 24 h there) - see [Sessions](security.md#sessions). |
+| **Default landing URL** | Where a WebGUI login lands when no page was requested (a same-site path such as `/ui/dashboard`). Also where a user who is already signed in lands when opening a login link. |
+| **Login button label** / **Hide login button** | The button's text (defaults to the server name), or no button at all while the login link keeps working - see [WebGUI](services.md#webgui). |
 | **SCIM provisioning** | Token **and** source addresses, both required - see [SCIM](scim.md). |
 | **SCIM may create groups** | Off by default. Created groups carry no privilege, and the IdP manages only the ones it created. |
 

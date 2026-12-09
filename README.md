@@ -92,7 +92,7 @@ redirect/ACS URL to register at the other end.
   **trusted proxy IPs** - required, since that is what stops anyone else forging the
   header.
 
-Then mind three fields whatever the type: **Applies to** (empty = all three doors),
+Then mind three fields: **Applies to** (OIDC/SAML; empty = all three doors),
 **Required groups** (empty lets in every account the IdP authenticates) and **Username
 claim** (must be immutable - `preferred_username`, not `email`). The rest of the options,
 with what each one decides: [docs/configuration.md](docs/configuration.md).
