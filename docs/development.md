@@ -9,7 +9,7 @@ against a Vagrant OPNsense VM with Authentik and Keycloak in Docker, driving rea
 ceremonies and a real OpenVPN client.
 
 ```sh
-php test/unit/run.php                                       # ~590 assertions, no setup
+php test/unit/run.php                                       # ~1,000 assertions, no setup
 cd test && vagrant up && (cd idp && ./up.sh)                # bring the lab up
 SSO_GUI_URL=https://192.168.60.10 test/e2e/run-all.sh       # ~175 checks, either IdP
 ```

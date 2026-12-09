@@ -121,7 +121,7 @@ Docker), plus the translation template:
 [docs/development.md](docs/development.md), [`test/`](test/).
 
 ```sh
-php test/unit/run.php    # ~590 assertions, no setup
+php test/unit/run.php    # ~1,000 assertions, no setup
 ```
 
 ## License
