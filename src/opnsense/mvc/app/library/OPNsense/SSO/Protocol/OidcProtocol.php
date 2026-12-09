@@ -1061,6 +1061,20 @@ final class OidcProtocol implements ProtocolInterface
     }
 
     /**
+     * The hash at_hash is computed with: the one of the ID token's signature. RS/PS/ES
+     * name its size; EdDSA does not, and Ed25519 -- the only curve accepted here -- signs
+     * with SHA-512 (as OpenID Connect's errata and every EdDSA-signing IdP take it).
+     */
+    public static function atHashAlgorithm(string $alg): string
+    {
+        if ($alg === 'EdDSA' || $alg === 'Ed25519') {
+            return 'sha512';
+        }
+        $bits = (int)substr($alg, -3);
+        return in_array($bits, [384, 512], true) ? 'sha' . $bits : 'sha256';
+    }
+
+    /**
      * Verify at_hash when the ID token carries one: base64url of the left half of the
      * access token's hash, using the hash size of the token's own signing algorithm.
      */
@@ -1069,10 +1083,7 @@ final class OidcProtocol implements ProtocolInterface
         if (!isset($claims->at_hash) || !is_string($claims->at_hash) || $accessToken === '') {
             return; // optional in the code flow; nothing to check against
         }
-        $alg = self::jwsAlg($idToken);
-        $bits = (int)substr($alg, -3);
-        $hashAlg = in_array($bits, [384, 512], true) ? 'sha' . $bits : 'sha256';
-        $digest = hash($hashAlg, $accessToken, true);
+        $digest = hash(self::atHashAlgorithm(self::jwsAlg($idToken)), $accessToken, true);
         $expected = rtrim(strtr(base64_encode(substr($digest, 0, intdiv(strlen($digest), 2))), '+/', '-_'), '=');
         if (!hash_equals($expected, $claims->at_hash)) {
             throw new \RuntimeException('OIDC: at_hash does not match the access token');

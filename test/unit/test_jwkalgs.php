@@ -76,3 +76,11 @@ if (!stateDirUsable()) {
     $decodeUserInfo = new ReflectionMethod($oidc, 'decodeSignedUserinfo');
     eq('alice-sub', $decodeUserInfo->invoke($oidc, $discovery, $userInfoToken)['sub'], 'signed UserInfo uses its own advertised algorithms');
 }
+
+T::group('at_hash: the hash of the ID token\'s signature');
+
+
+eq('sha256', \OPNsense\SSO\Protocol\OidcProtocol::atHashAlgorithm('RS256'), 'RS256 hashes with SHA-256');
+eq('sha384', \OPNsense\SSO\Protocol\OidcProtocol::atHashAlgorithm('ES384'), 'ES384 with SHA-384');
+eq('sha512', \OPNsense\SSO\Protocol\OidcProtocol::atHashAlgorithm('PS512'), 'PS512 with SHA-512');
+eq('sha512', \OPNsense\SSO\Protocol\OidcProtocol::atHashAlgorithm('EdDSA'), 'EdDSA (Ed25519) with SHA-512, not the SHA-256 fallback');
