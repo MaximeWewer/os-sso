@@ -110,7 +110,23 @@ $identity->groups = ['staff'];
 (new GroupMapper([], true))->sync(Tree::user($root, 'alice'), $identity, []);
 eq([], Tree::members($root, 'vpn'), 'a previously granted group the IdP dropped is revoked');
 eq(['2100'], Tree::members($root, 'staff'), 'a hand-assigned group is not revoked');
-eq('staff', AccountStamps::value(Tree::user($root, 'alice'), 'sso_groups'), 'provenance is rewritten to what was granted');
+eq('', AccountStamps::value(Tree::user($root, 'alice'), 'sso_groups'), 'provenance is rewritten to what os-sso granted: not staff, which the operator did');
+$identity->groups = [];
+(new GroupMapper([], true))->sync(Tree::user($root, 'alice'), $identity, []);
+eq(['2100'], Tree::members($root, 'staff'), 'so a hand-assigned group the IdP asserted and then stops asserting is kept');
+
+$root = Tree::build(
+    [['name' => 'alice', 'uid' => '2100', 'scrambled_password' => '1']],
+    [['name' => 'staff', 'gid' => '2001']]
+);
+$identity->groups = ['staff'];
+(new GroupMapper([], true))->sync(Tree::user($root, 'alice'), $identity, []);
+eq('staff', AccountStamps::value(Tree::user($root, 'alice'), 'sso_groups'), 'a group os-sso adds is recorded');
+(new GroupMapper([], true))->sync(Tree::user($root, 'alice'), $identity, []);
+eq('staff', AccountStamps::value(Tree::user($root, 'alice'), 'sso_groups'), 'and stays recorded on the next login that asserts it');
+$identity->groups = [];
+(new GroupMapper([], true))->sync(Tree::user($root, 'alice'), $identity, []);
+eq([], Tree::members($root, 'staff'), 'and is revoked once the IdP stops asserting it');
 
 T::group('GroupMapper: the last member of a privileged group is kept');
 

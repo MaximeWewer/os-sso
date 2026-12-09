@@ -99,6 +99,11 @@ final class GroupMapper
 
         $changed = false;
         $granted = []; // lower-cased group names os-sso holds this user in after this login
+        // What os-sso had granted before this login. A group the IdP asserts that the
+        // user was ALREADY in, and not through os-sso, stays the operator's: recording
+        // it as granted would let a later login, once the IdP stops asserting it, take
+        // away a membership os-sso never gave.
+        $previous = $this->readProvenance($userNode);
 
         foreach ($system->group as $group) {
             $groupName = strtolower((string)$group->name);
@@ -121,8 +126,12 @@ final class GroupMapper
                 ));
                 continue;
             }
-            $changed = $this->addMember($group, $uid) || $changed;
-            $granted[$groupName] = true;
+            if ($this->addMember($group, $uid)) {
+                $changed = true;
+                $granted[$groupName] = true;
+            } elseif (isset($previous[$groupName])) {
+                $granted[$groupName] = true;
+            }
         }
 
         if ($this->reconcile) {
