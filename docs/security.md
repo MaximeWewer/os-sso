@@ -55,6 +55,14 @@ have, delete the account that should not hold that uid - usually the one os-sso 
 and check the remaining account's groups again, since a delete can drop its uid from
 them. The next login or SCIM push recreates the deleted account with a uid of its own.
 
+What os-sso records about an account (ownership, IdP binding, SCIM reference) is kept
+against its uid *and* its uuid. OPNsense gives an account created by hand the lowest free
+uid, which can be a deleted SSO account's; up to 2026.11.2 that new account inherited the
+deleted one's record, so the IdP user behind it signed into the new account. Records now
+name their account, and a record left by a deleted one is ignored and dropped. On
+upgrade, an account recorded as created by SSO that has a local password is logged as
+one to check.
+
 ## Groups
 
 An OPNsense group carrying **any ACL privilege** only ever gains members through an

@@ -60,6 +60,55 @@ $gone->addAttribute('uid', '1999');
 eq(1, AccountStamps::prune(), 'one orphan is pruned');
 eq(['2003'], array_map(fn($a) => (string)$a['uid'], iterator_to_array($root->OPNsense->SSO->accounts->account, false)), 'the live one stays');
 
+T::group('AccountStamps: a deleted account\'s record does not pass to the next holder of its uid');
+
+// Core gives a new account the lowest free uid: delete alice, create bob by hand, and
+// bob gets alice's uid. Her record must not make him hers.
+$writer = new LocalAccountWriter();
+$root = Tree::build();
+$alice = $writer->create(['name' => 'alice', 'sso_subject' => 'entra|sub-a']);
+$uid = (string)$alice->uid;
+truthy((string)$root->OPNsense->SSO->accounts->account[0]['user'] !== '', 'a record names its account');
+unset($root->system->user[0]);
+$bob = $root->system->addChild('user');
+$bob->addAttribute('uuid', 'b0b00000-0000-4000-8000-000000000000');
+$bob->addChild('name', 'bob');
+$bob->addChild('uid', $uid);
+$bob->addChild('password', '$2y$10$abcdefghijklmnopqrstuv');
+falsy($writer->isSsoManaged($bob), 'the new holder of the uid is not an SSO account');
+eq('', $writer->bindingFor($bob, 'entra'), 'and carries no IdP binding');
+eq(null, $writer->findBySubject('entra|sub-a'), 'so the deleted account\'s login finds nobody');
+AccountStamps::set($bob, 'sso_groups', 'staff');
+eq(1, count($root->OPNsense->SSO->accounts->account), 'a record of his own replaces the stale one');
+eq('', AccountStamps::value($bob, 'sso_subject'), 'without the stale binding');
+eq(0, AccountStamps::prune(), 'nothing left to prune');
+
+$root = Tree::build([['name' => 'carl', 'uid' => '2040']]);
+Tree::user($root, 'carl')->addAttribute('uuid', 'ca400000-0000-4000-8000-000000000000');
+$stale = $root->addChild('OPNsense')->addChild('SSO')->addChild('accounts')->addChild('account');
+$stale->addAttribute('uid', '2040');
+$stale->addAttribute('user', 'dead0000-0000-4000-8000-000000000000');
+$stale->addChild('sso_owned', '1');
+falsy($writer->isSsoManaged(Tree::user($root, 'carl')), 'a record naming another account is not read');
+eq(1, AccountStamps::prune(), 'and is pruned');
+
+T::group('AccountStamps: records written before they named their account');
+
+$root = Tree::build([['name' => 'dora', 'uid' => '2050'], ['name' => 'ed', 'uid' => '2051'], ['name' => 'ed2', 'uid' => '2051']]);
+$legacy = $root->addChild('OPNsense')->addChild('SSO')->addChild('accounts');
+foreach (['2050', '2051', '2099'] as $u) {
+    $r = $legacy->addChild('account');
+    $r->addAttribute('uid', $u);
+    $r->addChild('sso_owned', '1');
+}
+truthy($writer->isSsoManaged(Tree::user($root, 'dora')), 'a legacy record is still read');
+eq(1, AccountStamps::prune(), 'the record of a uid nobody holds is pruned');
+eq(1, AccountStamps::claimLegacy(), 'only the uid held by one account is tied');
+$dora = Tree::user($root, 'dora');
+eq((string)$dora['uuid'], (string)$legacy->account[0]['user'], 'to that account\'s uuid');
+eq('', (string)$legacy->account[1]['user'], 'a uid two accounts share stays untied');
+eq(0, AccountStamps::claimLegacy(), 'a second run ties nothing');
+
 T::group('AccountStamps: bindings core already erased come back from a backup');
 
 $dir = sys_get_temp_dir() . '/os-sso-backups-' . getmypid();

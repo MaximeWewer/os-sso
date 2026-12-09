@@ -20,10 +20,13 @@ use OPNsense\Core\Config;
  * account then reads as a local one nobody owns, and an SSO login on an admin is
  * refused as a bind to a privileged account.
  *
- * So they live under //OPNsense/SSO/accounts/account[@uid], outside the mount of
- * os-sso's own Settings model (//OPNsense/SSO/settings), where no model rewrites them,
- * and within the section the HA sync carries. Keyed by uid: core never changes it and
- * never hands a deleted account's uid to a new one.
+ * So they live under //OPNsense/SSO/accounts/account[@uid][@user], outside the mount
+ * of os-sso's own Settings model (//OPNsense/SSO/settings), where no model rewrites
+ * them, and within the section the HA sync carries. Keyed by uid, which core never
+ * changes, AND by the account's uuid (@user): core does hand a deleted account's uid to
+ * the next account it creates (the lowest free one), and a record found by uid alone
+ * would give that new account the deleted one's IdP binding and ownership. A record
+ * whose @user is not the account's uuid belongs to an account that is gone.
  *
  * Reads still merge what an account carries the old way, so a configuration nothing
  * has rewritten yet keeps working before migration 1.0.6 moves it; writes clear the
@@ -222,9 +225,9 @@ final class AccountStamps
     public static function prune(): int
     {
         $cfg = Config::getInstance()->object();
-        $uids = [];
+        $uuids = [];
         foreach ($cfg->system->user ?? [] as $user) {
-            $uids[(string)$user->uid] = true;
+            $uuids[(string)$user->uid][] = self::uuidOf($user);
         }
         if (!isset($cfg->OPNsense->SSO->accounts)) {
             return 0;
@@ -232,12 +235,48 @@ final class AccountStamps
         $accounts = $cfg->OPNsense->SSO->accounts;
         $removed = 0;
         for ($i = count($accounts->account) - 1; $i >= 0; $i--) {
-            if (!isset($uids[(string)$accounts->account[$i]['uid']])) {
+            $record = $accounts->account[$i];
+            $owner = (string)$record['user'];
+            $live = $uuids[(string)$record['uid']] ?? null;
+            if ($live === null || ($owner !== '' && !in_array($owner, $live, true))) {
                 unset($accounts->account[$i]);
                 $removed++;
             }
         }
         return $removed;
+    }
+
+    /**
+     * Tie every record that predates @user to the account now holding its uid.
+     *
+     * For configurations written before records carried the account's uuid: the
+     * account holding the uid today is the best evidence there is of whose it is.
+     * Records of uids nobody holds are left to prune().
+     *
+     * @return int records tied
+     */
+    public static function claimLegacy(): int
+    {
+        $cfg = Config::getInstance()->object();
+        if (!isset($cfg->OPNsense->SSO->accounts)) {
+            return 0;
+        }
+        $holders = [];
+        foreach ($cfg->system->user ?? [] as $user) {
+            $holders[(string)$user->uid][] = $user;
+        }
+        $tied = 0;
+        foreach ($cfg->OPNsense->SSO->accounts->account as $record) {
+            $holder = $holders[(string)$record['uid']] ?? [];
+            // Two accounts on one uid (GHSA-wvvw-f723-h7ph): nothing says whose it is.
+            if ((string)$record['user'] !== '' || count($holder) !== 1) {
+                continue;
+            }
+            LocalAccountWriter::ensureUuid($holder[0]);
+            $record->addAttribute('user', self::uuidOf($holder[0]));
+            $tied++;
+        }
+        return $tied;
     }
 
     /** Copy the old children of one field into the record, then drop them. */
@@ -271,10 +310,32 @@ final class AccountStamps
         // isset(), not ??: SimpleXML hands back an empty element, never null, for a
         // child that does not exist.
         $cfg = Config::getInstance()->object();
+        if ($create) {
+            LocalAccountWriter::ensureUuid($user);
+        }
+        $uuid = self::uuidOf($user);
         if (isset($cfg->OPNsense->SSO->accounts)) {
-            foreach ($cfg->OPNsense->SSO->accounts->account as $account) {
-                if ((string)$account['uid'] === $uid) {
+            $accounts = $cfg->OPNsense->SSO->accounts;
+            for ($i = count($accounts->account) - 1; $i >= 0; $i--) {
+                $account = $accounts->account[$i];
+                if ((string)$account['uid'] !== $uid) {
+                    continue;
+                }
+                $owner = (string)$account['user'];
+                if ($owner === '') {
+                    // Written before records named their account (see claimLegacy()).
+                    if ($create) {
+                        $account->addAttribute('user', $uuid);
+                    }
                     return $account;
+                }
+                if ($uuid !== '' && hash_equals($owner, $uuid)) {
+                    return $account;
+                }
+                // A deleted account's record, on the uid core gave this one: never
+                // this account's, and in the way of the record it is about to get.
+                if ($create) {
+                    unset($accounts->account[$i]);
                 }
             }
         }
@@ -286,7 +347,14 @@ final class AccountStamps
         $accounts = isset($sso->accounts) ? $sso->accounts : $sso->addChild('accounts');
         $account = $accounts->addChild('account');
         $account->addAttribute('uid', $uid);
+        $account->addAttribute('user', self::uuidOf($user));
         return $account;
+    }
+
+    /** The account's uuid, '' when it has none. */
+    private static function uuidOf(\SimpleXMLElement $user): string
+    {
+        return (string)($user->attributes()['uuid'] ?? '');
     }
 
     /** Escaped for addChild(), with what XML cannot hold already dropped. */
