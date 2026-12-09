@@ -197,7 +197,12 @@ class SamlController extends ApiControllerBase
             // OpenVPN deferred web-auth path: authorize the tunnel, no WebGUI session.
             $vpn = (string)($state['vpn'] ?? '');
             if ($vpn !== '') {
-                $commonName = VpnAuthorizer::authorize($vpn, $username, (string)($_SERVER['REMOTE_ADDR'] ?? ''));
+                $commonName = VpnAuthorizer::authorize(
+                    $vpn,
+                    $username,
+                    (string)($_SERVER['REMOTE_ADDR'] ?? ''),
+                    (string)$provider
+                );
                 SessionRegistry::recordGrant([
                     'kind' => SessionRegistry::VPN,
                     'username' => $username,

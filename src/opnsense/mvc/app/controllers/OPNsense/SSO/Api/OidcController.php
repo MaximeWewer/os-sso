@@ -211,7 +211,12 @@ class OidcController extends ApiControllerBase
             // OpenVPN deferred web-auth path: authorize the tunnel, do NOT open a
             // WebGUI admin session (different security context).
             if ($vpn !== '') {
-                $commonName = VpnAuthorizer::authorize($vpn, $username, (string)($_SERVER['REMOTE_ADDR'] ?? ''));
+                $commonName = VpnAuthorizer::authorize(
+                    $vpn,
+                    $username,
+                    (string)($_SERVER['REMOTE_ADDR'] ?? ''),
+                    (string)$provider
+                );
                 SessionRegistry::recordGrant([
                     'kind' => SessionRegistry::VPN,
                     'username' => $username,

@@ -127,6 +127,10 @@ reconciled.
 > addressing or revocation, and clients intentionally send a throwaway value. Both names
 > are logged on the firewall when that compatibility mode is used.
 
+The browser login has to be completed at the profile's own provider, from the VPN
+client's IP address: the login link is in the client's hands, and a login at any other
+SSO provider configured on the firewall is refused.
+
 Use a web-auth-capable client (OpenVPN Connect, OpenVPN 3 Linux) - see
 [`test/vpn-client/README.md`](../test/vpn-client/README.md). With web-auth disabled the
 script denies the connection rather than deferring it. What the client sees:

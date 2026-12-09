@@ -97,6 +97,15 @@ if [ -z "${auth_pending_file:-}" ] || [ -z "${auth_control_file:-}" ]; then
     exit 1
 fi
 
+# SHA-256 of a string, hex: sha256(1) on FreeBSD, sha256sum elsewhere.
+sha256_of() {
+    if command -v sha256 >/dev/null 2>&1; then
+        printf '%s' "$1" | sha256 -q
+    else
+        printf '%s' "$1" | sha256sum | cut -d' ' -f1
+    fi
+}
+
 mkdir -p "$STATE_DIR"
 # Fail closed: a state dir we cannot lock down (e.g. pre-existing world-readable, or
 # a symlink someone planted) must not hold the per-session control-file path + client
@@ -129,6 +138,11 @@ CLIENT_IP="${untrusted_ip:-${trusted_ip:-}}"
     # Which profile deferred this attempt: the verdict script needs it to read the
     # right ENFORCE_USERNAME back out of vpn.conf.
     printf '%s\n' "$PROFILE"
+    # And which provider it sent the client to, as a SHA-256 so no provider name has
+    # to survive configd's argument handling: the verdict refuses a login completed at
+    # any other one. The WEB_AUTH url is in the client's hands, and its provider=
+    # parameter is easily changed to a provider this profile does not use.
+    printf '%s\n' "$(sha256_of "$PROVIDER")"
 } > "$STATE_DIR/$SID"
 chmod 600 "$STATE_DIR/$SID" || { rm -f "$STATE_DIR/$SID"; echo "os-sso vpn: cannot secure session file" >&2; exit 1; }
 

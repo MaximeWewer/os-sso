@@ -26,6 +26,10 @@ grep -q 'api/sso/oidc/login?provider=' "$W/pending" && ok "url points at the SSO
 SID=$(sed -n 's/.*&vpn=//p' "$W/pending")
 [ -n "$SID" ] && ok "session id minted ($SID)" || ko "no session id in the url"
 [ -f "$STATE/$SID" ] && ok "session file created under $STATE" || ko "no session file in $STATE"
+# The provider the profile sent the client to, as the verdict expects it back.
+PSUM=$(sed -n 5p "$STATE/$SID")
+[ "${#PSUM}" = "64" ] && ok "the session file records the profile's provider" \
+    || ko "line 5 of the session file is '$PSUM'"
 
 echo ">>> case 2: the state directory is private"
 MODE=$(stat -f '%Lp' "$STATE" 2>/dev/null)
@@ -46,7 +50,7 @@ grep -q 'ip mismatch' "$W/v1" && ok "mismatched browser IP refused ($(cat "$W/v1
     || ko "control file holds '$(cat "$W/control")'"
 
 echo ">>> case 5: the session id is single use"
-"$VERDICT" "$SID" 1 203.0.113.7 >"$W/v2" 2>&1
+"$VERDICT" "$SID" 1 203.0.113.7 '' "$PSUM" >"$W/v2" 2>&1
 grep -q 'unknown vpn session' "$W/v2" && ok "consumed session id cannot be reused" \
     || ko "reuse not caught ($(cat "$W/v2"))"
 
@@ -55,10 +59,22 @@ echo ">>> case 6: a matching browser IP releases the tunnel"
 env IV_SSO=webauth username=real.alice auth_pending_file="$W/pending3" auth_control_file="$W/control3" \
     untrusted_ip=203.0.113.7 sh "$HOOK" >/dev/null 2>&1
 SID2=$(sed -n 's/.*&vpn=//p' "$W/pending3")
-"$VERDICT" "$SID2" 1 203.0.113.7 'real.alice' >"$W/v3" 2>&1
+"$VERDICT" "$SID2" 1 203.0.113.7 'real.alice' "$PSUM" >"$W/v3" 2>&1
 case "$(cat "$W/v3")" in ok*) ok "verdict accepted" ;; *) ko "verdict said '$(cat "$W/v3")'" ;; esac
 [ "$(cat "$W/control3")" = "1" ] && ok "the tunnel was authorized (control file = 1)" \
     || ko "control file holds '$(cat "$W/control3")'"
+
+echo ">>> case 6b: a login completed at another provider is refused"
+: > "$W/pending3b"; : > "$W/control3b"
+env IV_SSO=webauth username=real.alice auth_pending_file="$W/pending3b" auth_control_file="$W/control3b" \
+    untrusted_ip=203.0.113.7 sh "$HOOK" >/dev/null 2>&1
+SID2B=$(sed -n 's/.*&vpn=//p' "$W/pending3b")
+OTHER=$(printf '%s' 'some-other-provider' | sha256 -q)
+"$VERDICT" "$SID2B" 1 203.0.113.7 'real.alice' "$OTHER" >"$W/v3b" 2>&1
+grep -q 'provider mismatch' "$W/v3b" && ok "another provider is refused ($(cat "$W/v3b"))" \
+    || ko "another provider was accepted ($(cat "$W/v3b"))"
+[ "$(cat "$W/control3b")" = "0" ] && ok "a deny was written to the control file" \
+    || ko "control file holds '$(cat "$W/control3b")'"
 
 echo ">>> case 7: an unknown session id is refused"
 "$VERDICT" deadbeefdeadbeef 1 203.0.113.7 >"$W/v4" 2>&1
@@ -97,7 +113,7 @@ set_enforce() {
 echo ">>> case 9: a mismatch is allowed but logged while enforcement is off"
 set_enforce 0
 : > "$W/control4"
-"$VERDICT" "$SID3" 1 203.0.113.7 'real.alice' >"$W/v5" 2>&1
+"$VERDICT" "$SID3" 1 203.0.113.7 'real.alice' "$PSUM" >"$W/v5" 2>&1
 case "$(cat "$W/v5")" in ok*) ok "a differing username is accepted when not enforced" ;; \
     *) ko "verdict said '$(cat "$W/v5")'" ;; esac
 [ "$(cat "$W/control4")" = "1" ] && ok "and the tunnel was authorized" \
@@ -107,7 +123,7 @@ echo ">>> case 10: with enforcement on, a mismatch is refused"
 SID4=$(defer 'claimed.bob' "$W/pending5" "$W/control5")
 : > "$W/control5"
 set_enforce 1
-"$VERDICT" "$SID4" 1 203.0.113.7 'real.alice' >"$W/v6" 2>&1
+"$VERDICT" "$SID4" 1 203.0.113.7 'real.alice' "$PSUM" >"$W/v6" 2>&1
 grep -q 'username mismatch' "$W/v6" && ok "the mismatch is refused ($(cat "$W/v6"))" \
     || ko "mismatch not caught ($(cat "$W/v6"))"
 [ "$(cat "$W/control5")" = "0" ] && ok "a deny was written to the control file" \
@@ -116,7 +132,7 @@ grep -q 'username mismatch' "$W/v6" && ok "the mismatch is refused ($(cat "$W/v6
 echo ">>> case 11: with enforcement on, a matching username passes"
 SID5=$(defer 'real.alice' "$W/pending6" "$W/control6")
 : > "$W/control6"
-"$VERDICT" "$SID5" 1 203.0.113.7 'real.alice' >"$W/v7" 2>&1
+"$VERDICT" "$SID5" 1 203.0.113.7 'real.alice' "$PSUM" >"$W/v7" 2>&1
 case "$(cat "$W/v7")" in ok*) ok "a matching username is accepted" ;; \
     *) ko "verdict said '$(cat "$W/v7")'" ;; esac
 [ "$(cat "$W/control6")" = "1" ] && ok "and the tunnel was authorized" \
@@ -136,7 +152,7 @@ echo ">>> case 12b: compatibility mode returns the tunnel's common name"
 set_enforce 0   # case 10 left enforcement on, and this case is about the echo
 SID7=$(defer 'claimed.carol' "$W/pending9" "$W/control9")
 : > "$W/control9"
-"$VERDICT" "$SID7" 1 203.0.113.7 'real.alice' >"$W/v9" 2>&1
+"$VERDICT" "$SID7" 1 203.0.113.7 'real.alice' "$PSUM" >"$W/v9" 2>&1
 # It is what SessionRegistry records so a later revocation can kill the tunnel: OpenVPN
 # knows the client by the name it sent, not by the account that signed in.
 [ "$(cat "$W/v9")" = "ok claimed.carol" ] && ok "the common name comes back with the verdict" \

@@ -1,6 +1,6 @@
 #!/bin/sh
 # os-sso: write an OpenVPN deferred-auth verdict (root, via configd).
-#   vpn_verdict.sh <sid> <0|1> <browser_ip> [<authenticated_username>]
+#   vpn_verdict.sh <sid> <0|1> <browser_ip> [<authenticated_username> [<provider_sha256>]]
 # The auth-user-pass-verify script stored {sid -> control_file, client_ip,
 # claimed_username}. We resolve and consume that mapping (single use), require the
 # browser that completed the SSO login to share the VPN client's source IP, then
@@ -12,6 +12,8 @@ VERDICT=$(printf '%s' "${2:-0}" | tr -cd '01')
 BROWSER_IP=$(printf '%s' "${3:-}" | tr -cd '0-9a-fA-F.:')
 # The account that actually signed in at the IdP.
 AUTH_USER=$(printf '%s' "${4:-}" | tr -d '\r\n' | tr -cd '\40-\176')
+# SHA-256 of the provider the login was completed at.
+AUTH_PROVIDER=$(printf '%s' "${5:-}" | tr -cd 'a-f0-9')
 [ -n "$VERDICT" ] || VERDICT=0
 
 # Same file the hook reads, for ENFORCE_USERNAME. Which profile's, though, is only
@@ -42,6 +44,7 @@ CONTROL=$(sed -n 1p "$WORK")
 CLIENT_IP=$(sed -n 2p "$WORK")
 CLAIMED_USER=$(sed -n 3p "$WORK")   # empty for a session started before the upgrade
 PROFILE=$(sed -n 4p "$WORK")        # likewise
+PROVIDER_SUM=$(sed -n 5p "$WORK" | tr -cd 'a-f0-9')   # likewise
 rm -f "$WORK"   # single use
 
 # The username rule belongs to the profile that deferred this attempt. A session file
@@ -72,6 +75,17 @@ fi
 # turned that on. Enforcement also requires both names to be present: an empty client
 # username is not a safe identity for username-as-common-name, a client-config-dir or
 # per-user rules, and an empty authenticated username must never approve anything.
+# The login has to be completed at the provider the profile sent the client to: the
+# WEB_AUTH url's provider= is the client's to change. A session file written before
+# the hook recorded it has nothing to compare, and is gone within the web-auth timeout.
+if [ -n "$PROVIDER_SUM" ] && [ "$PROVIDER_SUM" != "$AUTH_PROVIDER" ]; then
+    printf '0' > "$CONTROL"
+    logger -t os-sso -p auth.warning \
+        "vpn: refused a login completed at another provider than the profile's ('$AUTH_USER')"
+    echo "provider mismatch"
+    exit 1
+fi
+
 if [ "$ENFORCE_USERNAME" = "1" ] && \
     { [ -z "$CLAIMED_USER" ] || [ -z "$AUTH_USER" ] || [ "$CLAIMED_USER" != "$AUTH_USER" ]; }; then
     printf '0' > "$CONTROL"

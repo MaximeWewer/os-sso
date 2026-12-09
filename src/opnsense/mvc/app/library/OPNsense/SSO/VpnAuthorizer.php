@@ -23,12 +23,14 @@ final class VpnAuthorizer
      * @param string $username verified local username (for audit)
      * @param string $browserIp source IP of the browser completing the SSO login;
      *               must match the VPN client's IP (enforced by vpn_verdict.sh)
+     * @param string $provider the provider the login was completed at; must be the one
+     *               the VPN profile sent the client to (enforced by vpn_verdict.sh)
      * @return string the common name OpenVPN knows this tunnel by -- the username the
      *         client sent, which is the only handle a later revocation can kill it with
      *         ('' when the client sent none)
      * @throws \RuntimeException on an unknown session, ip mismatch, or failed write
      */
-    public static function authorize(string $vpn, string $username, string $browserIp): string
+    public static function authorize(string $vpn, string $username, string $browserIp, string $provider): string
     {
         $sid = preg_replace('/[^a-f0-9]/', '', $vpn);
         if ($sid === '') {
@@ -40,7 +42,10 @@ final class VpnAuthorizer
         // operator enabled that. Reduced to the local-account charset: this crosses
         // configd into a positional shell argument.
         $user = preg_replace('/[^A-Za-z0-9._\- ]/', '', $username);
-        $out = trim((string)(new Backend())->configdpRun('sso vpn_verdict', [$sid, '1', $ip, $user]));
+        $out = trim((string)(new Backend())->configdpRun(
+            'sso vpn_verdict',
+            [$sid, '1', $ip, $user, self::providerSum($provider)]
+        ));
         // "ok", or "ok <common name>" when the client sent a username -- which is what
         // OpenVPN goes on using, and therefore what a revocation has to kill.
         $parts = explode(' ', $out, 2);
@@ -52,6 +57,15 @@ final class VpnAuthorizer
     }
 
     /** Minimal "close this window" page shown to the VPN client's browser. */
+    /**
+     * The provider as the hook script hashes it: vpn.conf holds the name with single
+     * quotes dropped (the template quotes it with them).
+     */
+    public static function providerSum(string $provider): string
+    {
+        return hash('sha256', str_replace("'", '', $provider));
+    }
+
     public static function donePage(string $username): string
     {
         $u = htmlspecialchars($username, ENT_QUOTES);
