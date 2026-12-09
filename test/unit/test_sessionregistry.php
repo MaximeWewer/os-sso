@@ -86,3 +86,16 @@ $ttl = (int)onlyGrant()['expires_at'] - time();
 truthy($ttl > 86340 && $ttl <= 86400, "a week-long lifetime is capped at 24h (got {$ttl}s)");
 
 clearRegistry();
+
+T::group('SessionRegistry: a renamed account keeps its sessions within reach');
+
+// A SCIM rename followed by a deactivation used to look for the new name in records
+// written under the old one, and leave the tunnel and the portal client in place.
+clearRegistry();
+SessionRegistry::recordGrant(['kind' => SessionRegistry::PORTAL, 'username' => 'alice', 'provider' => 'kc', 'cp_session' => 'cp-9', 'zone' => '1', 'lifetime' => 3600]);
+SessionRegistry::recordGrant(['kind' => SessionRegistry::PORTAL, 'username' => 'bob', 'provider' => 'kc', 'cp_session' => 'cp-8', 'zone' => '1', 'lifetime' => 3600]);
+eq(1, SessionRegistry::renameUser('alice', 'alicia'), 'the one record of that account is rewritten');
+eq(0, SessionRegistry::renameUser('alice', 'alicia'), 'and nothing is left under the old name');
+eq(1, SessionRegistry::destroyWhere(fn(array $e) => ($e['username'] ?? '') === 'alicia'), 'so ending the new name\'s sessions finds it');
+eq(['bob'], array_column(SessionRegistry::listActive(), 'username'), 'and the other account\'s is untouched');
+clearRegistry();

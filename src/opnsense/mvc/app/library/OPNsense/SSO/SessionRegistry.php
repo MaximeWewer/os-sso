@@ -170,6 +170,32 @@ final class SessionRegistry
     }
 
     /**
+     * Follow an account rename: records name the account a session belongs to, and
+     * everything that ends sessions later (a SCIM deactivation, the sweeper) finds them
+     * by that name.
+     *
+     * @return int records rewritten
+     */
+    public static function renameUser(string $from, string $to): int
+    {
+        if ($from === '' || $to === '' || $from === $to) {
+            return 0;
+        }
+        $renamed = 0;
+        foreach (self::entries() as $file => $entry) {
+            if ((string)($entry['username'] ?? '') !== $from) {
+                continue;
+            }
+            unset($entry['id']); // added by entries(), not stored
+            $entry['username'] = $to;
+            if (self::write(basename($file, '.json'), $entry)) {
+                $renamed++;
+            }
+        }
+        return $renamed;
+    }
+
+    /**
      * Take away whatever a record granted.
      *
      * Three different things, one intent: delete the PHP session file so the next

@@ -485,7 +485,13 @@ final class ScimUsers
         } catch (\RuntimeException $e) {
             throw ScimError::conflict("'" . $userName . "' is a system account name");
         }
-        return $this->accounts->setField($node, 'name', $userName);
+        $previous = (string)$node->name;
+        $changed = $this->accounts->setField($node, 'name', $userName);
+        if ($changed) {
+            // Or deactivating the account later would no longer find its sessions.
+            SessionRegistry::renameUser($previous, $userName);
+        }
+        return $changed;
     }
 
     /** Deactivating also ends the sessions -- that is the whole point of SCIM here. */
