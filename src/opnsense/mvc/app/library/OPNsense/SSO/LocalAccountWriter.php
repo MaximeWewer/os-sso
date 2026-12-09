@@ -255,6 +255,32 @@ final class LocalAccountWriter
         }
     }
 
+    /**
+     * Refuse the name of an account the operating system has but config.xml does not
+     * (www, unbound, operator...).
+     *
+     * Core's own forms refuse them. os-sso has to as well: an account by that name in
+     * config.xml makes the next `auth sync user` rewrite the system one -- its uid, home
+     * and shell -- with what os-sso wrote, and breaks whatever service runs as it.
+     */
+    public function assertNotSystemName(string $name, string $passwd = '/etc/passwd'): void
+    {
+        if ($this->findByName($name) === null && self::systemNames($passwd, $name)) {
+            throw new \RuntimeException(sprintf("SSO: '%s' is a system account name", $name));
+        }
+    }
+
+    /** Whether a passwd(5)/group(5)-style file has an entry called $name. */
+    public static function systemNames(string $file, string $name): bool
+    {
+        foreach (@file($file, FILE_IGNORE_NEW_LINES) ?: [] as $line) { // @ - no file, no names
+            if ($line !== '' && $line[0] !== '#' && explode(':', $line, 2)[0] === $name) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Built-in/system account, or a member of the admins group. */
     public function isPrivileged(\SimpleXMLElement $node): bool
     {
@@ -316,6 +342,7 @@ final class LocalAccountWriter
     {
         $username = (string)($attrs['name'] ?? '');
         $this->assertValidUsername($username);
+        $this->assertNotSystemName($username);
 
         $cnf = Config::getInstance()->object();
         $node = $cnf->system->addChild('user');

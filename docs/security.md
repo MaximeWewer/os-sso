@@ -25,7 +25,9 @@ a privilege that hands over the firewall (user, group and authentication-server
 management, configuration restore and history, firmware, shell access, `page-all`, and
 whatever OPNsense 26.7+ marks *unrestricted* in its ACL files). A scrambled password is *not* ownership: that
 is the WebGUI's own "no local login" checkbox, which LDAP-backed administrators wear.
-Email matching additionally requires a verified address.
+Email matching additionally requires a verified address. Neither a login nor SCIM creates
+an account or a group named like one of the operating system's own (`www`, `unbound`,
+`wheel`, `operator`...): syncing it would rewrite the system one.
 
 Display name and (verified) address are refreshed from the assertion on every login, on
 the accounts os-sso owns. Nothing else is: a shell is how an account gets SSH, `expires`

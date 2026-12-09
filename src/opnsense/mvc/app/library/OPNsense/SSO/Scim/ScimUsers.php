@@ -480,6 +480,11 @@ final class ScimUsers
         if ($this->accounts->findByName($userName) !== null) {
             throw ScimError::conflict("a user named '" . $userName . "' already exists");
         }
+        try {
+            $this->accounts->assertNotSystemName($userName);
+        } catch (\RuntimeException $e) {
+            throw ScimError::conflict("'" . $userName . "' is a system account name");
+        }
         return $this->accounts->setField($node, 'name', $userName);
     }
 

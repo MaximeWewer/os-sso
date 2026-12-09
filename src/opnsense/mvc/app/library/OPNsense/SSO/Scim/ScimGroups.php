@@ -439,12 +439,28 @@ final class ScimGroups
         return true;
     }
 
-    /** A name core's group model accepts. */
+    /** Where the operating system's groups are (a test points it elsewhere). */
+    public static string $systemGroups = '/etc/group';
+
+    /**
+     * A name core's group model accepts, and not one of the operating system's own
+     * groups (wheel, operator...): `auth sync group` would rewrite that group's gid and
+     * members.
+     */
     private static function firewallName(string $display): string
     {
         $name = substr((string)preg_replace('/[^a-zA-Z0-9.\-_]/', '_', $display), 0, 32);
         if (preg_match(self::NAME, $name) !== 1) {
             throw ScimError::badRequest('displayName gives no usable group name');
+        }
+        if (LocalAccountWriter::systemNames(self::$systemGroups, $name)) {
+            // config.xml's own groups are in /etc/group too; those are not the system's.
+            foreach (Config::getInstance()->object()->system->group ?? [] as $group) {
+                if ((string)$group->name === $name) {
+                    return $name;
+                }
+            }
+            throw ScimError::conflict(sprintf("'%s' is a system group name", $name));
         }
         return $name;
     }
