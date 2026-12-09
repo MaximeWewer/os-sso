@@ -37,14 +37,24 @@ namespace OPNsense\SSO;
 final class NavigationGuard
 {
     /**
+     * Whether the browser says this request is a top-level navigation; true when it
+     * says nothing, for the reasons above.
+     */
+    public static function isNavigation(): bool
+    {
+        $dest = strtolower(trim((string)($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '')));
+        return $dest === '' || $dest === 'document';
+    }
+
+    /**
      * @throws \RuntimeException when the browser says this is not a navigation
      */
     public static function assertNavigation(): void
     {
-        $dest = strtolower(trim((string)($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '')));
-        if ($dest === '' || $dest === 'document') {
+        if (self::isNavigation()) {
             return;
         }
+        $dest = strtolower(trim((string)($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '')));
         throw new \RuntimeException(sprintf(
             'refusing a login that is not a top-level navigation (Sec-Fetch-Dest: %s)',
             preg_replace('/[^a-z-]/', '', $dest) ?: 'unreadable'

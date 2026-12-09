@@ -13,6 +13,7 @@ use OPNsense\SSO\AccessPolicy;
 use OPNsense\SSO\IdentityMapper;
 use OPNsense\SSO\GroupMapper;
 use OPNsense\SSO\SessionEstablisher;
+use OPNsense\SSO\SignedInLogin;
 use OPNsense\SSO\SessionRegistry;
 use OPNsense\SSO\VpnAuthorizer;
 use OPNsense\SSO\CaptivePortalAuthorizer;
@@ -55,6 +56,17 @@ class SamlController extends ApiControllerBase
     public function loginAction()
     {
         if ($this->session->get('Username') != null) {
+            // As for OIDC: see SignedInLogin.
+            $to = SignedInLogin::landing(
+                (string)($this->request->get('vpn') ?? ''),
+                (string)($this->request->get('cp') ?? ''),
+                (string)($this->request->get('url') ?? ''),
+                fn() => (string)($this->authServer($this->request->get('provider'))->ssoLoginRedirect ?? '')
+            );
+            if ($to !== null) {
+                $this->response->redirect($to, true);
+                return gettext('Already logged in.');
+            }
             $this->response->setStatusCode(400, 'Bad Request');
             return gettext('Already logged in.');
         }
