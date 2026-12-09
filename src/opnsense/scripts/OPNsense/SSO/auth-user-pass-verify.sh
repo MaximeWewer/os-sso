@@ -126,7 +126,15 @@ find "$STATE_DIR" -type f -mmin "+$((TIMEOUT / 60 + 2))" -delete 2>/dev/null || 
 # the SSO login comes from the same IP as the VPN client (binds the deferred
 # approval to the connecting peer).
 SID=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
-CLIENT_IP="${untrusted_ip:-${trusted_ip:-}}"
+# IPv4 or IPv6, whichever the client connected over -- OpenVPN sets *_ip6 instead of
+# *_ip for an IPv6 peer, and an empty address would let the verdict skip the check.
+# An IPv4 peer on a dual-stack socket can arrive IPv4-mapped (::ffff:a.b.c.d).
+CLIENT_IP="${untrusted_ip:-${trusted_ip:-${untrusted_ip6:-${trusted_ip6:-}}}}"
+CLIENT_IP=$(printf '%s' "$CLIENT_IP" | tr 'A-F' 'a-f' | sed 's/^::ffff://')
+if [ -z "$CLIENT_IP" ]; then
+    echo "os-sso vpn: OpenVPN gave no client address to bind the browser login to" >&2
+    exit 1
+fi
 # Whatever the client typed at the prompt -- untrusted, and OpenVPN never revisits
 # it on a deferred path, so vpn_verdict.sh logs it next to the account that really
 # authenticated and can refuse a mismatch when the operator asked it to. Reduced to

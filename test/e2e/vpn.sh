@@ -76,6 +76,21 @@ grep -q 'provider mismatch' "$W/v3b" && ok "another provider is refused ($(cat "
 [ "$(cat "$W/control3b")" = "0" ] && ok "a deny was written to the control file" \
     || ko "control file holds '$(cat "$W/control3b")'"
 
+echo ">>> case 6c: an IPv6 client is bound to its address too"
+: > "$W/pending3c"; : > "$W/control3c"
+env IV_SSO=webauth username=real.alice auth_pending_file="$W/pending3c" auth_control_file="$W/control3c" \
+    untrusted_ip6=2001:DB8::7 sh "$HOOK" >/dev/null 2>&1
+SID2C=$(sed -n 's/.*&vpn=//p' "$W/pending3c")
+[ "$(sed -n 2p "$STATE/$SID2C")" = "2001:db8::7" ] && ok "the IPv6 address is recorded" \
+    || ko "line 2 of the session file is '$(sed -n 2p "$STATE/$SID2C")'"
+"$VERDICT" "$SID2C" 1 198.51.100.9 'real.alice' "$PSUM" >"$W/v3c" 2>&1
+grep -q 'ip mismatch' "$W/v3c" && ok "a browser elsewhere is refused" || ko "verdict said '$(cat "$W/v3c")'"
+: > "$W/pending3d"
+env IV_SSO=webauth username=real.alice auth_pending_file="$W/pending3d" auth_control_file="$W/control3c" \
+    sh "$HOOK" >"$W/v3d" 2>&1
+rc=$?
+[ "$rc" = "1" ] && ok "no client address at all is refused" || ko "hook exit $rc ($(cat "$W/v3d"))"
+
 echo ">>> case 7: an unknown session id is refused"
 "$VERDICT" deadbeefdeadbeef 1 203.0.113.7 >"$W/v4" 2>&1
 grep -q 'unknown vpn session' "$W/v4" && ok "unknown session id refused" \

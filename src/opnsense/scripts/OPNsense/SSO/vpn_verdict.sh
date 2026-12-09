@@ -9,7 +9,7 @@ set -eu
 
 SID=$(printf '%s' "${1:-}" | tr -cd 'a-f0-9')
 VERDICT=$(printf '%s' "${2:-0}" | tr -cd '01')
-BROWSER_IP=$(printf '%s' "${3:-}" | tr -cd '0-9a-fA-F.:')
+BROWSER_IP=$(printf '%s' "${3:-}" | tr -cd '0-9a-fA-F.:' | tr 'A-F' 'a-f' | sed 's/^::ffff://')
 # The account that actually signed in at the IdP.
 AUTH_USER=$(printf '%s' "${4:-}" | tr -d '\r\n' | tr -cd '\40-\176')
 # SHA-256 of the provider the login was completed at.
@@ -61,7 +61,9 @@ esac
 
 # IP binding: if the client IP was captured, the browser completing the login must
 # match it. Mismatch -> deny the tunnel (write 0) and fail.
-if [ -n "$CLIENT_IP" ] && [ "$CLIENT_IP" != "$BROWSER_IP" ]; then
+# A session file always carries the client's address now (the hook refuses to defer
+# without one); an empty one is a file from before that, or not the hook's.
+if [ -z "$CLIENT_IP" ] || [ "$CLIENT_IP" != "$BROWSER_IP" ]; then
     printf '0' > "$CONTROL"
     echo "client/browser ip mismatch"
     exit 1

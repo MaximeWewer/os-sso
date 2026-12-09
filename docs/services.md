@@ -129,7 +129,9 @@ reconciled.
 
 The browser login has to be completed at the profile's own provider, from the VPN
 client's IP address: the login link is in the client's hands, and a login at any other
-SSO provider configured on the firewall is refused.
+SSO provider configured on the firewall is refused. The address is compared as is, IPv6
+included, so a dual-stack client has to reach the WebGUI over the same address family
+(and through the same NAT) as the tunnel.
 
 Use a web-auth-capable client (OpenVPN Connect, OpenVPN 3 Linux) - see
 [`test/vpn-client/README.md`](../test/vpn-client/README.md). With web-auth disabled the
