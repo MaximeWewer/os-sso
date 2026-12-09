@@ -82,11 +82,12 @@ jobs:
       # minor of that major. Pick a minor <= the OPNsense base's minor to avoid the
       # bypassable "Newer FreeBSD version" (OSVERSION) warning. When OPNsense rebases
       # to a new major, add a line here -- no other change needed.
-      #   OPNsense 25.7 / 26.x -> FreeBSD 14.x  |  future OPNsense -> FreeBSD 15.x
+      #   OPNsense 25.7 / 26.1 -> FreeBSD 14.x  |  OPNsense 26.7 -> FreeBSD 15.x
       matrix:
         include:
           # opnsense: the OLDEST supported OPNsense whose pkg we align with (see the
-          # "Align pkg" note below). Empty when OPNsense has no build for that major yet.
+          # "Align pkg" note below). Empty when OPNsense publishes no pkg package for
+          # that major -- 26.7's FreeBSD:15 repository has none, pkg comes with its base.
           # php: the PHP major that OPNsense base ships for this ABI, and therefore
           # the php<major>-* packages this .pkg must depend on. Verified against
           # pkg.opnsense.org: 25.7 and 26.1 on FreeBSD:14 carry php83, 26.7 on
@@ -138,16 +139,18 @@ jobs:
         uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
         env:
           OPNSENSE_REL: ${{ matrix.opnsense }}
+          OPNSENSE_ABI: ${{ matrix.abi }}
           PLUGIN_PHP: ${{ matrix.php }}
         with:
-          envs: "PLUGIN_NAME PLUGIN_CATEGORY OPNSENSE_REL PLUGIN_PHP"
+          envs: "PLUGIN_NAME PLUGIN_CATEGORY OPNSENSE_REL OPNSENSE_ABI PLUGIN_PHP"
           usesh: true
           release: ${{ matrix.freebsd }}
           prepare: |
             ASSUME_ALWAYS_YES=yes pkg bootstrap -f
             pkg install -y git gmake
             if [ -n "${OPNSENSE_REL}" ]; then
-              BASE="https://pkg.opnsense.org/FreeBSD:14:amd64/${OPNSENSE_REL}/latest/All"
+              # FreeBSD-14 -> FreeBSD:14:amd64, the repository of this leg's major.
+              BASE="https://pkg.opnsense.org/$(echo "${OPNSENSE_ABI}" | tr '-' ':'):amd64/${OPNSENSE_REL}/latest/All"
               PKGFILE=$(fetch -qo - "${BASE}/" | grep -oE 'pkg-[0-9][^"]*\.pkg' | sort -V | tail -n 1)
               echo ">>> will repackage with OPNsense ${OPNSENSE_REL} pkg: ${PKGFILE}"
               fetch -o /tmp/opnpkg.pkg "${BASE}/${PKGFILE}"
@@ -237,13 +240,13 @@ jobs:
           if [ -n "${PREVIOUS_TAG}" ]; then
             echo "### Commits" >> release_notes.md
             echo "" >> release_notes.md
-            git log "${PREVIOUS_TAG}..HEAD" --no-merges --pretty=format:"- %h %s" --max-count=5 >> release_notes.md
+            git log "${PREVIOUS_TAG}..HEAD" --no-merges --pretty=format:"- %h %s" >> release_notes.md
             echo "" >> release_notes.md
             echo "" >> release_notes.md
 
             echo "### Pull requests" >> release_notes.md
             echo "" >> release_notes.md
-            gh pr list --repo "${REPO}" --state merged --base main --limit 5 \
+            gh pr list --repo "${REPO}" --state merged --base main --limit 100 \
               --search "merged:>=$(git log -1 --format=%aI "${PREVIOUS_TAG}")" \
               --json number,title --jq '.[] | "- #\(.number) \(.title)"' >> release_notes.md || true
             echo "" >> release_notes.md

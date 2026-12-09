@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write # to start the test workflow on the PR branch
 
 env:
   COMPOSER_JSON: src/opnsense/mvc/app/library/OPNsense/SSO/composer.json
@@ -88,3 +89,12 @@ jobs:
             `composer.lock` is updated and audited in the same change, so release builds
             install the exact reviewed versions. Review any **major** bump (possible
             breaking changes) before merging.
+
+      # A pull request opened with GITHUB_TOKEN triggers no workflow, so the tests never
+      # ran on these. A workflow_dispatch is the exception GitHub makes: start the test
+      # workflow on the branch, and its result shows up on the PR's head commit.
+      - name: Run the tests on the PR branch
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run test.yml --repo "${{ github.repository }}" --ref chore/update-vendored-libs
