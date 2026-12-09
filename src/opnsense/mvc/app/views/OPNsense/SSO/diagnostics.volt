@@ -51,22 +51,22 @@
         function flags(provider) {
             var out = [];
             if (provider.required_groups) {
-                out.push('{{ lang._("required groups:") }} ' + escapeHtml(provider.required_groups));
+                out.push({{ lang._("required groups:")|json_encode }} + ' ' + escapeHtml(provider.required_groups));
             } else {
-                out.push('<span class="text-warning">{{ lang._("no required groups (any IdP account may log in)") }}</span>');
+                out.push('<span class="text-warning">' + {{ lang._("no required groups (any IdP account may log in)")|json_encode }} + '</span>');
             }
             if (provider.default_groups) {
-                out.push('{{ lang._("default groups:") }} ' + escapeHtml(provider.default_groups));
+                out.push({{ lang._("default groups:")|json_encode }} + ' ' + escapeHtml(provider.default_groups));
             }
-            if (provider.create_users) { out.push('{{ lang._("auto-creates users") }}'); }
-            if (provider.group_sync) { out.push('{{ lang._("strict group sync") }}'); }
-            if (provider.deprovision) { out.push('{{ lang._("deprovisions on refusal") }}'); }
-            if (provider.scim) { out.push('<span class="text-success">{{ lang._("SCIM provisioning") }}</span>'); }
+            if (provider.create_users) { out.push({{ lang._("auto-creates users")|json_encode }}); }
+            if (provider.group_sync) { out.push({{ lang._("strict group sync")|json_encode }}); }
+            if (provider.deprovision) { out.push({{ lang._("deprovisions on refusal")|json_encode }}); }
+            if (provider.scim) { out.push('<span class="text-success">' + {{ lang._("SCIM provisioning")|json_encode }} + '</span>'); }
             out.push(provider.session_lifetime > 0
-                ? '{{ lang._("session lifetime:") }} ' + provider.session_lifetime + 's'
-                : '<span class="text-muted">{{ lang._("no maximum session lifetime") }}</span>');
+                ? {{ lang._("session lifetime:")|json_encode }} + ' ' + provider.session_lifetime + 's'
+                : '<span class="text-muted">' + {{ lang._("no maximum session lifetime")|json_encode }} + '</span>');
             if (!provider.base_url_configured) {
-                out.push('<span class="text-danger">{{ lang._("Base URL not set (derived from the request Host)") }}</span>');
+                out.push('<span class="text-danger">' + {{ lang._("Base URL not set (derived from the request Host)")|json_encode }} + '</span>');
             }
             return out.join(' &middot; ');
         }
@@ -82,7 +82,7 @@
             }
             var $body = $('#providers-body').empty();
             if (!data.providers || data.providers.length === 0) {
-                $body.append('<tr><td colspan="4"><em>{{ lang._("No SSO authentication server is configured yet.") }}</em></td></tr>');
+                $body.append('<tr><td colspan="4"><em>' + {{ lang._("No SSO authentication server is configured yet.")|json_encode }} + '</em></td></tr>');
                 return;
             }
             data.providers.forEach(function (provider) {
@@ -93,7 +93,7 @@
                     + '<td>' + urlRows(provider.urls) + '<div class="small">' + flags(provider) + '</div></td>'
                     + '<td>'
                     + '<button class="btn btn-xs btn-default check-btn" data-provider="'
-                    + escapeHtml(provider.name) + '">{{ lang._("Test") }}</button>'
+                    + escapeHtml(provider.name) + '">' + {{ lang._("Test")|json_encode }} + '</button>'
                     + '<div class="check-result small" id="check-' + slug(provider.name) + '"></div>'
                     + '</td>'
                     + '</tr>'
@@ -103,7 +103,7 @@
 
         function renderCheck($target, data) {
             if (data.status !== 'ok') {
-                $target.html('<span class="text-danger">' + escapeHtml(data.message || 'failed') + '</span>');
+                $target.html('<span class="text-danger">' + escapeHtml(data.message || {{ lang._("failed")|json_encode }}) + '</span>');
                 return;
             }
             var rows = Object.keys(data)
@@ -111,13 +111,13 @@
                 .map(function (key) {
                     return '<div><em>' + escapeHtml(key) + ':</em> ' + escapeHtml(String(data[key])) + '</div>';
                 });
-            $target.html('<span class="text-success">{{ lang._("reachable") }}</span>' + rows.join(''));
+            $target.html('<span class="text-success">' + {{ lang._("reachable")|json_encode }} + '</span>' + rows.join(''));
         }
 
         function renderSessions(data) {
             var $body = $('#sessions-body').empty();
             if (!data.sessions || data.sessions.length === 0) {
-                $body.append('<tr><td colspan="7"><em>{{ lang._("Nothing is open.") }}</em></td></tr>');
+                $body.append('<tr><td colspan="7"><em>' + {{ lang._("Nothing is open.")|json_encode }} + '</em></td></tr>');
                 return;
             }
             data.sessions.forEach(function (session) {
@@ -129,10 +129,10 @@
                     + '<td class="small">' + escapeHtml(session.subject) + '</td>'
                     + '<td>' + escapeHtml(stamp(session.started)) + '</td>'
                     + '<td>' + (session.expires_at ? escapeHtml(stamp(session.expires_at))
-                        : '<span class="text-muted">{{ lang._("idle timeout only") }}</span>') + '</td>'
+                        : '<span class="text-muted">' + {{ lang._("idle timeout only")|json_encode }} + '</span>') + '</td>'
                     + '<td><button class="btn btn-xs btn-default end-session" data-id="'
-                    + escapeHtml(session.id) + '" title="{{ lang._("End this session now.") }}">'
-                    + '<i class="fa fa-sign-out"></i> {{ lang._("End") }}</button></td>'
+                    + escapeHtml(session.id) + '" title="' + {{ lang._("End this session now.")|json_encode }} + '">'
+                    + '<i class="fa fa-sign-out"></i> ' + {{ lang._("End")|json_encode }} + '</button></td>'
                     + '</tr>'
                 );
             });
@@ -156,7 +156,7 @@
         // and then reloads the list rather than leaving a row that no longer exists.
         $(document).on('click', '.end-session', function () {
             var id = $(this).data('id');
-            if (!id || !confirm('{{ lang._("End this SSO session? The user will have to sign in again.") }}')) {
+            if (!id || !confirm({{ lang._("End this SSO session? The user will have to sign in again.")|json_encode }})) {
                 return;
             }
             ajaxCall('/api/sso/diagnostics/endSession/' + encodeURIComponent(id), {}, function () {
@@ -165,15 +165,15 @@
         });
 
         $('#end-all-sessions').click(function () {
-            if (!confirm('{{ lang._("End every open SSO session, including your own if you signed in through SSO?") }}')) {
+            if (!confirm({{ lang._("End every open SSO session, including your own if you signed in through SSO?")|json_encode }})) {
                 return;
             }
             var $button = $(this).prop('disabled', true);
             ajaxCall('/api/sso/diagnostics/endAllSessions', {}, function (data) {
                 $button.prop('disabled', false);
                 $('#sessions-result').text(data && data.status === 'ok'
-                    ? '{{ lang._("Ended") }} ' + data.ended + ' {{ lang._("session(s).") }}'
-                    : '{{ lang._("Failed.") }}');
+                    ? {{ lang._("Ended")|json_encode }} + ' ' + data.ended + ' ' + {{ lang._("session(s).")|json_encode }}
+                    : {{ lang._("Failed.")|json_encode }});
                 reload();
             });
         });
@@ -183,8 +183,8 @@
             ajaxCall('/api/sso/diagnostics/flushCaches', {}, function (data) {
                 $button.prop('disabled', false);
                 $('#flush-result').text(data && data.status === 'ok'
-                    ? '{{ lang._("Dropped") }} ' + data.removed + ' {{ lang._("cached file(s).") }}'
-                    : '{{ lang._("Failed.") }}');
+                    ? {{ lang._("Dropped")|json_encode }} + ' ' + data.removed + ' ' + {{ lang._("cached file(s).")|json_encode }}
+                    : {{ lang._("Failed.")|json_encode }});
             });
         });
 

@@ -67,7 +67,7 @@ class SettingsController extends ApiMutableModelControllerBase
     {
         if (!$this->request->isPost()) {
             $this->response->setStatusCode(405, 'Method Not Allowed');
-            return ['status' => 'failed', 'message' => 'POST required'];
+            return ['status' => 'failed', 'message' => gettext('POST required')];
         }
         $backend = new Backend();
         $templateOutput = trim((string)$backend->configdRun('template reload OPNsense/SSO'));

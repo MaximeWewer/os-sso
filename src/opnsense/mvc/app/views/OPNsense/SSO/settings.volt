@@ -23,8 +23,8 @@
             ajaxCall('/api/sso/settings/reconfigure', {}, function (data) {
                 $button.prop('disabled', false);
                 $('#apply-result').text(data && data.status === 'ok'
-                    ? '{{ lang._("Applied: OpenVPN web authentication is enforced.") }}'
-                    : '{{ lang._("Applying OpenVPN web authentication failed - see the system log.") }}');
+                    ? {{ lang._("Applied: OpenVPN web authentication is enforced.")|json_encode }}
+                    : {{ lang._("Applying OpenVPN web authentication failed - see the system log.")|json_encode }});
             });
         });
     });
@@ -36,6 +36,10 @@
             {{ lang._('Select one or more OpenVPN server instances per profile. Apply installs the deferred web-auth hook, reconfigures every selected instance and keeps the authentication requirement in place after later OpenVPN edits or restarts.') }}
             {{ lang._('Profiles without selected instances retain the legacy manual wiring.') }}
         </p>
+    </div>
+
+    <div id="ProfileChangeMessage" class="alert alert-info" style="display: none; margin: 0 1em;" role="alert">
+        {{ lang._('After changing settings, please remember to apply them with the button below') }}
     </div>
 
     <table id="grid-profiles" class="table table-condensed table-hover table-striped"

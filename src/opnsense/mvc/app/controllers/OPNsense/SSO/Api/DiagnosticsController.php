@@ -79,7 +79,7 @@ class DiagnosticsController extends ApiControllerBase
         $auth = $name !== '' ? (new AuthenticationFactory())->get($name) : null;
         if ($auth === null || !in_array($auth->getType(), ['oidc', 'saml', 'jwt'], true)) {
             $this->response->setStatusCode(404, 'Not Found');
-            return ['status' => 'failed', 'message' => 'unknown SSO provider'];
+            return ['status' => 'failed', 'message' => gettext('unknown SSO provider')];
         }
         try {
             switch ($auth->getType()) {
@@ -138,7 +138,7 @@ class DiagnosticsController extends ApiControllerBase
     {
         if (!$this->request->isPost()) {
             $this->response->setStatusCode(405, 'Method Not Allowed');
-            return ['status' => 'failed', 'message' => 'POST required'];
+            return ['status' => 'failed', 'message' => gettext('POST required')];
         }
         $ended = (int)$end();
         if ($ended > 0) {
@@ -159,7 +159,7 @@ class DiagnosticsController extends ApiControllerBase
     {
         if (!$this->request->isPost()) {
             $this->response->setStatusCode(405, 'Method Not Allowed');
-            return ['status' => 'failed', 'message' => 'POST required'];
+            return ['status' => 'failed', 'message' => gettext('POST required')];
         }
         $removed = 0;
         foreach (['oidc', 'jwt', 'saml-md', 'icons'] as $bucket) {
@@ -210,7 +210,7 @@ class DiagnosticsController extends ApiControllerBase
         $url = trim((string)($auth->ssoIdpMetadataUrl ?? ''));
         if ($url === '') {
             return [
-                'source' => 'manual configuration',
+                'source' => gettext('manual configuration'),
                 'entity_id' => (string)$auth->ssoIdpEntityId,
                 'sso_url' => (string)$auth->ssoIdpSsoUrl,
                 'slo_url' => (string)($auth->ssoIdpSloUrl ?: $auth->ssoIdpSsoUrl),
@@ -220,7 +220,7 @@ class DiagnosticsController extends ApiControllerBase
         $signed = trim((string)($auth->ssoIdpMetadataCert ?? '')) !== '';
         $meta = SamlMetadata::fetch($url, (string)$auth->ssoIdpEntityId, (string)($auth->ssoIdpMetadataCert ?? ''));
         return [
-            'source' => $signed ? 'metadata document (signature verified)' : 'metadata document',
+            'source' => $signed ? gettext('metadata document (signature verified)') : gettext('metadata document'),
             'entity_id' => $meta['entity_id'],
             'sso_url' => $meta['sso_url'],
             'slo_url' => $meta['slo_url'],
@@ -233,7 +233,7 @@ class DiagnosticsController extends ApiControllerBase
         $jwks = trim((string)$auth->ssoJwtJwksUrl);
         if ($jwks === '') {
             return [
-                'source' => 'static public key',
+                'source' => gettext('static public key'),
                 'issuer' => (string)$auth->ssoJwtIssuer,
                 'audience' => (string)$auth->ssoJwtAudience,
                 'signing_keys' => trim((string)$auth->ssoJwtPublicKey) !== '' ? 1 : 0,
@@ -241,7 +241,7 @@ class DiagnosticsController extends ApiControllerBase
         }
         $doc = json_decode((string)$this->fetchJson($jwks), true);
         return [
-            'source' => 'JWKS endpoint',
+            'source' => gettext('JWKS endpoint'),
             'issuer' => (string)$auth->ssoJwtIssuer,
             'audience' => (string)$auth->ssoJwtAudience,
             'jwks_uri' => $jwks,
@@ -287,37 +287,37 @@ class DiagnosticsController extends ApiControllerBase
         switch ($type) {
             case 'oidc':
                 $urls = [
-                    'Redirect / callback' => $base . '/api/sso/oidc/callback',
-                    'Back-channel logout' => $base . '/api/sso/oidc/backchannel' . $q,
+                    gettext('Redirect / callback') => $base . '/api/sso/oidc/callback',
+                    gettext('Back-channel logout') => $base . '/api/sso/oidc/backchannel' . $q,
                     // Entra ID only offers this one (no back-channel); register it there.
-                    'Front-channel logout' => $base . '/api/sso/oidc/frontchannel' . $q,
-                    'Post-logout redirect' => $base . OidcProtocol::POST_LOGOUT_PATH,
+                    gettext('Front-channel logout') => $base . '/api/sso/oidc/frontchannel' . $q,
+                    gettext('Post-logout redirect') => $base . OidcProtocol::POST_LOGOUT_PATH,
                     // Only of interest with private_key_jwt, but cheap to always show:
                     // it is where the IdP reads our client public key from.
-                    'Client JWKS' => $base . '/api/sso/oidc/jwks' . $q,
+                    gettext('Client JWKS') => $base . '/api/sso/oidc/jwks' . $q,
                     // Only with a request object by reference; Keycloak wants it registered.
-                    'Request object URI' => $base . '/api/sso/oidc/request',
+                    gettext('Request object URI') => $base . '/api/sso/oidc/request',
                     // What the login button opens; the way in when the button is hidden,
                     // and the "initiate login URI" an IdP app launcher wants.
-                    'Login (direct link)' => $base . '/api/sso/oidc/login' . $q,
+                    gettext('Login (direct link)') => $base . '/api/sso/oidc/login' . $q,
                 ];
                 break;
             case 'saml':
                 $urls = [
-                    'ACS' => $base . '/api/sso/saml/acs' . $q,
-                    'EntityID / metadata' => $base . '/api/sso/saml/metadata' . $q,
-                    'SLO' => $base . '/api/sso/saml/slo' . $q,
-                    'Login (direct link)' => $base . '/api/sso/saml/login' . $q,
+                    gettext('ACS') => $base . '/api/sso/saml/acs' . $q,
+                    gettext('EntityID / metadata') => $base . '/api/sso/saml/metadata' . $q,
+                    gettext('SLO') => $base . '/api/sso/saml/slo' . $q,
+                    gettext('Login (direct link)') => $base . '/api/sso/saml/login' . $q,
                 ];
                 break;
             default:
-                $urls = ['Forward-auth login' => $base . '/api/sso/jwt/login' . $q];
+                $urls = [gettext('Forward-auth login') => $base . '/api/sso/jwt/login' . $q];
                 break;
         }
         if ($scim) {
             // One base URL for every provider: the bearer token is what says which
             // one a request belongs to.
-            $urls['SCIM base URL'] = $base . '/api/sso/scim';
+            $urls[gettext('SCIM base URL')] = $base . '/api/sso/scim';
         }
         return $urls;
     }
