@@ -283,6 +283,14 @@ $resource = $groups()->get('2002');
 eq('staff', $resource['displayName'], 'the group resource names the group');
 eq(['2101'], array_column($resource['members'], 'value'), 'and lists only the members we own');
 
+// remove on members with no value: all of them (RFC 7644 section 3.5.2.2) -- all of
+// this provider's, that is; the hand-assigned and the other provider's members stay.
+$groups()->patch('2002', [['op' => 'add', 'path' => 'members', 'value' => [['value' => '2100']]]]);
+$groups()->patch('2002', [['op' => 'remove', 'path' => 'members']]);
+eq(['2102', '2103'], Tree::members($root, 'staff'), 'remove with no value empties the group of our members only');
+$groups('other')->patch('2002', [['op' => 'remove']]);
+eq(['2102', '2103'], Tree::members($root, 'staff'), 'a remove naming no path removes nothing');
+
 T::group('ScimGroups: creating groups, for a provider allowed to');
 
 $root = Tree::build([

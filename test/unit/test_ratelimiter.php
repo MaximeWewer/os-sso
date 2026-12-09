@@ -50,3 +50,16 @@ nothrow(fn() => RateLimiter::hit($action, '2001:db8:2::1', 2), 'while a differen
 
 nothrow(fn() => RateLimiter::hit($action, '2001:db8:1::9', 0), 'a limit of zero disables the throttle');
 nothrow(fn() => RateLimiter::hit($action, '', 1), 'and a request with no source is not counted');
+
+T::group('RateLimiter: checking a window without counting');
+
+if (stateDirUsable()) {
+    $ip = '198.51.100.' . random_int(1, 254);
+    falsy(RateLimiter::isOver('probe', $ip, 2), 'an untouched source is not over');
+    RateLimiter::hit('probe', $ip, 2);
+    falsy(RateLimiter::isOver('probe', $ip, 2), 'nor one with room left');
+    RateLimiter::hit('probe', $ip, 2);
+    truthy(RateLimiter::isOver('probe', $ip, 2), 'one that used the window up is');
+    truthy(RateLimiter::isOver('probe', $ip, 2), 'and asking did not count as a request');
+    falsy(RateLimiter::isOver('probe', '', 2), 'no address is never over');
+}

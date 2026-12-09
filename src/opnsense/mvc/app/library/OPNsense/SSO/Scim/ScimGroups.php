@@ -202,6 +202,11 @@ final class ScimGroups
                         }
                         break;
                     case 'remove':
+                        // No value: every member goes (RFC 7644 section 3.5.2.2) -- of
+                        // the ones this provider may manage, like any other removal.
+                        if ($value === null && $path === 'members') {
+                            $uids = $this->membersOf($group);
+                        }
                         foreach ($uids as $uid) {
                             $changed = $this->removeMember($group, $uid) || $changed;
                         }

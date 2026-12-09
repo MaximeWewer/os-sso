@@ -103,6 +103,30 @@ final class RateLimiter
     }
 
     /**
+     * Whether a source has already used up a window, without counting a request.
+     *
+     * For a limit on failures, which can only be counted once the attempt has failed:
+     * checked first, it stops the next attempt from being made at all.
+     */
+    public static function isOver(string $action, string $clientIp, int $limit, int $window = 60): bool
+    {
+        if ($limit <= 0 || $clientIp === '') {
+            return false;
+        }
+        try {
+            $file = self::bucketFile($action, $clientIp);
+        } catch (\RuntimeException $e) {
+            return false; // hit() reports the throttle being off
+        }
+        $hits = json_decode((string)@file_get_contents($file), true);
+        if (!is_array($hits)) {
+            return false;
+        }
+        $now = time();
+        return count(array_filter(array_map('intval', $hits), fn($ts) => $ts > $now - $window)) >= $limit;
+    }
+
+    /**
      * Say once, per process, that the throttle is not being applied.
      *
      * Once, because this sits on endpoints that are hit in bursts and a line per request

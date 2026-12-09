@@ -265,6 +265,12 @@ class ScimController extends ApiControllerBase
             throw new ScimError(401, 'a bearer token is required');
         }
 
+        // A source that has already failed too often is not let near the comparison:
+        // counting the failure only after it, the limit changed the error code but let
+        // the guessing go on.
+        if (RateLimiter::isOver('scim-denied', $peer, 20)) {
+            throw $this->tooMany();
+        }
         foreach ($this->scimProviders() as $name => $auth) {
             $expected = trim((string)($auth->ssoScimToken ?? ''));
             if ($expected === '' || !hash_equals($expected, $token)) {
@@ -296,14 +302,30 @@ class ScimController extends ApiControllerBase
                 ));
                 break;
             }
-            RateLimiter::hit('scim', $peer, 600);
+            $this->limit('scim', $peer, 600);
             $this->authenticated = $auth;
             return $name;
         }
 
-        RateLimiter::hit('scim-denied', $peer, 20);
+        $this->limit('scim-denied', $peer, 20);
         $this->response->setHeader('WWW-Authenticate', 'Bearer');
         throw new ScimError(401, 'invalid credentials');
+    }
+
+    /** RateLimiter::hit(), over the limit answered as RFC 7644 says: 429, not 500. */
+    private function limit(string $action, string $peer, int $limit): void
+    {
+        try {
+            RateLimiter::hit($action, $peer, $limit);
+        } catch (\RuntimeException $e) {
+            throw $this->tooMany();
+        }
+    }
+
+    private function tooMany(): ScimError
+    {
+        $this->response->setHeader('Retry-After', '60');
+        return new ScimError(429, 'too many requests, try again shortly');
     }
 
     /**

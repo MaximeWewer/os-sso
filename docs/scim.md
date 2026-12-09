@@ -25,6 +25,10 @@ another. The provider boundary applies to reads and group membership too: one pr
 token cannot enumerate another provider's users, expose them as group members, or move
 them into and out of groups.
 
+Each source gets 600 requests a minute; over that, and after 20 refused tokens in a
+minute, the answer is **429** with `Retry-After`, and a source in the second case is not
+even compared against the tokens until the minute is over.
+
 ## Upgrading
 
 - SCIM membership changes now return **403** for every group carrying a firewall ACL.
