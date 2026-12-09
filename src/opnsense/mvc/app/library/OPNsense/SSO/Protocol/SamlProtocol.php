@@ -522,11 +522,6 @@ final class SamlProtocol implements ProtocolInterface
     }
 
     /**
-     * Process an incoming SLO message: a LogoutResponse (SP-initiated round-trip,
-     * validated against $requestId) or a LogoutRequest (IdP-initiated -- returns
-     * the LogoutResponse redirect to send back). Throws on validation failure.
-     */
-    /**
      * The HTTP-POST counterpart: the same message, in the request body, signed inside
      * the XML instead of over the query string.
      *
@@ -623,17 +618,31 @@ final class SamlProtocol implements ProtocolInterface
     }
 
     /**
+     * Process an incoming SLO message: a LogoutResponse (SP-initiated round-trip,
+     * validated against $requestId) or a LogoutRequest (IdP-initiated -- returns
+     * the LogoutResponse redirect to send back). Throws on validation failure.
+     *
+     * The local session is left alone: which session to end is the caller's decision
+     * (a LogoutRequest may name somebody else than whoever holds this browser), and
+     * php-saml would otherwise destroy this browser's before the caller could look.
+     *
+     * @param string $requestId the id of the LogoutRequest this session sent, '' when
+     *        it sent none -- and then a LogoutResponse is refused: nothing asked for it,
+     *        and a signed one captured earlier must not log out whoever it is shown to
      * @param bool $querySigned whether the signature travelled on the query string, as
      *        the redirect binding puts it -- false when this class already verified an
      *        embedded one (processSloPost)
      */
     public function processSlo(string $requestId, bool $querySigned = true): array
     {
+        if ($requestId === '' && !isset($_GET['SAMLRequest'])) {
+            throw new \RuntimeException('SAML SLO: a LogoutResponse this session never asked for');
+        }
         if ($querySigned) {
             $this->assertStrongSloSignature($_GET);
         }
         $auth = new Saml2Auth($this->settings(true, $querySigned));
-        $url = $auth->processSLO(false, $requestId !== '' ? $requestId : null, false, null, true);
+        $url = $auth->processSLO(true, $requestId !== '' ? $requestId : null, false, null, true);
         $errors = $auth->getErrors();
         if (!empty($errors)) {
             throw new \RuntimeException(

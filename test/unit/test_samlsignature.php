@@ -193,3 +193,18 @@ throws(
     'does not verify',
     'and a signature that is not the IdP\'s is refused'
 );
+
+T::group('SamlProtocol: a LogoutResponse nobody asked for');
+
+// The response to OUR LogoutRequest is matched against the id this session stored. A
+// session that sent none has nothing to match, and php-saml would then skip the
+// InResponseTo check -- so a signed response captured earlier could log out whoever
+// it is shown to.
+$savedGet = $_GET;
+$_GET = ['SAMLResponse' => base64_encode(gzdeflate('<samlp:LogoutResponse/>')), 'Signature' => 'x'];
+throws(
+    fn() => $sloProtocol->processSlo(''),
+    'never asked for',
+    'a redirected LogoutResponse without a pending request is refused'
+);
+$_GET = $savedGet;

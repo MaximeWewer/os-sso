@@ -460,8 +460,9 @@ class SamlController extends ApiControllerBase
      * Is the session in this browser the one the SLO message is about?
      *
      * A LogoutResponse names nobody -- it answers a request we made from this very
-     * session -- so an unnamed subject means yes. A LogoutRequest does name one, and
-     * then the answer is whether it is the NameID this session logged in with.
+     * session (SamlProtocol::processSlo() refuses any other) -- so an unnamed subject
+     * means yes. A LogoutRequest does name one, and then the answer is whether it is
+     * the NameID this session logged in with.
      */
     private function currentSessionIsFor(string $nameId): bool
     {
@@ -470,9 +471,10 @@ class SamlController extends ApiControllerBase
         }
         $session = $_SESSION['sso_logout'] ?? null;
         $mine = is_array($session) ? (string)($session['nameid'] ?? '') : '';
-        // No SAML session here at all: nothing of ours to keep, and destroying an
-        // empty session is what the previous behaviour did anyway.
-        return $mine === '' || hash_equals($mine, $nameId);
+        // No SAML session here: this browser is signed in some other way (a local
+        // account, OIDC), or not at all, and a LogoutRequest about a SAML subject is
+        // not about it.
+        return $mine !== '' && hash_equals($mine, $nameId);
     }
 
     /** First configured SAML auth server name (for IdP-initiated SLO without a session). */
