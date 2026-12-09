@@ -28,3 +28,21 @@ try {
     $threw = true;
 }
 truthy($threw, 'an empty session id is refused before configd');
+
+T::group('configd: every sso action is called with the parameters its definition takes');
+
+// configd refuses a call whose argument count differs from the action's "parameters:"
+// line ("Parameter mismatch") -- which a unit test calling the script directly never
+// sees, and which broke every VPN login once the verdict grew a fifth argument.
+// Read the way configd does, not as an INI file: its values are not quoted.
+$conf = [];
+$section = '';
+foreach (file(__DIR__ . '/../../src/opnsense/service/conf/actions.d/actions_sso.conf') as $line) {
+    if (preg_match('/^\[([^\]]+)\]/', $line, $m)) {
+        $section = $m[1];
+    } elseif ($section !== '' && preg_match('/^parameters:(.*)$/', trim($line), $m)) {
+        $conf[$section] = $m[1];
+    }
+}
+$takes = fn(string $action) => substr_count($conf[$action] ?? '', '%s');
+eq(count($params), $takes('vpn_verdict'), 'vpn_verdict: as many as VpnAuthorizer passes');
