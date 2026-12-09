@@ -82,7 +82,8 @@ an escalation-equivalent group. Off, it is purely additive.
 OIDC validates `iss`/`sub`/`aud`/`azp`/`nonce`/`exp`/`iat`, requires the stable `sub` to
 be a non-empty OIDC identifier, binds `at_hash` to the access token and requires an
 asymmetric signature; SAML verifies the assertion signature and is replay-protected
-(single-use request id plus a consumed-assertion cache).
+(single-use request id plus a consumed-assertion cache, kept for as long as each
+assertion is valid).
 
 The authorization response must name the IdP the user was sent to (RFC 9207 `iss`, which
 closes the mix-up attack between providers), and a token declaring another kind in its

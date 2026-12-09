@@ -230,7 +230,11 @@ final class SamlProtocol implements ProtocolInterface
         // single-use InResponseTo stops post-consumption replay; this additionally
         // closes the window where an attacker replays the response before the
         // victim's browser delivers it.
-        $this->guardAssertionReplay((string) $auth->getLastAssertionId());
+        $notOnOrAfter = $auth->getLastAssertionNotOnOrAfter();
+        $this->guardAssertionReplay(
+            (string) $auth->getLastAssertionId(),
+            is_numeric($notOnOrAfter) ? (int) $notOnOrAfter : null
+        );
         $this->assertStrongSignature((string) $auth->getLastResponseXML());
         $this->assertAuthnAge($auth);
         $this->assertAuthnContext((string) $auth->getLastResponseXML());
@@ -794,32 +798,53 @@ final class SamlProtocol implements ProtocolInterface
         return $data;
     }
 
+    /** How long php-saml lets a timestamp drift (Constants::ALLOWED_CLOCK_DRIFT). */
+    private const CLOCK_DRIFT = 180;
+
+    /** The longest a replay marker is kept, whatever an assertion's lifetime says. */
+    private const REPLAY_MAX = 7 * 86400;
+
     /**
-     * Refuse a SAML assertion ID already accepted within the replay window.
-     * php-saml keeps no replay cache of its own. Keyed by the (verified) assertion
-     * ID; the window reuses STATE_TTL and the markers are swept by sweepStale().
-     * Expired assertions are already rejected by php-saml (NotOnOrAfter), so this
-     * only needs to cover the live window.
+     * Refuse a SAML assertion ID already accepted while that assertion is still valid.
+     *
+     * php-saml keeps no replay cache of its own. Keyed by the (verified) assertion ID,
+     * and kept until the assertion's own NotOnOrAfter has passed (plus php-saml's clock
+     * drift): php-saml refuses it after that, so the marker is no longer needed -- and
+     * not before, which a fixed ten-minute window got wrong for an IdP issuing
+     * assertions valid for longer. That matters most for an IdP-initiated login, where
+     * there is no single-use request id and this marker is the only replay guard.
      */
-    private function guardAssertionReplay(string $assertionId): void
+    private function guardAssertionReplay(string $assertionId, ?int $notOnOrAfter = null): void
     {
         if ($assertionId === "") {
             return; // nothing to key on; single-use InResponseTo still applies
         }
         $file = self::stateDir() . "/seen-" . hash("sha256", $assertionId) . ".json";
-        // Drop a stale marker so a long-since-expired ID does not block forever.
-        if (is_file($file) && time() - (int) @filemtime($file) > self::STATE_TTL) {
+        // Drop an expired marker so a long-since-expired ID does not block forever.
+        if (is_file($file) && self::markerExpiry($file) < time()) {
             @unlink($file);
         }
-        // Exclusive create: succeeds exactly once per assertion ID in the window;
+        // Exclusive create: succeeds exactly once per assertion ID while it is valid;
         // a concurrent or later replay fails the open and is rejected.
         $fp = @fopen($file, "x");
         if ($fp === false) {
             throw new \RuntimeException("SAML: assertion replay detected");
         }
-        fwrite($fp, json_encode(["ts" => time()]));
+        $now = time();
+        $expires = max($now + self::STATE_TTL, (int) $notOnOrAfter + self::CLOCK_DRIFT);
+        fwrite($fp, json_encode(["ts" => $now, "exp" => min($expires, $now + self::REPLAY_MAX)]));
         fclose($fp);
         @chmod($file, 0600);
+    }
+
+    /** When a replay marker may go: its recorded expiry, else the old fixed window. */
+    private static function markerExpiry(string $file): int
+    {
+        $data = json_decode((string) @file_get_contents($file), true);
+        if (is_array($data) && isset($data["exp"])) {
+            return (int) $data["exp"];
+        }
+        return (int) @filemtime($file) + self::STATE_TTL;
     }
 
     private function saveState(string $requestId, array $data): void
@@ -837,7 +862,11 @@ final class SamlProtocol implements ProtocolInterface
     private function sweepStale(): void
     {
         foreach (glob(self::stateDir() . '/*.json') ?: [] as $f) {
-            if ((time() - (int) @filemtime($f)) > self::STATE_TTL) {
+            // A replay marker lives as long as its assertion, not as long as a login.
+            $expired = str_starts_with(basename($f), 'seen-')
+                ? self::markerExpiry($f) < time()
+                : (time() - (int) @filemtime($f)) > self::STATE_TTL;
+            if ($expired) {
                 @unlink($f);
             }
         }
