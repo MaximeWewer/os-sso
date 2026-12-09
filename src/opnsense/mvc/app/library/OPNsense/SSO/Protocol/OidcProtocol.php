@@ -90,6 +90,9 @@ final class OidcProtocol implements ProtocolInterface
     /** @var string state minted by the last startLogin() (correlation key for the flow) */
     private string $lastState = '';
 
+    /** @var string where the login handled by handleCallback() asked to land */
+    private string $returnUrl = '/';
+
     /** @var string `sid` of the last validated ID token (IdP session id, for back-channel logout) */
     private string $lastSid = '';
 
@@ -158,9 +161,16 @@ final class OidcProtocol implements ProtocolInterface
         $state = $this->randomToken();
         $nonce = $this->randomToken();
         $this->lastState = $state;
-        $_SESSION[$this->skey('state')] = $state;
-        $_SESSION[$this->skey('nonce')] = $nonce;
-        $_SESSION[$this->skey('return')] = ReturnUrl::sanitize($returnUrl);
+        // Everything the callback needs, under this login's own state: two logins in
+        // flight at the same provider (a VPN one next to a WebGUI one, a second tab)
+        // must not overwrite each other's.
+        $flight = [
+            'nonce' => $nonce,
+            'return' => ReturnUrl::sanitize($returnUrl),
+            'verifier' => '',
+            'dpop' => '',
+            'ts' => time(),
+        ];
 
         $params = [
             'response_type' => 'code',
@@ -173,7 +183,7 @@ final class OidcProtocol implements ProtocolInterface
 
         if ($this->usePkce) {
             $verifier = $this->randomToken(64);
-            $_SESSION[$this->skey('verifier')] = $verifier;
+            $flight['verifier'] = $verifier;
             $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
             $params['code_challenge'] = $challenge;
             $params['code_challenge_method'] = 'S256';
@@ -205,9 +215,10 @@ final class OidcProtocol implements ProtocolInterface
             // a code stolen on the way back cannot be redeemed without the key. The key
             // waits in the session for the callback.
             $dpop = new DPoP();
-            $_SESSION[$this->skey('dpop')] = $dpop->privateKeyPem();
+            $flight['dpop'] = $dpop->privateKeyPem();
             $params['dpop_jkt'] = $dpop->thumbprint();
         }
+        $this->storeFlight($state, $flight);
         // Operator extras (prompt, login_hint, ui_locales...). parseExtra
         // already dropped anything that would overwrite a parameter we depend on.
         $params += $this->extraParams;
@@ -376,21 +387,16 @@ final class OidcProtocol implements ProtocolInterface
         }
         // Snapshot AND clear all single-use material up front, so a failure midway
         // can never leave reusable state/nonce/verifier behind in the session.
-        $sessionState = (string)($_SESSION[$this->skey('state')] ?? '');
-        $sessionNonce = (string)($_SESSION[$this->skey('nonce')] ?? '');
-        $verifier = (string)($_SESSION[$this->skey('verifier')] ?? '');
-        $dpopKey = (string)($_SESSION[$this->skey('dpop')] ?? '');
-        unset(
-            $_SESSION[$this->skey('state')],
-            $_SESSION[$this->skey('nonce')],
-            $_SESSION[$this->skey('verifier')],
-            $_SESSION[$this->skey('dpop')]
-        );
-
-        // state: anti-CSRF, single use.
-        if ($sessionState === '' || !hash_equals($sessionState, (string)($request['state'] ?? ''))) {
+        // state: anti-CSRF, single use -- the flight it names is taken out whatever
+        // happens next.
+        $flight = $this->takeFlight((string)($request['state'] ?? ''));
+        if ($flight === null) {
             throw new \RuntimeException('OIDC: state mismatch (possible CSRF)');
         }
+        $sessionNonce = (string)$flight['nonce'];
+        $verifier = (string)$flight['verifier'];
+        $dpopKey = (string)$flight['dpop'];
+        $this->returnUrl = (string)$flight['return'];
         $disco = $this->discover();
         // Before the error branch: an error response names its issuer too (RFC 9207).
         $this->assertResponseIssuer($disco, $request);
@@ -687,15 +693,51 @@ final class OidcProtocol implements ProtocolInterface
 
     public function consumeReturnUrl(): string
     {
-        $url = $_SESSION[$this->skey('return')] ?? '/';
-        unset($_SESSION[$this->skey('return')]);
-        return ReturnUrl::sanitize((string)$url);
+        $url = $this->returnUrl;
+        $this->returnUrl = '/';
+        return ReturnUrl::sanitize($url);
     }
 
-    /** Per-provider session key for the in-flight single-use material. */
-    private function skey(string $name): string
+    /** How long an unfinished login stays redeemable, and how many may be in flight. */
+    private const FLIGHT_TTL = 600;
+    private const FLIGHT_MAX = 5;
+
+    /**
+     * Keep one login's single-use material, keyed by its state.
+     *
+     * Bounded like the controller's flow records: /login is pre-auth, so expired
+     * entries go on every write and only the newest FLIGHT_MAX are kept.
+     */
+    private function storeFlight(string $state, array $flight): void
     {
-        return $this->sessionPrefix . $name;
+        $key = $this->sessionPrefix . 'flights';
+        $flights = is_array($_SESSION[$key] ?? null) ? $_SESSION[$key] : [];
+        foreach ($flights as $known => $entry) {
+            if (!is_array($entry) || time() - (int)($entry['ts'] ?? 0) > self::FLIGHT_TTL) {
+                unset($flights[$known]);
+            }
+        }
+        $flights[$state] = $flight;
+        $_SESSION[$key] = array_slice($flights, -self::FLIGHT_MAX, null, true);
+    }
+
+    /** Single-use: the flight a returned state names, null when none (or expired). */
+    private function takeFlight(string $state): ?array
+    {
+        $key = $this->sessionPrefix . 'flights';
+        $flights = is_array($_SESSION[$key] ?? null) ? $_SESSION[$key] : [];
+        $found = null;
+        foreach ($flights as $known => $entry) {
+            if ($state !== '' && hash_equals((string)$known, $state)) {
+                $found = $entry;
+                unset($flights[$known]);
+            }
+        }
+        $_SESSION[$key] = $flights;
+        if (!is_array($found) || time() - (int)($found['ts'] ?? 0) > self::FLIGHT_TTL) {
+            return null;
+        }
+        return $found;
     }
 
     public function getLastIdToken(): string

@@ -68,7 +68,24 @@ $oidc = new OPNsense\SSO\Protocol\OidcProtocol([
 ]);
 $_SESSION = [];
 parse_str((string)parse_url($oidc->startLogin('/'), PHP_URL_QUERY), $sent);
-$kept = array_values(array_filter($_SESSION, fn($v, $k) => str_ends_with((string)$k, 'dpop'), ARRAY_FILTER_USE_BOTH));
+$flights = array_values(array_filter($_SESSION, fn($v, $k) => str_ends_with((string)$k, 'flights'), ARRAY_FILTER_USE_BOTH));
+$kept = array_column(array_values($flights[0] ?? []), 'dpop');
 truthy(count($kept) === 1 && str_contains((string)$kept[0], 'PRIVATE KEY'), 'the login key waits in the session');
 eq((new DPoP((string)($kept[0] ?? '')))->thumbprint(), $sent['dpop_jkt'] ?? null, 'and the authorization request names it (an extra cannot override it)');
+$_SESSION = [];
+
+T::group('OIDC: two logins in flight at one provider');
+
+// A VPN login next to a WebGUI one, or a second tab: each keeps its own state, nonce,
+// verifier and key, and finishing one leaves the other redeemable.
+$_SESSION = [];
+parse_str((string)parse_url($oidc->startLogin('/ui/a'), PHP_URL_QUERY), $first);
+parse_str((string)parse_url($oidc->startLogin('/ui/b'), PHP_URL_QUERY), $second);
+$flights = array_values(array_filter($_SESSION, fn($v, $k) => str_ends_with((string)$k, 'flights'), ARRAY_FILTER_USE_BOTH))[0] ?? [];
+eq([$first['state'], $second['state']], array_map('strval', array_keys($flights)), 'both are kept, each under its state');
+$take = new ReflectionMethod($oidc, 'takeFlight');
+eq('/ui/a', $take->invoke($oidc, $first['state'])['return'] ?? null, 'the first one is found by its state');
+eq(null, $take->invoke($oidc, $first['state']), 'once only');
+eq('/ui/b', $take->invoke($oidc, $second['state'])['return'] ?? null, 'and the second one is still there');
+eq(null, $take->invoke($oidc, ''), 'an empty state finds nothing');
 $_SESSION = [];

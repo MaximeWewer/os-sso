@@ -147,18 +147,22 @@ class OidcController extends ApiControllerBase
             // only to find the flow -- the protocol verifies the JWT, then the state.
             $state = (string)($response['state'] ?? OidcProtocol::peekJarmState((string)($response['response'] ?? '')));
             $flow = $this->consumeFlow($state);
-            $provider = is_array($flow) && $flow['provider'] !== ''
-                ? (string)$flow['provider']
-                : $this->request->get('provider');
+            if (!is_array($flow) || (string)($flow['provider'] ?? '') === '') {
+                // The redirect_uri names no provider, so there is nothing else to go on.
+                throw new \RuntimeException(
+                    'OIDC: unknown or expired login (older than 10 minutes, or started in another browser)'
+                );
+            }
+            $provider = (string)$flow['provider'];
             $auth = $this->authServer($provider);
             $protocol = $this->protocolFor($provider, $auth);
 
             $identity = $protocol->handleCallback($response);
             $identity->authServer = (string)$provider;
 
-            $cp = is_array($flow) ? (string)($flow['cp'] ?? '') : '';
-            $cpurl = is_array($flow) ? (string)($flow['cpurl'] ?? '') : '';
-            $vpn = is_array($flow) ? (string)($flow['vpn'] ?? '') : '';
+            $cp = (string)($flow['cp'] ?? '');
+            $cpurl = (string)($flow['cpurl'] ?? '');
+            $vpn = (string)($flow['vpn'] ?? '');
             // The door this login is about to open has to be one this provider was
             // offered for. Asserted again here, not only at /login: this is the request
             // that authorizes something.
