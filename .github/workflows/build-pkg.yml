@@ -240,13 +240,13 @@ jobs:
           if [ -n "${PREVIOUS_TAG}" ]; then
             echo "### Commits" >> release_notes.md
             echo "" >> release_notes.md
-            git log "${PREVIOUS_TAG}..HEAD" --no-merges --pretty=format:"- %h %s" >> release_notes.md
+            git log "${PREVIOUS_TAG}..HEAD" --no-merges --pretty=format:"- %h %s" --max-count=5 >> release_notes.md
             echo "" >> release_notes.md
             echo "" >> release_notes.md
 
             echo "### Pull requests" >> release_notes.md
             echo "" >> release_notes.md
-            gh pr list --repo "${REPO}" --state merged --base main --limit 100 \
+            gh pr list --repo "${REPO}" --state merged --base main --limit 5 \
               --search "merged:>=$(git log -1 --format=%aI "${PREVIOUS_TAG}")" \
               --json number,title --jq '.[] | "- #\(.number) \(.title)"' >> release_notes.md || true
             echo "" >> release_notes.md
