@@ -270,7 +270,6 @@ class DiagnosticsController extends ApiControllerBase
         $body = curl_exec($ch);
         $err = curl_error($ch);
         $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
         if ($body === false) {
             throw new \RuntimeException('JWKS fetch failed: ' . $err);
         }

@@ -1574,7 +1574,6 @@ final class OidcProtocol implements ProtocolInterface
         $resp = curl_exec($ch);
         $err = curl_error($ch);
         $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
 
         if ($resp === false) {
             throw new \RuntimeException('OIDC: HTTP request failed: ' . $err);

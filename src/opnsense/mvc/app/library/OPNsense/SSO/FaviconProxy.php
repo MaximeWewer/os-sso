@@ -298,7 +298,6 @@ final class FaviconProxy
         $type = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
         // Populated by curl precisely because FOLLOWLOCATION is off.
         $next = (string)curl_getinfo($ch, CURLINFO_REDIRECT_URL);
-        curl_close($ch);
 
         // Follow it only if it stays inside the origin we pinned; anything else ends
         // here, before a request is made, rather than being judged after the fact.
