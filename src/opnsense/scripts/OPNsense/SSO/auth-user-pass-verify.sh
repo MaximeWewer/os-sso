@@ -151,6 +151,9 @@ fi
     # any other one. The WEB_AUTH url is in the client's hands, and its provider=
     # parameter is easily changed to a provider this profile does not use.
     printf '%s\n' "$(sha256_of "$PROVIDER")"
+    # And the certificate's common name. Without username-as-common-name it is the name
+    # OpenVPN knows the tunnel by, so a revocation has to be able to kill it by it.
+    printf '%s\n' "$(printf '%s' "${common_name:-}" | tr -d '\r\n' | tr -cd '\40-\176')"
 } > "$STATE_DIR/$SID"
 chmod 600 "$STATE_DIR/$SID" || { rm -f "$STATE_DIR/$SID"; echo "os-sso vpn: cannot secure session file" >&2; exit 1; }
 

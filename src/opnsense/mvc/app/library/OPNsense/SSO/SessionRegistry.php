@@ -213,9 +213,21 @@ final class SessionRegistry
                 }
                 break;
             case self::VPN:
-                $commonName = (string)($entry['vpn_cn'] ?? '');
-                if ($commonName !== '') {
-                    (new Backend())->configdpRun('sso vpn_kill', [$commonName]);
+                // One name per line: what the client sent, and the certificate's.
+                $names = array_filter(explode("\n", (string)($entry['vpn_cn'] ?? '')), fn($n) => trim($n) !== '');
+                $killed = 0;
+                foreach ($names as $name) {
+                    $out = json_decode((string)(new Backend())->configdpRun('sso vpn_kill', [trim($name)]), true);
+                    $killed += is_array($out) ? (int)($out['killed'] ?? 0) : 0;
+                }
+                if ($names !== [] && $killed === 0) {
+                    // Reported, not retried: the tunnel may simply be gone already. But a
+                    // revocation that reached nothing must not read as one that worked.
+                    syslog(LOG_WARNING, sprintf(
+                        "os-sso: revoking the VPN session of '%s' killed no tunnel (looked for %s)",
+                        (string)($entry['username'] ?? ''),
+                        implode(', ', array_map(fn($n) => "'" . trim($n) . "'", $names))
+                    ));
                 }
                 break;
             default:

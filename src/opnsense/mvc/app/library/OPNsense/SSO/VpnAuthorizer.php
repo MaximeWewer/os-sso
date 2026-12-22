@@ -46,14 +46,17 @@ final class VpnAuthorizer
             'sso vpn_verdict',
             [$sid, '1', $ip, $user, self::providerSum($provider)]
         ));
-        // "ok", or "ok <common name>" when the client sent a username -- which is what
-        // OpenVPN goes on using, and therefore what a revocation has to kill.
-        $parts = explode(' ', $out, 2);
+        // "ok", or "ok <name the client sent>", then the certificate's common name on a
+        // line of its own when it differs: the tunnel goes by one of the two (by the
+        // first with username-as-common-name), so a revocation kills both.
+        $lines = array_map('trim', explode("\n", $out));
+        $parts = explode(' ', (string)array_shift($lines), 2);
         if (($parts[0] ?? '') !== 'ok') {
             throw new \RuntimeException('VPN authorization failed: ' . $out);
         }
         syslog(LOG_NOTICE, sprintf("os-sso vpn: authorized tunnel for '%s' from %s", $username, $ip));
-        return trim($parts[1] ?? '');
+        $names = array_merge([trim($parts[1] ?? '')], $lines);
+        return implode("\n", array_values(array_unique(array_filter($names, fn($n) => $n !== ''))));
     }
 
     /** Minimal "close this window" page shown to the VPN client's browser. */

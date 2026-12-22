@@ -45,6 +45,7 @@ CLIENT_IP=$(sed -n 2p "$WORK")
 CLAIMED_USER=$(sed -n 3p "$WORK")   # empty for a session started before the upgrade
 PROFILE=$(sed -n 4p "$WORK")        # likewise
 PROVIDER_SUM=$(sed -n 5p "$WORK" | tr -cd 'a-f0-9')   # likewise
+CERT_CN=$(sed -n 6p "$WORK" | tr -cd '\40-\176')      # likewise
 rm -f "$WORK"   # single use
 
 # The username rule belongs to the profile that deferred this attempt. A session file
@@ -108,4 +109,9 @@ if [ -n "$CLAIMED_USER" ]; then
     echo "ok $CLAIMED_USER"
 else
     echo "ok"
+fi
+# Without username-as-common-name the tunnel goes by its certificate's name instead:
+# hand that back too, on its own line, so a revocation can kill it either way.
+if [ -n "$CERT_CN" ] && [ "$CERT_CN" != "$CLAIMED_USER" ]; then
+    echo "$CERT_CN"
 fi

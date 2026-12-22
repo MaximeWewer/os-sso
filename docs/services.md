@@ -140,6 +140,11 @@ reconciled.
 > addressing or revocation, and clients intentionally send a throwaway value. Both names
 > are logged on the firewall when that compatibility mode is used.
 
+A revocation (back-channel logout, SCIM deactivation, the diagnostics page) kills the
+tunnel by the username the client sent and by its certificate's common name, since
+OpenVPN knows it by one or the other depending on `username-as-common-name`. When neither
+finds a tunnel, the firewall logs it rather than reporting the revocation as done.
+
 The browser login has to be completed at the profile's own provider, from the VPN
 client's IP address: the login link is in the client's hands, and a login at any other
 SSO provider configured on the firewall is refused. The address is compared as is, IPv6

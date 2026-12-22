@@ -92,10 +92,15 @@ class Backend
 {
     /** @var array<int,array{0:string,1:array}> every configd call the code made */
     public static array $calls = [];
+    /** What the next calls of an action answer, by action name (test seam). */
+    public static array $answers = [];
 
     public function configdpRun($action, $params = [], $detach = false)
     {
         self::$calls[] = [(string)$action, (array)$params];
+        if (array_key_exists((string)$action, self::$answers)) {
+            return self::$answers[(string)$action];
+        }
         // The two actions whose output the caller inspects.
         if (str_contains((string)$action, 'vpn_verdict')) {
             return 'ok';

@@ -46,3 +46,15 @@ foreach (file(__DIR__ . '/../../src/opnsense/service/conf/actions.d/actions_sso.
 }
 $takes = fn(string $action) => substr_count($conf[$action] ?? '', '%s');
 eq(count($params), $takes('vpn_verdict'), 'vpn_verdict: as many as VpnAuthorizer passes');
+
+T::group('VpnAuthorizer: a revocation knows every name the tunnel may go by');
+
+Backend::$answers['sso vpn_verdict'] = "ok alice\nlaptop-42";
+eq("alice\nlaptop-42", VpnAuthorizer::authorize('abc123', 'alice', '203.0.113.7', 'kc'),
+    'the name the client sent and its certificate name both come back');
+Backend::$answers['sso vpn_verdict'] = "ok\nlaptop-42";
+eq('laptop-42', VpnAuthorizer::authorize('abc123', 'alice', '203.0.113.7', 'kc'),
+    'with no name sent, the certificate name alone');
+Backend::$answers['sso vpn_verdict'] = 'ok alice';
+eq('alice', VpnAuthorizer::authorize('abc123', 'alice', '203.0.113.7', 'kc'), 'and a one-line verdict still reads');
+unset(Backend::$answers['sso vpn_verdict']);
