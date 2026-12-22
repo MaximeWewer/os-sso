@@ -28,7 +28,7 @@ cd "$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)" || exit 1
 }
 
 PORT="${SSO_GUI_PORT:-8443}"
-GUI="${SSO_GUI_URL:-https://localhost:$PORT}"
+GUI="${SSO_GUI_URL:-https://192.168.60.10}"
 IDP="${IDP:-keycloak}"
 PROVIDER="${SSO_PROVIDER:-keycloak}"
 IDP_USER="${IDP_USER:-kctest}"

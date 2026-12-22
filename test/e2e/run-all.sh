@@ -22,7 +22,7 @@ self=$0
 cd "$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)" || exit 1
 
 PORT="${SSO_GUI_PORT:-8443}"
-GUI_URL="${SSO_GUI_URL:-https://localhost:$PORT}"
+GUI_URL="${SSO_GUI_URL:-https://192.168.60.10}"
 IDP="${IDP:-keycloak}"
 VM_SUITES="jwt cp vpn"
 HOST_SUITES="oidc saml portal vpn-client scim"
@@ -104,7 +104,62 @@ assert_idp_hosts() {
     fi
 }
 
+# Make sure the IdP has its realm/providers and the firewall knows them.
+#
+# The Keycloak stack keeps its database in a volume now, but a volume removed, a stack
+# built before it had one, or a host reboot that cleared /tmp/kc-out.env all used to
+# leave a run failing every login on "HTTP 404 from .../openid-configuration". Each
+# step is idempotent, so this runs every time:
+#   - no provider at the IdP: provision it, then re-register on the firewall with
+#     FORCE=1 (a fresh realm has a new client secret and new signing keys) and drop
+#     the firewall's cached metadata and keys;
+#   - provider there but no setup output on the host: re-read it (setup re-uses what
+#     exists), and register whatever the firewall is missing.
+# SSO_SKIP_IDP_CHECK=1 leaves both alone.
+ensure_idp() {
+    [ -n "${SSO_SKIP_IDP_CHECK:-}" ] && return 0
+
+    local setup out disco code force=0
+    case "$IDP" in
+        keycloak)  setup=../idp/keycloak/setup-keycloak.sh; out=/tmp/kc-out.env
+                   disco="$IDP_BASE/.well-known/openid-configuration" ;;
+        authentik) setup=../idp/authentik/setup.sh; out=/tmp/authentik-out.env
+                   disco="$IDP_BASE/application/o/opnsense/.well-known/openid-configuration" ;;
+    esac
+    code=$(curl -sk -o /dev/null -w '%{http_code}' "$disco")
+    if [ "$code" != 200 ]; then
+        echo ">>> idp: $IDP has no provider yet (discovery answered $code), provisioning it"
+        force=1
+    fi
+    if [ "$force" = 1 ] || [ ! -s "$out" ]; then
+        if ! SP_BASE="$GUI_URL" bash "$setup" >/dev/null; then
+            echo ">>> idp: WARNING could not provision $IDP; is its stack up (idp/up.sh)?"
+            return 0
+        fi
+    fi
+    if ! FORCE="$force" IDP="$IDP" SP_BASE="$GUI_URL" bash ../vagrant/register-authservers.sh >/dev/null; then
+        echo ">>> idp: WARNING could not register the $IDP providers on the firewall"
+        return 0
+    fi
+    if [ "$force" = 1 ]; then
+        vagrant ssh -c "sudo sh -c 'rm -f /var/db/os-sso/saml-md/* /var/db/os-sso/oidc/*'" >/dev/null 2>&1
+        echo ">>> idp: $IDP provisioned and registered with base URL $GUI_URL"
+    else
+        echo ">>> idp: $IDP providers present"
+    fi
+}
+
+# Put the lab accounts back before every suite, so none inherits another's leftovers:
+# scim.sh and the deprovisioning cases disable them on purpose, and a binding one suite
+# leaves is refused by the next -- kctest, an administrator, bound by the OIDC provider
+# may not be claimed by the SAML one on a username match.
+reset_accounts() {
+    vagrant ssh -c 'sudo php /home/vagrant/os-sso/test/vagrant/reset_sso_users.php' >/dev/null 2>&1 \
+        || echo ">>> accounts: WARNING could not reset the lab accounts"
+}
+
 run_host() {
+    reset_accounts
     echo "############ ${1} (host, idp=$IDP) ############"
     SSO_GUI_PORT="$PORT" SSO_GUI_URL="$GUI_URL" IDP="$IDP" IDP_BASE="$IDP_BASE" \
     IDP_USER="$IDP_USER" IDP_PASS="$IDP_PASS" \
@@ -118,6 +173,7 @@ run_host() {
 }
 
 run_vm() {
+    reset_accounts
     echo "############ ${1} (VM) ############"
     vagrant ssh -c "sudo sh /home/vagrant/os-sso/test/e2e/$1.sh" 2>/dev/null || rc=1
 }
@@ -125,6 +181,7 @@ run_vm() {
 skipped=''
 sync_vm_clock
 assert_idp_hosts
+ensure_idp
 
 for suite in $WANT; do
     case " $HOST_SUITES " in *" $suite "*) run_host "$suite"; continue ;; esac

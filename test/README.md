@@ -58,6 +58,12 @@ An existing server is left alone by default -- the suites write their own settin
 these (SCIM token, service scope, session lifetime) and recreating one mid-run discards
 them. `FORCE=1` replaces it instead.
 
+`e2e/run-all.sh` does the last three steps itself when they are missing: an IdP with no
+provider is provisioned and re-registered with `FORCE=1` (its new secret and keys), the
+firewall's cached metadata and keys are dropped, and a firewall missing a server gets it.
+Keycloak keeps its database in the `keycloak-data` volume, so a restart no longer loses
+the realm; `docker volume rm keycloak_keycloak-data` starts it from scratch.
+
 ### Building the FreeBSD 15 box
 
 `puzzle/opnsense` stops at 26.1 (FreeBSD 14, php83), so the php85 side of the matrix
@@ -85,6 +91,8 @@ SP_BASE=https://192.168.60.10 bash keycloak/setup-keycloak.sh
 ### One origin, end to end
 
 `SP_BASE`, the auth server's **Base URL** and `SSO_GUI_URL` must all be the same string.
+Every script defaults to the host-only `https://192.168.60.10`; set all three together
+if the lab lives elsewhere.
 The OIDC/SAML anti-replay material (state, nonce, PKCE) lives in a session cookie, so a
 login started on one origin with a callback landing on another will not find it.
 
@@ -138,5 +146,7 @@ Three failure modes that look like plugin bugs and are not:
   the *next* run with a TLS handshake error. `cp.sh` and `portal.sh` disable their zones on
   the way out; `vagrant/disable_cp_zones.php` does it by hand.
 - **Leftover account state.** `scim.sh` and the deprovisioning cases deliberately disable
-  accounts. `vagrant/reset_sso_users.php` puts them back; `run-all.sh` does not, so a suite
-  run on its own after another may find a disabled user.
+  accounts, and a binding one suite leaves is refused by the next: `kctest` is an
+  administrator, and once the OIDC provider holds it the SAML provider may not claim it
+  on a username match. `run-all.sh` runs `vagrant/reset_sso_users.php` before every
+  suite; run it by hand before a suite started on its own.

@@ -28,9 +28,10 @@ cd "$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)" || exit 1
 
 PORT="${SSO_GUI_PORT:-8443}"
 # The lab can be reached two ways: the NAT-forwarded port, or the host-only address
-# (test/Vagrantfile). SSO_GUI_URL picks; it must match the provider Base URL, or the
+# (test/Vagrantfile). SSO_GUI_URL picks, the host-only one by default (what
+# register-authservers.sh registers); it must match the provider Base URL, or the
 # callback lands on a different origin than the login and the session is not found.
-GUI="${SSO_GUI_URL:-https://localhost:$PORT}"
+GUI="${SSO_GUI_URL:-https://192.168.60.10}"
 IDP="${IDP:-keycloak}"
 PROVIDER="${SSO_PROVIDER:-keycloak}"
 IDP_USER="${IDP_USER:-kctest}"

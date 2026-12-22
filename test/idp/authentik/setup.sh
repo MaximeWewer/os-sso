@@ -7,7 +7,7 @@ TOK=$(grep AUTHENTIK_BOOTSTRAP_TOKEN .env | cut -d= -f2-)
 # The SP base URL the browser (and therefore the IdP) uses -- overridable because the
 # lab's forwarded WebGUI port is (see test/Vagrantfile SSO_GUI_PORT). os-sso gives
 # every SAML server its own SP identity, hence ?provider=<auth server name>.
-SP_BASE="${SP_BASE:-https://localhost:8443}"
+SP_BASE="${SP_BASE:-https://192.168.60.10}"
 SAML_PROVIDER="${SAML_PROVIDER:-authentik-saml}"
 SP_Q="?provider=$SAML_PROVIDER"
 API=http://localhost:9000/api/v3

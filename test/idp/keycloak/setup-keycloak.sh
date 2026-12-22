@@ -7,7 +7,7 @@ KC=(docker exec keycloak /opt/keycloak/bin/kcadm.sh)
 R=opnsense
 # The SP base URL the browser (and therefore the IdP) uses. Overridable because the
 # lab's forwarded WebGUI port is overridable -- see test/Vagrantfile SSO_GUI_PORT.
-SP_BASE="${SP_BASE:-https://localhost:8443}"
+SP_BASE="${SP_BASE:-https://192.168.60.10}"
 # os-sso gives every SAML server its own SP identity, so the EntityID/ACS/SLO all
 # carry ?provider=<auth server name>. Must match the name registered in OPNsense.
 SAML_PROVIDER="${SAML_PROVIDER:-keycloak-saml}"

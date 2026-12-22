@@ -83,7 +83,7 @@ if [ ! -f /usr/local/etc/sso/vpn.conf ]; then
 PROFILE_default_PROTOCOL='oidc'
 PROFILE_default_PROVIDER='keycloak'
 PROFILE_default_PROVIDER_ENC='keycloak'
-PROFILE_default_HOST='localhost:8443'
+PROFILE_default_HOST='192.168.60.10'
 PROFILE_default_TIMEOUT='180'
 PROFILE_default_ENFORCE_USERNAME='1'
 DEFAULT_PROFILE='default'
