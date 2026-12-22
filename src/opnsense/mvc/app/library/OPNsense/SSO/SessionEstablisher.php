@@ -41,18 +41,13 @@ final class SessionEstablisher
      */
     public function establish(string $localUsername, string $authServerName, array $idpSession = []): void
     {
+        // 1. The local user must exist AND be enabled, or the ACL grants nothing. Read
+        //    from disk, not from the copy this request loaded before the IdP round-trip
+        //    and the account resolution: a SCIM deactivation or an administrator's
+        //    disable may have landed in between.
+        Config::getInstance()->forceReload();
         $cnf = Config::getInstance()->object();
-
-        // 1. The local user must exist AND be enabled, or the ACL grants nothing.
-        $userNode = $this->findEnabledUser($cnf, $localUsername);
-        if ($userNode === null) {
-            throw new \RuntimeException(
-                sprintf(
-                    "SSO: refusing to establish session, local user '%s' is missing, disabled or expired",
-                    $localUsername
-                )
-            );
-        }
+        $this->assertEnabled($cnf, $localUsername);
 
         // 2. Anti-fixation. Non-negotiable. true => destroy the old session id.
         if (session_status() === PHP_SESSION_ACTIVE) {
@@ -83,6 +78,17 @@ final class SessionEstablisher
             'sid' => (string)($idpSession['sid'] ?? ''),
             'lifetime' => (int)($idpSession['lifetime'] ?? 0),
         ]);
+        // A deactivation that ended the account's sessions between the check above and
+        // this record could not see this one. Look once more now that it is findable:
+        // either the deactivation is visible here, or it comes after and will find it.
+        Config::getInstance()->forceReload();
+        try {
+            $this->assertEnabled(Config::getInstance()->object(), $localUsername);
+        } catch (\RuntimeException $e) {
+            SessionRegistry::forget((string)session_id());
+            unset($_SESSION['Username'], $_SESSION['auth_server'], $_SESSION['last_access'], $_SESSION['protocol']);
+            throw $e;
+        }
         SessionRegistry::sweep();
 
         // 6. Audit, matching the core wording so log tooling stays uniform.
@@ -90,6 +96,19 @@ final class SessionEstablisher
 
         // 7. Privileges: intentionally untouched. Resolved by OPNsense\Core\ACL
         //    from group membership on the next request.
+    }
+
+    /** @throws \RuntimeException when the account is missing, disabled or expired */
+    private function assertEnabled(\SimpleXMLElement $cnf, string $localUsername): void
+    {
+        if ($this->findEnabledUser($cnf, $localUsername) === null) {
+            throw new \RuntimeException(
+                sprintf(
+                    "SSO: refusing to establish session, local user '%s' is missing, disabled or expired",
+                    $localUsername
+                )
+            );
+        }
     }
 
     private function findEnabledUser(\SimpleXMLElement $cnf, string $username): ?\SimpleXMLElement
