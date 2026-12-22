@@ -157,7 +157,8 @@ throws(fn() => $users()->create(['userName' => 'bad/name']), 'not a valid local'
 // POST that adopts an account has to apply "active" like any other statement of the
 // resource -- otherwise the client gets a 200 for an account that stays disabled.
 $root = Tree::build([
-    ['name' => 'back', 'uid' => '2100', 'scrambled_password' => '1', 'scim_ref' => 'kc|ext-back', 'disabled' => '1'],
+    ['name' => 'back', 'uid' => '2100', 'scrambled_password' => '1', 'scim_ref' => 'kc|ext-back', 'disabled' => '1',
+     'scim_disabled' => '1'],
     ['name' => 'gone', 'uid' => '2101', 'scrambled_password' => '1', 'scim_ref' => 'kc|ext-gone'],
 ]);
 $resource = $users()->create(['userName' => 'back', 'active' => true]);
@@ -165,6 +166,37 @@ eq('0', (string)Tree::user($root, 'back')->disabled, 'adopting with active=true 
 truthy($resource['active'], 'and the resource says so');
 $users()->create(['userName' => 'gone', 'active' => false]);
 eq('1', (string)Tree::user($root, 'gone')->disabled, 'adopting with active=false disables it');
+
+T::group('ScimUsers: an administrator\'s own disable is not the directory\'s to undo');
+
+$root = Tree::build([
+    ['name' => 'frozen', 'uid' => '2100', 'scrambled_password' => '1', 'scim_ref' => 'kc|ext-frozen', 'disabled' => '1'],
+    ['name' => 'leaver', 'uid' => '2101', 'scrambled_password' => '1', 'disabled' => '1'],
+    ['name' => 'paused', 'uid' => '2102', 'scrambled_password' => '1', 'scim_ref' => 'kc|ext-paused'],
+]);
+throws(fn() => $users()->replace('2100', ['userName' => 'frozen', 'active' => true]), 'disabled by an administrator',
+    'a PUT does not re-enable an account the administrator disabled');
+throws(fn() => $users()->patch('2100', [['op' => 'replace', 'path' => 'active', 'value' => true]]),
+    'disabled by an administrator', 'nor does a PATCH');
+$users()->replace('2100', ['userName' => 'frozen', 'displayName' => 'Still frozen']);
+eq('1', (string)Tree::user($root, 'frozen')->disabled, 'a PUT that does not mention active leaves it alone');
+throws(fn() => $users()->create(['userName' => 'leaver']), 'disabled local account',
+    'a disabled local account is not adopted');
+
+$users()->patch('2102', [['op' => 'replace', 'path' => 'active', 'value' => false]]);
+eq('1', (string)Tree::user($root, 'paused')->disabled, 'the directory deactivates its own account');
+$users()->patch('2102', [['op' => 'replace', 'path' => 'active', 'value' => true]]);
+eq('0', (string)Tree::user($root, 'paused')->disabled, 'and may reactivate what it deactivated');
+eq('', \OPNsense\SSO\AccountStamps::value(Tree::user($root, 'paused'), 'scim_disabled'), 'the mark goes with it');
+
+$root = Tree::build([
+    ['name' => 'old', 'uid' => '2100', 'scrambled_password' => '1', 'scim_ref' => 'kc|ext-old', 'disabled' => '1'],
+    ['name' => 'local', 'uid' => '2101', 'scrambled_password' => '1', 'disabled' => '1'],
+]);
+eq(1, OPNsense\SSO\Scim\ScimUsers::stampLegacyDisables(), 'the upgrade marks the disables SCIM made before');
+$users()->patch('2100', [['op' => 'replace', 'path' => 'active', 'value' => true]]);
+eq('0', (string)Tree::user($root, 'old')->disabled, 'so the directory can still reactivate them');
+eq('', \OPNsense\SSO\AccountStamps::value(Tree::user($root, 'local'), 'scim_disabled'), 'an account it never provisioned is not marked');
 
 T::group('ScimUsers: patch');
 

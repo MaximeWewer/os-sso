@@ -8,7 +8,9 @@
 namespace OPNsense\SSO\Scim;
 
 use OPNsense\Core\Config;
+use OPNsense\SSO\AccountStamps;
 use OPNsense\SSO\ConfigLock;
+use OPNsense\SSO\Deprovisioner;
 use OPNsense\SSO\GroupMembers;
 use OPNsense\SSO\LocalAccountWriter;
 use OPNsense\SSO\SessionRegistry;
@@ -31,6 +33,9 @@ use OPNsense\SSO\SessionRegistry;
  */
 final class ScimUsers
 {
+    /** Set on an account SCIM deactivated, so SCIM knows which disables are its own. */
+    private const DISABLED_FIELD = 'scim_disabled';
+
     public const MAX_RESULTS = 200;
 
     private LocalAccountWriter $accounts;
@@ -113,6 +118,17 @@ final class ScimUsers
                 // An account with that name is already here. Adopt it only if os-sso
                 // may -- otherwise this is someone's real local account.
                 $this->assertMayTouch($existing);
+                // Nor an account an administrator switched off: adopting it would make it
+                // os-sso's, which every later login and SCIM call reads as theirs to bind.
+                if (
+                    !empty((string)($existing->disabled ?? ''))
+                    && !$this->accounts->isClaimedBy($existing, $this->provider)
+                ) {
+                    throw ScimError::conflict(
+                        "'" . $userName . "' is a disabled local account; an administrator has to "
+                        . 'enable or remove it before a directory can take it over'
+                    );
+                }
                 $changed = $this->accounts->stampOnce($existing, 'scim_provider', $this->provider);
                 $changed = $this->accounts->stampOnce($existing, 'scim_ref', $ref) || $changed;
                 $changed = $this->applyAttributes($existing, $payload) || $changed;
@@ -158,7 +174,10 @@ final class ScimUsers
             // match, so that disagreement is not cosmetic.
             $renamed = $this->rename($node, (string)($payload['userName'] ?? ''));
             $changed = $this->applyAttributes($node, $payload) || $renamed;
-            $changed = $this->setActive($node, $this->activeFlag($payload, true)) || $changed;
+            // An omitted "active" leaves the state alone: a PUT that does not mention it
+            // is no instruction to switch the account back on.
+            $current = empty((string)($node->disabled ?? ''));
+            $changed = $this->setActive($node, $this->activeFlag($payload, $current)) || $changed;
             if ($changed) {
                 $this->touch($node);
                 $this->accounts->persist((string)$node->name, $renamed);
@@ -494,11 +513,63 @@ final class ScimUsers
         return $changed;
     }
 
-    /** Deactivating also ends the sessions -- that is the whole point of SCIM here. */
+    /**
+     * Mark every disabled account a directory provisioned as disabled by SCIM.
+     *
+     * Disables made before scim_disabled existed carry no stamp, and SCIM may only
+     * re-enable its own: without this a directory could no longer reactivate a user it
+     * deactivated last month. Which of them an administrator disabled instead cannot be
+     * told from the configuration, so they keep the behaviour they had; only disables
+     * from now on are told apart. Run once, by the M1_0_10 migration.
+     *
+     * @return int how many accounts were marked
+     */
+    public static function stampLegacyDisables(): int
+    {
+        $marked = 0;
+        foreach (Config::getInstance()->object()->system->user ?? [] as $user) {
+            $provisioned = AccountStamps::value($user, 'scim_ref') !== ''
+                || AccountStamps::value($user, 'scim_provider') !== '';
+            if ($provisioned && !empty((string)($user->disabled ?? ''))) {
+                $marked += AccountStamps::set($user, self::DISABLED_FIELD, '1') ? 1 : 0;
+            }
+        }
+        return $marked;
+    }
+
+    /**
+     * Deactivating also ends the sessions -- that is the whole point of SCIM here.
+     *
+     * Only os-sso's own deactivations are the directory's to undo: one it made (stamped
+     * scim_disabled) or the login path's deprovisioning. An account an administrator
+     * disabled -- an IdP account found compromised, a leaver kept for the record -- is
+     * refused with 409 rather than switched back on by the next routine PUT.
+     */
     private function setActive(\SimpleXMLElement $node, bool $active): bool
     {
+        $disabled = !empty((string)($node->disabled ?? ''));
+        $ours = AccountStamps::value($node, self::DISABLED_FIELD) === '1' || Deprovisioner::isDeprovisioned($node);
+        if (!$disabled && $ours) {
+            // Stamped but enabled: re-enabled by hand since. Forget the stamp, so a later
+            // disable by the administrator is not read as ours.
+            $this->accounts->setField($node, self::DISABLED_FIELD, '');
+            if (Deprovisioner::isDeprovisioned($node)) {
+                $this->accounts->setField($node, 'sso_deprovisioned', '');
+            }
+        }
+        if ($active && $disabled && !$ours) {
+            throw ScimError::conflict(
+                "'" . (string)$node->name . "' was disabled by an administrator on the firewall; "
+                . 'only they can enable it again'
+            );
+        }
         $changed = $this->accounts->setDisabled($node, !$active);
+        if ($changed && $active) {
+            $this->accounts->setField($node, self::DISABLED_FIELD, '');
+            $this->accounts->setField($node, 'sso_deprovisioned', '');
+        }
         if ($changed && !$active) {
+            $this->accounts->setField($node, self::DISABLED_FIELD, '1');
             $username = (string)$node->name;
             $ended = SessionRegistry::destroyWhere(
                 fn(array $entry) => (string)($entry['username'] ?? '') === $username

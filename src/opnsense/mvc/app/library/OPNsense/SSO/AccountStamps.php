@@ -42,6 +42,7 @@ final class AccountStamps
         'scim_created',
         'scim_modified',
         'sso_deprovisioned',
+        'scim_disabled',
         'sso_groups',
     ];
 

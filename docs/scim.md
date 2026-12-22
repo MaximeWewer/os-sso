@@ -29,6 +29,11 @@ Each source gets 600 requests a minute; over that, and after 20 refused tokens i
 minute, the answer is **429** with `Retry-After`, and a source in the second case is not
 even compared against the tokens until the minute is over.
 
+An account disabled on the firewall by an administrator stays disabled: SCIM re-enables
+only what it (or a refused login) disabled itself, and answers **409** otherwise. A `PUT`
+that leaves out `active` leaves the state alone, and a disabled local account is not
+adopted. Accounts SCIM had already disabled before this rule are still its to reactivate.
+
 ## Upgrading
 
 - SCIM membership changes now return **403** for every group carrying a firewall ACL.
