@@ -203,3 +203,14 @@ $tree = vpnTree([vpnProfile('legacy', '')], [vpnInstance(VPN_UUID_A, 'float')]);
 $result = OpenVpnIntegration::reconcile($tree);
 falsy($result['changed'], 'a legacy profile without an instance keeps manual wiring untouched');
 eq([], $result['instances'], 'a legacy manual profile is not guarded as managed');
+
+T::group('OpenVPN hook: pending logins outlive the shortest profile');
+
+// Every profile shares the hook's state directory, so the sweep has to wait for the
+// longest timeout the GUI allows, whichever profile happens to run it.
+$hook = (string)file_get_contents(__DIR__ . '/../../src/opnsense/scripts/OPNsense/SSO/auth-user-pass-verify.sh');
+$model = (string)file_get_contents(__DIR__ . '/../../src/opnsense/mvc/app/models/OPNsense/SSO/Settings.xml');
+preg_match('/^SWEEP_AFTER=(\d+)$/m', $hook, $sweep);
+preg_match('#<timeout type="IntegerField">.*?<MaximumValue>(\d+)</MaximumValue>#s', $model, $max);
+truthy(isset($sweep[1], $max[1]) && (int)$sweep[1] >= (int)$max[1], 'the sweep waits at least the longest timeout a profile may set');
+falsy(str_contains($hook, '-mmin "+$((TIMEOUT'), 'and not the current profile\'s');

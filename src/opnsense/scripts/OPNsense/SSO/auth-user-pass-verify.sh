@@ -118,7 +118,12 @@ chmod 700 "$STATE_DIR" || { echo "os-sso vpn: cannot secure $STATE_DIR" >&2; exi
 # in the plugin with no expiry of its own. Anything older than the web-auth timeout
 # can no longer be completed: OpenVPN has long dropped the handshake it belonged to.
 # Also collects any ".$$" work file a verdict left behind if it was killed mid-write.
-find "$STATE_DIR" -type f -mmin "+$((TIMEOUT / 60 + 2))" -delete 2>/dev/null || true
+# The directory is shared by every profile, so the age is the longest timeout any of
+# them may have (the GUI caps it at 900s), not this profile's: a 60s profile must not
+# sweep away a login still pending on a 900s one.
+SWEEP_AFTER=900
+[ "$TIMEOUT" -le "$SWEEP_AFTER" ] || SWEEP_AFTER=$TIMEOUT
+find "$STATE_DIR" -type f -mmin "+$((SWEEP_AFTER / 60 + 2))" -delete 2>/dev/null || true
 
 # One-time, unguessable session id mapped to this attempt's control file, the
 # client's source IP and the username it asked for. The web callback resolves +
