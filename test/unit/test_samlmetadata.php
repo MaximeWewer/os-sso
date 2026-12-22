@@ -54,3 +54,49 @@ throws(
     'requires an SP certificate and private key',
     'asking for a signature without the SP key says why'
 );
+
+T::group('SAML: a pinned metadata signature must cover the whole document');
+
+use RobRichards\XMLSecLibs\XMLSecurityDSig as MdDSig;
+use RobRichards\XMLSecLibs\XMLSecurityKey as MdKey;
+
+$mdKey = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
+openssl_pkey_export($mdKey, $mdPem);
+openssl_x509_export(openssl_csr_sign(openssl_csr_new(['commonName' => 'fed'], $mdKey), null, $mdKey, 1), $mdCert);
+$mdNs = "xmlns:md='urn:oasis:names:tc:SAML:2.0:metadata' xmlns:ds='http://www.w3.org/2000/09/xmldsig#'";
+$descriptor = fn(string $id, string $sso) => "<md:EntityDescriptor {$mdNs} ID='{$id}' entityID='https://idp.example'>"
+    . "<md:IDPSSODescriptor protocolSupportEnumeration='urn:oasis:names:tc:SAML:2.0:protocol'>"
+    . "<md:SingleSignOnService Binding='urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect' Location='{$sso}'/>"
+    . "</md:IDPSSODescriptor></md:EntityDescriptor>";
+
+$doc = new DOMDocument();
+$doc->loadXML($descriptor('_real', 'https://idp.example/sso'));
+$dsig = new MdDSig();
+$dsig->setCanonicalMethod(MdDSig::EXC_C14N);
+$dsig->addReference(
+    $doc->documentElement,
+    MdDSig::SHA256,
+    ['http://www.w3.org/2000/09/xmldsig#enveloped-signature', MdDSig::EXC_C14N],
+    ['id_name' => 'ID', 'overwrite' => false]
+);
+$k = new MdKey(MdKey::RSA_SHA256, ['type' => 'private']);
+$k->loadKey($mdPem);
+$dsig->sign($k);
+$dsig->insertSignature($doc->documentElement, $doc->documentElement->firstChild);
+$signed = $doc->saveXML($doc->documentElement);
+
+$assertSigned = new ReflectionMethod(OPNsense\SSO\SamlMetadata::class, 'assertSigned');
+nothrow(fn() => $assertSigned->invoke(null, $signed, $mdCert), 'the genuine signed descriptor passes');
+
+// The genuine descriptor, its signature lifted onto a forged aggregate whose first
+// entry -- the one the parser reads -- names the attacker's endpoint.
+$doc->documentElement->removeChild($sig = $doc->getElementsByTagNameNS('http://www.w3.org/2000/09/xmldsig#', 'Signature')->item(0));
+$forged = "<md:EntitiesDescriptor {$mdNs}>" . $doc->saveXML($sig)
+    . $descriptor('_evil', 'https://evil.example/sso')
+    . "<md:Extensions><x:w xmlns:x='urn:x'>" . $doc->saveXML($doc->documentElement) . "</x:w></md:Extensions>"
+    . "</md:EntitiesDescriptor>";
+throws(
+    fn() => $assertSigned->invoke(null, $forged, $mdCert),
+    'covers another element',
+    'a forged aggregate around a lifted signature is refused'
+);

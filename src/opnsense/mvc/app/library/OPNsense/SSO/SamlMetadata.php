@@ -94,12 +94,19 @@ final class SamlMetadata
         }
         foreach (self::SIGNATURE_PATHS as $path) {
             try {
-                if (\OneLogin\Saml2\Utils::validateSign($xml, $signingCert, null, 'sha256', $path)) {
-                    return;
-                }
+                $valid = \OneLogin\Saml2\Utils::validateSign($xml, $signingCert, null, 'sha256', $path);
             } catch (\Throwable $e) {
                 // No signature at that position, or one that does not verify there; the
                 // other position and the refusal below are the answer.
+                $valid = false;
+            }
+            if ($valid) {
+                // Over the whole document, or the parser below may read an IdP entry
+                // the signature never covered: a genuine signed descriptor tucked inside
+                // a forged aggregate verifies, and the forged entry comes first.
+                // Aggregates may sign their entities too, so other signatures may stay.
+                SamlProtocol::assertSignatureCoversRoot($xml, $path, false);
+                return;
             }
         }
         throw new \RuntimeException(
