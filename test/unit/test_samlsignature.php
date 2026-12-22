@@ -208,3 +208,85 @@ throws(
     'a redirected LogoutResponse without a pending request is refused'
 );
 $_GET = $savedGet;
+
+T::group('SamlProtocol: a signature lifted onto a message it never signed (wrapping)');
+
+use RobRichards\XMLSecLibs\XMLSecurityDSig;
+use RobRichards\XMLSecLibs\XMLSecurityKey;
+
+$wrapKey = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
+openssl_pkey_export($wrapKey, $wrapPem);
+openssl_x509_export(openssl_csr_sign(openssl_csr_new(['commonName' => 'idp'], $wrapKey), null, $wrapKey, 1), $wrapCert);
+
+/** $xml with an enveloped signature by the test IdP key on its root, placed after its first child. */
+function samlSign(string $xml, string $pem, string $cert): string
+{
+    $doc = new DOMDocument();
+    $doc->loadXML($xml);
+    $dsig = new XMLSecurityDSig();
+    $dsig->setCanonicalMethod(XMLSecurityDSig::EXC_C14N);
+    $dsig->addReference(
+        $doc->documentElement,
+        XMLSecurityDSig::SHA256,
+        ['http://www.w3.org/2000/09/xmldsig#enveloped-signature', XMLSecurityDSig::EXC_C14N],
+        ['id_name' => 'ID', 'overwrite' => false]
+    );
+    $key = new XMLSecurityKey(XMLSecurityKey::RSA_SHA256, ['type' => 'private']);
+    $key->loadKey($pem);
+    $dsig->sign($key);
+    $dsig->add509Cert($cert);
+    $dsig->insertSignature($doc->documentElement, $doc->documentElement->firstChild->nextSibling);
+    return $doc->saveXML($doc->documentElement);
+}
+
+$ns = "xmlns:samlp='urn:oasis:names:tc:SAML:2.0:protocol' xmlns:saml='urn:oasis:names:tc:SAML:2.0:assertion'";
+// What any user of the IdP holds: an assertion it signed, out of their own login.
+$lifted = samlSign(
+    "<saml:Assertion xmlns:saml='urn:oasis:names:tc:SAML:2.0:assertion' ID='_a1' Version='2.0' "
+    . "IssueInstant='2026-01-01T00:00:00Z'><saml:Issuer>https://idp.example</saml:Issuer>"
+    . "<saml:Subject><saml:NameID>mallory</saml:NameID></saml:Subject></saml:Assertion>",
+    $wrapPem,
+    $wrapCert
+);
+$a = new DOMDocument();
+$a->loadXML($lifted);
+$sig = $a->getElementsByTagNameNS('http://www.w3.org/2000/09/xmldsig#', 'Signature')->item(0);
+$sig->parentNode->removeChild($sig);
+$forged = "<samlp:LogoutRequest {$ns} ID='_forged' Version='2.0' IssueInstant='2026-01-01T00:00:00Z'>"
+    . "<saml:Issuer>https://idp.example</saml:Issuer>" . $a->saveXML($sig)
+    . "<samlp:Extensions><x:w xmlns:x='urn:x'>" . $a->saveXML($a->documentElement) . "</x:w></samlp:Extensions>"
+    . "<saml:NameID>admin</saml:NameID></samlp:LogoutRequest>";
+
+truthy(
+    \OneLogin\Saml2\Utils::validateSign($forged, $wrapCert, null, 'sha256', '/samlp:LogoutRequest/ds:Signature'),
+    'php-saml alone accepts the lifted signature (what the check below exists for)'
+);
+$wrapProtocol = new SamlProtocol([
+    'provider_name' => 'kc',
+    'base_url' => 'https://fw.example',
+    'idp_entity_id' => 'https://idp.example',
+    'idp_sso_url' => 'https://idp.example/sso',
+    'idp_x509' => $wrapCert,
+]);
+throws(
+    fn() => $wrapProtocol->processSloPost('', ['SAMLRequest' => base64_encode($forged)]),
+    'covers another element',
+    'a LogoutRequest wrapped around a lifted signature is refused'
+);
+
+$genuine = samlSign(
+    "<samlp:LogoutRequest {$ns} ID='_lr1' Version='2.0' IssueInstant='2026-01-01T00:00:00Z'>"
+    . "<saml:Issuer>https://idp.example</saml:Issuer><saml:NameID>alice</saml:NameID></samlp:LogoutRequest>",
+    $wrapPem,
+    $wrapCert
+);
+nothrow(
+    fn() => SamlProtocol::assertSignatureCoversRoot($genuine, '/samlp:LogoutRequest/ds:Signature', true),
+    'a LogoutRequest the IdP signed itself passes'
+);
+$twice = str_replace('<saml:NameID>', "<samlp:Extensions><x:w xmlns:x='urn:x' ID='_lr1'/></samlp:Extensions><saml:NameID>", $genuine);
+throws(
+    fn() => SamlProtocol::assertSignatureCoversRoot($twice, '/samlp:LogoutRequest/ds:Signature', true),
+    'more than one element',
+    'and a second element carrying the signed id is refused'
+);

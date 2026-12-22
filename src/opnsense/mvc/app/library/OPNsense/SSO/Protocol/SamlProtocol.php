@@ -545,10 +545,18 @@ final class SamlProtocol implements ProtocolInterface
         $type = !empty($post['SAMLRequest']) ? 'SAMLRequest' : 'SAMLResponse';
         $raw = (string) ($post[$type] ?? '');
         $root = $type === 'SAMLRequest' ? 'LogoutRequest' : 'LogoutResponse';
-        $this->assertPostSloSigned($root, self::decodeMessage($raw));
+        $xml = self::decodeMessage($raw);
+        $this->assertPostSloSigned($root, $xml);
+        if ($type === 'SAMLRequest') {
+            // A genuine LogoutRequest captured once must not end the sessions again.
+            $this->guardAssertionReplay('logout|' . (string) self::parse($xml)->documentElement?->getAttribute('ID'));
+        }
 
         // php-saml reads the message off $_GET whatever the binding; give it the one we
-        // just verified, and nothing else from the body.
+        // just verified, and nothing else -- from the body or the query string. It looks
+        // at SAMLResponse before SAMLRequest, so a posted request with an unsigned
+        // ?SAMLResponse= beside it would have had the unsigned one processed.
+        unset($_GET['SAMLRequest'], $_GET['SAMLResponse'], $_GET['Signature'], $_GET['SigAlg']);
         $_GET[$type] = $raw;
         if (isset($post['RelayState'])) {
             $_GET['RelayState'] = (string) $post['RelayState'];
@@ -576,14 +584,62 @@ final class SamlProtocol implements ProtocolInterface
         }
         foreach ($this->idpCerts() as $cert) {
             try {
-                if (\OneLogin\Saml2\Utils::validateSign($xml, $cert, null, 'sha256', $path)) {
-                    return;
-                }
+                $valid = \OneLogin\Saml2\Utils::validateSign($xml, $cert, null, 'sha256', $path);
             } catch (\Throwable $e) {
-                // try the next certificate: an IdP mid key-rotation publishes several
+                $valid = false; // try the next certificate: an IdP mid key-rotation publishes several
+            }
+            if ($valid) {
+                // Valid -- but over what? Only the message itself will do.
+                self::assertSignatureCoversRoot($xml, $path, true);
+                return;
             }
         }
         throw new \RuntimeException('SAML SLO: the posted ' . $root . ' signature does not verify');
+    }
+
+    /**
+     * Require the signature at $signaturePath to cover the document it sits on.
+     *
+     * Utils::validateSign() checks that a valid signature sits at that position, not
+     * what it signs: xmlseclibs resolves a "#id" reference anywhere in the document.
+     * So a signature lifted from any element the IdP signed -- an assertion out of
+     * someone's own login -- verified on a message built around it, the original
+     * tucked into an Extensions element and everything read from the forged root
+     * (signature wrapping). php-saml makes the same check for a login response
+     * (validateSignedElements); this is it for what the plugin verifies itself.
+     *
+     * @param bool $soleSignature refuse a second signature anywhere in the document
+     *             (a logout message carries one; aggregate metadata may carry more)
+     * @throws \RuntimeException when the signature does not cover exactly the root
+     */
+    public static function assertSignatureCoversRoot(string $xml, string $signaturePath, bool $soleSignature): void
+    {
+        $doc = self::parse($xml);
+        $root = $doc->documentElement;
+        $signature = $root === null ? null : \OneLogin\Saml2\Utils::query($doc, $signaturePath)->item(0);
+        if ($signature === null) {
+            throw new \RuntimeException('SAML: no signature where the document must carry it');
+        }
+        $xpath = new \DOMXPath($doc);
+        $xpath->registerNamespace('ds', 'http://www.w3.org/2000/09/xmldsig#');
+        $references = $xpath->query('ds:SignedInfo/ds:Reference', $signature);
+        if ($references->length !== 1) {
+            throw new \RuntimeException('SAML: the signature must reference exactly one element');
+        }
+        $uri = (string) $references->item(0)->getAttribute('URI');
+        if ($uri !== '') { // '' is the whole document, which is the root
+            $id = (string) $root->getAttribute('ID');
+            if ($id === '' || $uri !== '#' . $id || str_contains($id, '"')) {
+                throw new \RuntimeException('SAML: the signature covers another element than the document itself');
+            }
+            $carriers = $xpath->query(sprintf('//*[@ID="%1$s" or @Id="%1$s" or @id="%1$s"]', $id));
+            if ($carriers->length !== 1) {
+                throw new \RuntimeException('SAML: more than one element carries the signed id');
+            }
+        }
+        if ($soleSignature && $xpath->query('//ds:Signature')->length !== 1) {
+            throw new \RuntimeException('SAML: the document carries more than one signature');
+        }
     }
 
     /** Every certificate this provider accepts an IdP signature from. @return string[] */
