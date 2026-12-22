@@ -399,25 +399,48 @@ final class SamlProtocol implements ProtocolInterface
      */
     public static function authnContexts(string $xml): array
     {
-        if ($xml === '') {
-            return [];
-        }
-        $doc = new \DOMDocument();
-        if (!@$doc->loadXML($xml, LIBXML_NONET | LIBXML_NSCLEAN)) {
-            return [];
-        }
         $out = [];
-        $nodes = $doc->getElementsByTagNameNS(
-            'urn:oasis:names:tc:SAML:2.0:assertion',
-            'AuthnContextClassRef'
-        );
-        for ($i = 0; $i < $nodes->length; $i++) {
-            $value = trim((string) $nodes->item($i)->textContent);
-            if ($value !== '' && !in_array($value, $out, true)) {
-                $out[] = $value;
+        foreach (self::authnStatements($xml) as $statement) {
+            $refs = $statement->getElementsByTagNameNS(self::NS_ASSERTION, 'AuthnContextClassRef');
+            for ($i = 0; $i < $refs->length; $i++) {
+                $value = trim((string) $refs->item($i)->textContent);
+                if ($value !== '' && !in_array($value, $out, true)) {
+                    $out[] = $value;
+                }
             }
         }
         return $out;
+    }
+
+    private const NS_ASSERTION = 'urn:oasis:names:tc:SAML:2.0:assertion';
+
+    /**
+     * The AuthnStatements of the one assertion php-saml validated.
+     *
+     * Only /samlp:Response/saml:Assertion -- php-saml checked there is exactly one, and
+     * that it is the signed element. The rest of the response is not signed unless the
+     * IdP signs messages, and its Extensions element takes foreign markup: searched as
+     * a whole, a statement the user wrote into their own response ("MFA, just now") was
+     * read before the IdP's. A statement anywhere else is refused, not ignored, so a
+     * response carrying one is not accepted on whichever copy happens to be read.
+     *
+     * @return \DOMElement[]
+     * @throws \RuntimeException when an AuthnStatement sits outside the assertion
+     */
+    private static function authnStatements(string $xml): array
+    {
+        $doc = $xml === '' ? null : self::parse($xml);
+        if ($doc === null || $doc->documentElement === null) {
+            return [];
+        }
+        $xpath = new \DOMXPath($doc);
+        $xpath->registerNamespace('samlp', 'urn:oasis:names:tc:SAML:2.0:protocol');
+        $xpath->registerNamespace('saml', self::NS_ASSERTION);
+        $ours = $xpath->query('/samlp:Response/saml:Assertion/saml:AuthnStatement');
+        if ($xpath->query('//saml:AuthnStatement')->length !== $ours->length) {
+            throw new \RuntimeException('SAML: the response carries an AuthnStatement outside its assertion');
+        }
+        return iterator_to_array($ours);
     }
 
     /**
@@ -458,19 +481,8 @@ final class SamlProtocol implements ProtocolInterface
      */
     private static function authnInstant(string $xml): ?int
     {
-        if ($xml === "") {
-            return null;
-        }
-        $doc = new \DOMDocument();
-        if (!@$doc->loadXML($xml, LIBXML_NONET | LIBXML_NSCLEAN)) {
-            return null;
-        }
-        $nodes = $doc->getElementsByTagNameNS(
-            "urn:oasis:names:tc:SAML:2.0:assertion",
-            "AuthnStatement",
-        );
-        for ($i = 0; $i < $nodes->length; $i++) {
-            $value = trim((string) $nodes->item($i)->getAttribute("AuthnInstant"));
+        foreach (self::authnStatements($xml) as $statement) {
+            $value = trim((string) $statement->getAttribute("AuthnInstant"));
             if ($value === "") {
                 continue;
             }

@@ -140,6 +140,28 @@ eq([], SamlProtocol::authnContexts(samlContexts([])), 'an assertion with no cont
 eq([], SamlProtocol::authnContexts(''), 'nothing to read is not a context');
 eq([], SamlProtocol::authnContexts('<not xml'), 'nor is an unparsable document');
 
+// The response outside the assertion is not signed, and its Extensions element takes
+// foreign markup: a statement written there by the user must not be read.
+$injected = str_replace(
+    '<saml:Assertion>',
+    "<samlp:Extensions><saml:AuthnStatement AuthnInstant='2099-01-01T00:00:00Z'><saml:AuthnContext>"
+        . "<saml:AuthnContextClassRef>{$mfa}</saml:AuthnContextClassRef></saml:AuthnContext>"
+        . "</saml:AuthnStatement></samlp:Extensions><saml:Assertion>",
+    samlContexts([$password])
+);
+throws(
+    fn() => SamlProtocol::authnContexts($injected),
+    'outside its assertion',
+    'an AuthnStatement written outside the signed assertion is refused, not read'
+);
+$instant = new ReflectionMethod(SamlProtocol::class, 'authnInstant');
+throws(fn() => $instant->invoke(null, $injected), 'outside its assertion', 'and so is its AuthnInstant');
+eq(
+    strtotime('2026-01-01T00:00:00Z'),
+    $instant->invoke(null, samlContexts([$password])),
+    'the assertion\'s own AuthnInstant is still read'
+);
+
 T::group('SamlProtocol: a Single Logout message posted rather than redirected');
 
 // php-saml only knows the redirect binding's query signature for logout messages, so
