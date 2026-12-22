@@ -49,6 +49,11 @@ account a directory pre-provisioned and nobody has logged into yet is already sp
 It governs only a first-time match by username or verified email; the durable subject
 stamp resolves either way.
 
+Off, or on a server saved before the switch existed (where it reads as off until the
+server is saved again), a *privileged* account another provider has claimed is still never
+joined on a username or email: that is the account a second IdP whose usernames anyone can
+choose would otherwise take over.
+
 A new account gets a uid nothing has pointed at: above every account, every group member
 and every os-sso record. Releases up to 2026.11.1 took it from `system/nextuid`, a counter
 OPNsense 26.x no longer keeps, and could hand out the uid of an existing local account

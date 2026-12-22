@@ -202,6 +202,40 @@ eq(
     'a match on the subject stamp is unaffected'
 );
 
+T::group('IdentityMapper: another provider\'s privileged account, strict binding off');
+
+// Strict binding is off on every server saved before the switch existed. A privileged
+// account os-sso created for one provider must still not be joined by another on a
+// username alone: that second IdP may let anyone choose their username.
+$root = Tree::build(
+    [['name' => 'alice', 'uid' => '2104', 'scrambled_password' => '1', 'sso_owned' => '1',
+      'sso_subject' => 'corp|sub-alice']],
+    [['name' => 'admins', 'gid' => '1999', 'member' => '2104']]
+);
+throws(
+    fn() => mapper()->resolve(
+        identity(['authServer' => 'social', 'subject' => 'sub-mallory', 'username' => 'alice']),
+        false,
+        []
+    ),
+    'is privileged and claimed by provider',
+    'a second provider cannot take another provider\'s admin by username, strict or not'
+);
+eq(
+    'alice',
+    mapper()->resolve(identity(['authServer' => 'corp', 'subject' => 'sub-alice', 'username' => 'alice']), false, []),
+    'its own provider still logs in'
+);
+$root = Tree::build([
+    ['name' => 'erin', 'uid' => '2105', 'scrambled_password' => '1', 'sso_owned' => '1',
+     'sso_subject' => 'corp|sub-erin'],
+]);
+eq(
+    'erin',
+    mapper()->resolve(identity(['authServer' => 'saml', 'subject' => 'sub-erin2', 'username' => 'erin']), false, []),
+    'an unprivileged account still binds alongside with strict binding off (one directory, two servers)'
+);
+
 T::group('IdentityMapper: human-owned and privileged accounts');
 
 $root = Tree::build([

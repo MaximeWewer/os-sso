@@ -236,8 +236,8 @@ final class IdentityMapper
     }
 
     /**
-     * With strict binding on, refuse an account every existing claim on which belongs to
-     * a different provider.
+     * Refuse an account every existing claim on which belongs to a different provider:
+     * always for a privileged account, otherwise with strict binding on.
      *
      * Only reached on a weak match -- the username claim or a verified email -- so the
      * durable subject stamp still binds whatever this says. An account nobody has claimed
@@ -246,11 +246,24 @@ final class IdentityMapper
      */
     private function assertNotClaimedElsewhere(\SimpleXMLElement $node, string $provider): void
     {
-        if (!$this->strictBinding) {
-            return;
-        }
         $claimed = $this->accounts->claimingProviders($node);
         if ($claimed === [] || ($provider !== '' && in_array($provider, $claimed, true))) {
+            return;
+        }
+        // A privileged account another provider holds is never joined on a weak match,
+        // strict or not. Strict binding is off on every server saved before it existed,
+        // and guardBinding() lets a privileged account through precisely because os-sso
+        // created it -- for that other provider. So a second IdP whose usernames anyone
+        // can pick (self-registration, a social login) took over its admins.
+        if ($this->accounts->isPrivileged($node)) {
+            throw new \RuntimeException(
+                "SSO: local account '" . (string)$node->name . "' is privileged and claimed by provider '" .
+                implode("', '", $claimed) . "'; refusing to bind it to " .
+                ($provider !== '' ? "'" . $provider . "'" : 'this provider') .
+                " by username or email (log in through that provider, or provision a separate account)"
+            );
+        }
+        if (!$this->strictBinding) {
             return;
         }
         throw new \RuntimeException(
