@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: os-sso\n"
 "Report-Msgid-Bugs-To: https://github.com/MaximeWewer/os-sso/issues\n"
-"POT-Creation-Date: 2026-12-09 11:54+0100\n"
+"POT-Creation-Date: 2026-12-22 09:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -58,60 +58,60 @@ msgstr ""
 msgid "JWKS endpoint"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:290
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:289
 msgid "Redirect / callback"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:291
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:290
 msgid "Back-channel logout"
 msgstr ""
 
 #. Entra ID only offers this one (no back-channel); register it there.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:293
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:292
 msgid "Front-channel logout"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:294
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:293
 msgid "Post-logout redirect"
 msgstr ""
 
 #. Only of interest with private_key_jwt, but cheap to always show:
 #. it is where the IdP reads our client public key from.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:297
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:296
 msgid "Client JWKS"
 msgstr ""
 
 #. Only with a request object by reference; Keycloak wants it registered.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:299
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:298
 msgid "Request object URI"
 msgstr ""
 
 #. What the login button opens; the way in when the button is hidden,
 #. and the "initiate login URI" an IdP app launcher wants.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:302
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:310
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:301
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:309
 msgid "Login (direct link)"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:307
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:306
 msgid "ACS"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:308
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:307
 msgid "EntityID / metadata"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:309
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:308
 msgid "SLO"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:314
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:313
 msgid "Forward-auth login"
 msgstr ""
 
 #. One base URL for every provider: the bearer token is what says which
 #. one a request belongs to.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:320
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:319
 msgid "SCIM base URL"
 msgstr ""
 
@@ -379,8 +379,8 @@ msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:163
 msgid ""
-"Comma separated, asymmetric only (RS256/ES256/PS256...). Symmetric HS* is "
-"rejected."
+"Comma separated, asymmetric only (RS256/ES256/EdDSA...). Symmetric HS* and "
+"RSA-PSS (PS*) are rejected."
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:169
@@ -929,8 +929,8 @@ msgstr ""
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:278
 msgid ""
 "Algorithm signing the client assertion. private_key_jwt: RS256, RS384, "
-"RS512, PS256, ES256 or ES384, matching the private key type. "
-"client_secret_jwt: HS256, HS384 or HS512. Ignored by the other methods."
+"RS512, ES256 or ES384, matching the private key type. client_secret_jwt: "
+"HS256, HS384 or HS512. Ignored by the other methods."
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:285

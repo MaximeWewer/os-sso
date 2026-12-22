@@ -23,9 +23,9 @@ class SsoJwt extends Local implements IAuthConnector
     public $ssoJwtPublicKey = null;
     // Common asymmetric algorithms supported out-of-the-box (the verifier rejects
     // symmetric HS*/none regardless). RS256 stays first: it is the default applied
-    // to JWKS keys lacking an "alg" and to a static PEM key. PS384/PS512/ES512 are
-    // not in the vendored firebase/php-jwt and so are intentionally absent.
-    public $ssoJwtAlgorithms = ['RS256', 'RS384', 'RS512', 'PS256', 'ES256', 'ES384', 'EdDSA'];
+    // to JWKS keys lacking an "alg" and to a static PEM key. PS* is absent: php-jwt
+    // verifies it only with phpseclib, which is not shipped (JwkSet::UNVERIFIABLE).
+    public $ssoJwtAlgorithms = ['RS256', 'RS384', 'RS512', 'ES256', 'ES384', 'EdDSA'];
     public $ssoJwtClockSkew = 60;
     public $ssoJwtMaxAge = 0;
     public $ssoJwtSingleUse = false;
@@ -160,8 +160,8 @@ class SsoJwt extends Local implements IAuthConnector
             ],
             'sso_jwt_algorithms' => [
                 'name' => gettext('Algorithms'),
-                'help' => gettext('Comma separated, asymmetric only (RS256/ES256/PS256...). Symmetric HS* is '
-                    . 'rejected.'),
+                'help' => gettext('Comma separated, asymmetric only (RS256/ES256/EdDSA...). Symmetric HS* and '
+                    . 'RSA-PSS (PS*) are rejected.'),
                 'type' => 'text',
                 'default' => join(',', $this->ssoJwtAlgorithms),
             ],

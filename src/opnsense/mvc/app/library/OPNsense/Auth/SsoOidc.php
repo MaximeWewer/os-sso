@@ -276,7 +276,7 @@ class SsoOidc extends Local implements IAuthConnector
             'sso_assertion_alg' => [
                 'name' => gettext('Assertion signing algorithm'),
                 'help' => gettext('Algorithm signing the client assertion. private_key_jwt: RS256, '
-                    . 'RS384, RS512, PS256, ES256 or ES384, matching the private key type. '
+                    . 'RS384, RS512, ES256 or ES384, matching the private key type. '
                     . 'client_secret_jwt: HS256, HS384 or HS512. Ignored by the other methods.'),
                 'type' => 'text',
                 'default' => 'RS256',

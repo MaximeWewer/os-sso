@@ -21,7 +21,7 @@ use Firebase\JWT\JWT;
  *
  *   - An explicit "alg" on the key is kept: the IdP has pinned it.
  *   - EC and OKP keys admit exactly one algorithm, named by their curve.
- *   - An RSA key admits RS* and PS*, and nothing in the key says which. With the token
+ *   - An RSA key admits RS*, and nothing in the key says which. With the token
  *     at hand, the token's own algorithm is used -- once algorithm() has checked it is
  *     allowed, asymmetric and supported -- so an issuer advertising [RS512, RS256] still
  *     verifies its RS256 tokens: the order of that list was never a preference. Without
@@ -50,6 +50,13 @@ final class JwkSet
         'P-521' => 66,
         'secp256k1' => 32,
     ];
+
+    /**
+     * Listed by php-jwt, but verifiable only with phpseclib, which the package does not
+     * ship: a PS token reached JWT::decode() and failed there on a missing class, an
+     * error that named a library instead of the algorithm. Refused up front instead.
+     */
+    public const UNVERIFIABLE = ['PS256', 'PS384', 'PS512'];
 
     private const OKP_CURVE_ALG = [
         'Ed25519' => 'EdDSA',
@@ -130,6 +137,7 @@ final class JwkSet
             !is_string($algorithm)
             || !isset(JWT::$supported_algs[$algorithm])
             || str_starts_with($algorithm, 'HS')
+            || in_array($algorithm, self::UNVERIFIABLE, true)
             || ($allowed !== [] && !in_array($algorithm, $allowed, true))
         ) {
             throw new \RuntimeException('JWT: signature algorithm is not allowed');
@@ -144,10 +152,10 @@ final class JwkSet
         switch ((string)($jwk['kty'] ?? '')) {
             case 'RSA':
                 if ($algorithm !== null) {
-                    return preg_match('/^(RS|PS)(256|384|512)$/D', $algorithm) ? $algorithm : null;
+                    return preg_match('/^RS(256|384|512)$/D', $algorithm) ? $algorithm : null;
                 }
                 foreach ($advertised as $alg) {
-                    if (is_string($alg) && preg_match('/^(RS|PS)(256|384|512)$/', $alg)) {
+                    if (is_string($alg) && preg_match('/^RS(256|384|512)$/D', $alg)) {
                         return $alg;
                     }
                 }

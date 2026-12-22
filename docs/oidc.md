@@ -45,7 +45,12 @@ first, so auto-selecting one the moment an IdP advertises it would break every l
 For `private_key_jwt`, point the IdP's *JWKS URL* at
 `https://<opnsense>/api/sso/oidc/jwks?provider=<name>` (listed on the diagnostics page):
 it serves the public key derived from the private one and nothing else, so a rollover
-needs no copy-paste. Mutual TLS follows RFC 8705 - an `mtls_endpoint_aliases` token
+needs no copy-paste.
+
+RSA-PSS (`PS256`/`PS384`/`PS512`) is not supported, neither for ID tokens nor for the
+client assertion: the JWT library verifies it only with phpseclib, which the plugin does
+not ship. An IdP that signs with it has to be switched to `RS256` (or an EC algorithm).
+Mutual TLS follows RFC 8705 - an `mtls_endpoint_aliases` token
 endpoint is used automatically.
 
 ## Hardening options

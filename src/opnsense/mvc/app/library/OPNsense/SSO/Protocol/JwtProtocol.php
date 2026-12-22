@@ -26,7 +26,7 @@ use OPNsense\SSO\TokenType;
  * verifies is NOT enough -- without the source gate anyone could forge the header.
  *
  * Hard rules:
- *   - Asymmetric algorithms only (RS256/ES256/PS256...). A symmetric "HS" alg with a
+ *   - Asymmetric algorithms only (RS256/ES256/EdDSA...). A symmetric "HS" alg with a
  *     public verification key is the classic alg-confusion takeover -- refused here.
  *   - `iss` and `aud` are pinned; `exp`/`nbf` enforced by firebase/php-jwt.
  */

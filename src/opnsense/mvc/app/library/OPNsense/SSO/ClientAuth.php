@@ -50,7 +50,8 @@ final class ClientAuth
     private const ASSERTION_TTL = 60;
 
     private const HMAC_ALGS = ['HS256', 'HS384', 'HS512'];
-    private const ASYMMETRIC_ALGS = ['RS256', 'RS384', 'RS512', 'PS256', 'ES256', 'ES384'];
+    // No PS*: php-jwt signs it only with phpseclib, which the package does not ship.
+    private const ASYMMETRIC_ALGS = ['RS256', 'RS384', 'RS512', 'ES256', 'ES384'];
 
     private string $clientId;
     private string $clientSecret;

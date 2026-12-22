@@ -36,8 +36,10 @@ eq('u1', $decoded->sub ?? null, 'and its claims come through');
 $keys = JwkSet::parse(['keys' => [$rsaJwk]], []);
 eq('RS256', $keys['r1']->getAlgorithm(), 'RS256 when the issuer advertises nothing');
 
-$keys = JwkSet::parse(['keys' => [$rsaJwk]], ['ES256', 'PS256', 'RS256']);
-eq('PS256', $keys['r1']->getAlgorithm(), 'an RSA key takes the first advertised RSA algorithm');
+$keys = JwkSet::parse(['keys' => [$rsaJwk]], ['ES256', 'RS512', 'RS256']);
+eq('RS512', $keys['r1']->getAlgorithm(), 'an RSA key takes the first advertised RSA algorithm');
+$keys = JwkSet::parse(['keys' => [$rsaJwk]], ['PS256', 'RS256']);
+eq('RS256', $keys['r1']->getAlgorithm(), 'but never PS256, which nothing shipped can verify');
 
 T::group('JwkSet: a mixed set gets an algorithm per key type');
 
@@ -100,3 +102,17 @@ if ($short === null) {
     );
     eq('u1', $decoded->sub ?? null, 'with its claims');
 }
+
+T::group('RSA-PSS: refused up front, not deep inside php-jwt');
+
+// php-jwt verifies PS* only with phpseclib, which the package does not ship.
+$psToken = JWT::encode($claims, $rsaPem, 'RS256', 'r1');
+$psToken = rtrim(strtr(base64_encode('{"alg":"PS256","typ":"JWT","kid":"r1"}'), '+/', '-_'), '=')
+    . substr($psToken, strpos($psToken, '.'));
+throws(fn() => JwkSet::algorithm($psToken, []), 'not allowed', 'a PS256 token is refused with no allowlist');
+throws(fn() => JwkSet::algorithm($psToken, ['PS256']), 'not allowed', 'and even when the issuer advertises it');
+throws(
+    fn() => JwkSet::parse(['keys' => [$rsaJwk]], ['PS256'], $psToken),
+    'not allowed',
+    'so it never reaches php-jwt'
+);
