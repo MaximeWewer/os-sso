@@ -182,11 +182,12 @@ class JwtController extends ApiControllerBase
     /** Read the JWT from $_SERVER, stripping an optional "Bearer " prefix. */
     private function readToken(string $headerName): string
     {
+        // Only the configured header. Falling back to Authorization let a client's own
+        // bearer token through whenever the proxy left its header out (a route without
+        // the auth middleware, say): the proxy, not the client, is meant to say who
+        // this is, and Authorization is the one header proxies pass through untouched.
         $key = 'HTTP_' . strtoupper(str_replace('-', '_', $headerName));
         $val = (string)($_SERVER[$key] ?? '');
-        if ($val === '' && strcasecmp($headerName, 'Authorization') !== 0) {
-            $val = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? '');
-        }
         if (stripos($val, 'Bearer ') === 0) {
             $val = substr($val, 7);
         }

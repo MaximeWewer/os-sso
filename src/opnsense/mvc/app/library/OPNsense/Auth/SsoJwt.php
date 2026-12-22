@@ -140,7 +140,8 @@ class SsoJwt extends Local implements IAuthConnector
             ],
             'sso_jwt_header' => [
                 'name' => gettext('JWT header'),
-                'help' => gettext('Request header carrying the token (e.g. X-Auth-Request-Jwt or Authorization).'),
+                'help' => gettext('Request header carrying the token (e.g. X-Auth-Request-Jwt or Authorization). '
+                    . 'Only this header is read.'),
                 'type' => 'text',
                 'default' => 'X-Auth-Request-Jwt',
             ],

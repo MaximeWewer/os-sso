@@ -14,7 +14,10 @@ Access).
    header from untrusted clients.
 3. Point the proxy at `https://<opnsense>/api/sso/jwt/login?provider=<name>` and have it
    inject the token in the configured header (default `X-Auth-Request-Jwt`, or
-   `Authorization: Bearer`).
+   `Authorization`, with or without `Bearer `). Only that header is read: a token in
+   `Authorization` is ignored unless `Authorization` is the configured header, so a
+   route where the proxy does not inject its header cannot be logged into with a token
+   the client brought itself.
 
 Only asymmetric algorithms (`RS256`/`ES256`/`EdDSA`/…) are accepted - RSA-PSS (`PS256`)
 is not, as nothing shipped with the plugin can verify it; `exp`/`nbf` are enforced,
