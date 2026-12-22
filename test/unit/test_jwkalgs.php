@@ -75,6 +75,12 @@ if (!stateDirUsable()) {
     $discovery['id_token_signing_alg_values_supported'] = ['RS256'];
     $decodeUserInfo = new ReflectionMethod($oidc, 'decodeSignedUserinfo');
     eq('alice-sub', $decodeUserInfo->invoke($oidc, $discovery, $userInfoToken)['sub'], 'signed UserInfo uses its own advertised algorithms');
+
+    // An unknown kid forces a refresh; a copy fetched in the last minute answers it, so
+    // a stream of forged kids cannot make the firewall fetch the IdP's keys each time.
+    // The jwks_uri does not resolve: a live fetch here would throw.
+    $jwks = new ReflectionMethod($oidc, 'jwks');
+    nothrow(fn() => $jwks->invoke($oidc, $discovery, true), 'a forced refresh reuses a key set fetched under a minute ago');
 }
 
 T::group('at_hash: the hash of the ID token\'s signature');

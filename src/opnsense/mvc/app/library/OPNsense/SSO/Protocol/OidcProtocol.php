@@ -39,6 +39,8 @@ final class OidcProtocol implements ProtocolInterface
     private const LEEWAY = 60;            // max clock skew
     private const DISCO_TTL = 3600;       // discovery document cache TTL
     private const JWKS_TTL = 3600;        // JWKS cache TTL (refetched early on kid miss)
+    /** A forced JWKS refresh reuses a copy at most this old (seconds). */
+    private const JWKS_MIN_REFRESH = 60;
     private const LOGOUT_TOKEN_TTL = 300; // max age of a back-channel logout token
     /** Token kinds (RFC 8725 explicit typing) that are never an ID token or userinfo. */
     private const NOT_ID_TOKENS = [TokenType::LOGOUT, TokenType::ACCESS, TokenType::DPOP, TokenType::SECEVENT];
@@ -1242,7 +1244,11 @@ final class OidcProtocol implements ProtocolInterface
             throw new \RuntimeException('OIDC: discovery has no jwks_uri');
         }
         $cacheKey = 'jwks_' . $disco['jwks_uri'];
-        $raw = $force ? null : $this->cacheGet($cacheKey, self::JWKS_TTL);
+        // A forced refresh (a token naming a kid we do not have) still reuses a copy
+        // fetched in the last minute. The back-channel logout endpoint takes any JWT
+        // from anyone, so an unknown kid was a free way to make the firewall fetch the
+        // IdP's key set on every request; a rotated key is still picked up a minute on.
+        $raw = $this->cacheGet($cacheKey, $force ? self::JWKS_MIN_REFRESH : self::JWKS_TTL);
         if ($raw === null) {
             $raw = $this->httpGetJson((string)$disco['jwks_uri']);
             $this->cacheSet($cacheKey, $raw);
