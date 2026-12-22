@@ -88,7 +88,10 @@ final class CaptivePortalAuthorizer
             throw new \RuntimeException('invalid characters in the SSO username');
         }
 
-        self::assertLocalAccountUsable($providerName, $identity, $username);
+        // The grant is recorded under the local account it landed on, when there is
+        // one: SCIM deactivation, deprovisioning and the sweeper all look sessions up by
+        // the local name, and the IdP's claim (an email, say) is not that name.
+        $account = self::assertLocalAccountUsable($providerName, $identity, $username);
 
         $ip = preg_replace('/[^0-9a-fA-F.:]/', '', $clientIp);
         if ($ip === '') {
@@ -106,7 +109,7 @@ final class CaptivePortalAuthorizer
         }
 
         syslog(LOG_NOTICE, sprintf("os-sso cp: authorized '%s' in zone %s from %s", $username, $zoneId, $ip));
-        return ['username' => $username, 'zone' => $zoneId, 'session' => (array)$session];
+        return ['username' => $account !== '' ? $account : $username, 'zone' => $zoneId, 'session' => (array)$session];
     }
 
     /**
@@ -121,7 +124,11 @@ final class CaptivePortalAuthorizer
      * the same person onto the network.
      *
      * Matched the way the login path matches: the durable subject binding first, then
-     * the username. An account that does not exist is not an error.
+     * the username, then a verified email on an account os-sso manages (a directory
+     * provisions "jdoe" while the IdP's username claim is jdoe@corp). An account that
+     * does not exist is not an error.
+     *
+     * @return string the local account's name, '' when there is none
      *
      * An account os-sso itself deprovisioned is re-enabled here as well. The portal is
      * otherwise the one door where that could not happen -- it needs no local account and
@@ -134,18 +141,23 @@ final class CaptivePortalAuthorizer
         string $providerName,
         NormalizedIdentity $identity,
         string $username
-    ): void {
+    ): string {
         $accounts = new LocalAccountWriter();
         $find = function () use ($accounts, $providerName, $identity, $username) {
             $node = $identity->subject !== ''
                 ? $accounts->findBySubject($providerName . '|' . $identity->subject)
                 : null;
-            return $node ?? $accounts->findByName($username);
+            $node ??= $accounts->findByName($username);
+            if ($node === null && $identity->emailVerified && $identity->email !== '') {
+                $byEmail = $accounts->findByEmail($identity->email);
+                $node = $byEmail !== null && $accounts->isSsoManaged($byEmail) ? $byEmail : null;
+            }
+            return $node;
         };
 
         $node = $find();
         if ($node === null) {
-            return;
+            return '';
         }
         // Only for an account this provider is bound to. Matched by username alone, it
         // may be somebody else's: another directory's "alice", which the login path's
@@ -163,9 +175,11 @@ final class CaptivePortalAuthorizer
             });
             $node = $find();
         }
-        if ($node !== null) {
-            LocalAccount::assertUsable($node);
+        if ($node === null) {
+            return '';
         }
+        LocalAccount::assertUsable($node);
+        return (string)$node->name;
     }
 
     /**

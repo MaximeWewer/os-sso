@@ -163,6 +163,27 @@ throws(
 nothrow(fn() => CP::authorize('1', 'kc', cpIdentity('carol', [], 'sub-carol'), '10.0.0.1'), 'an enabled account still gets in');
 nothrow(fn() => CP::authorize('1', 'kc', cpIdentity('dave', [], 'sub-dave'), '10.0.0.1'), 'and so does an identity with no local account at all');
 
+// The grant is recorded under the local account the identity landed on, which is what
+// SCIM deactivation, deprovisioning and the sweeper look sessions up by.
+Tree::build([
+    ['name' => 'jdoe', 'uid' => '2103', 'scrambled_password' => '1', 'sso_owned' => '1',
+     'scim_ref' => 'kc|ext-jdoe', 'email' => 'jdoe@corp.example'],
+    ['name' => 'jroe', 'uid' => '2104', 'scrambled_password' => '1', 'sso_owned' => '1',
+     'scim_ref' => 'kc|ext-jroe', 'email' => 'jroe@corp.example', 'disabled' => '1'],
+], [['name' => 'wifi', 'gid' => '2000']]);
+$byMail = cpIdentity('jdoe@corp.example', [], 'sub-jdoe');
+$byMail->email = 'jdoe@corp.example';
+$byMail->emailVerified = true;
+eq('jdoe', CP::authorize('1', 'kc', $byMail, '10.0.0.1')['username'],
+    'a grant found through a verified email is recorded under the local account name');
+eq('dave', CP::authorize('1', 'kc', cpIdentity('dave', [], 'sub-dave'), '10.0.0.1')['username'],
+    'one with no local account keeps the IdP name');
+$disabledByMail = cpIdentity('jroe@corp.example', [], 'sub-jroe');
+$disabledByMail->email = 'jroe@corp.example';
+$disabledByMail->emailVerified = true;
+throws(fn() => CP::authorize('1', 'kc', $disabledByMail, '10.0.0.1'), 'disabled or expired',
+    'and a directory-deactivated account found that way is refused');
+
 if (stateDirUsable()) {
     // A deprovisioned account comes back on the portal only for the provider bound to
     // it: matched by username alone, it can be another directory's person.
