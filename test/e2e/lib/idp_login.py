@@ -41,6 +41,14 @@ def start(session, gui, protocol, provider, start_url=None):
         f"{gui}/api/sso/{protocol}/login?provider={urllib.parse.quote(provider)}"
     )
     first = session.get(url, allow_redirects=False)
+    # A VPN login first asks whether the user started that connection: answer the
+    # confirmation page the way a browser would, by posting its form back.
+    confirm = re.search(r"name='vpn_token' value='([0-9a-f]+)'", first.text or "")
+    if first.status_code == 200 and confirm:
+        action = re.search(r"<form method='post' action='([^']+)'", first.text)
+        target = urllib.parse.urljoin(url, html.unescape(action.group(1)))
+        first = session.post(target, data={"vpn_token": confirm.group(1)}, allow_redirects=False,
+                             headers={"Sec-Fetch-Dest": "document", "Sec-Fetch-Mode": "navigate"})
     if first.status_code != 302:
         raise CeremonyError(
             f"login endpoint returned {first.status_code}, not a redirect to the IdP"

@@ -26,6 +26,7 @@ use OPNsense\SSO\ReturnUrl;
 use OPNsense\SSO\SamlMetadata;
 use OPNsense\SSO\ServiceScope;
 use OPNsense\SSO\SiteUrl;
+use OPNsense\SSO\VpnLoginGuard;
 use OPNsense\SSO\Protocol\SamlProtocol;
 
 /**
@@ -89,6 +90,21 @@ class SamlController extends ApiControllerBase
             // Which of the three doors this login is for, and whether this provider was
             // offered for it. Checked again at the ACS, which is where it binds.
             ServiceScope::assert((array)$auth->ssoServices, self::serviceFor($vpn, $cp), (string)$provider);
+            if ($vpn !== '') {
+                // The one SAML login that needs the session: the confirmation token.
+                $this->startSession();
+                if (!VpnLoginGuard::confirmed($vpn)) {
+                    $page = VpnLoginGuard::page(
+                        $vpn,
+                        '/api/sso/saml/login?' . http_build_query(['provider' => (string)$provider, 'vpn' => $vpn]),
+                        $this->clientIp()
+                    );
+                    session_write_close();
+                    $this->html();
+                    return $page;
+                }
+                session_write_close();
+            }
             $protocol = $this->protocolFor($provider, $auth);
             // Validated here, at the door: the portal page filters it too, but a
             // crafted login link never goes through the portal page.

@@ -27,6 +27,7 @@ use OPNsense\SSO\RequestObjectStore;
 use OPNsense\SSO\ReturnUrl;
 use OPNsense\SSO\ServiceScope;
 use OPNsense\SSO\SiteUrl;
+use OPNsense\SSO\VpnLoginGuard;
 use OPNsense\SSO\Protocol\OidcProtocol;
 
 /**
@@ -97,6 +98,16 @@ class OidcController extends ApiControllerBase
             // offered for it. Checked here so a ceremony that could not be honoured is
             // never started, and again at the callback, which is where it binds.
             ServiceScope::assert((array)$auth->ssoServices, self::serviceFor($vpn, $cp), (string)$provider);
+            if ($vpn !== '' && !VpnLoginGuard::confirmed($vpn)) {
+                $page = VpnLoginGuard::page(
+                    $vpn,
+                    '/api/sso/oidc/login?' . http_build_query(['provider' => (string)$provider, 'vpn' => $vpn]),
+                    $this->clientIp()
+                );
+                session_write_close();
+                $this->html();
+                return $page;
+            }
 
             $protocol = $this->protocolFor($provider, $auth);
             $returnUrl = (string)($this->request->get('url') ?? '/');

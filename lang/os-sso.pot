@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: os-sso\n"
 "Report-Msgid-Bugs-To: https://github.com/MaximeWewer/os-sso/issues\n"
-"POT-Creation-Date: 2026-12-22 09:30+0100\n"
+"POT-Creation-Date: 2026-12-22 10:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -117,40 +117,40 @@ msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:61
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:64
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:70
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:73
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:136
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:68
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:71
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:129
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:71
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:74
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:147
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:69
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:72
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:145
 msgid "Already logged in."
 msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:139
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:257
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:260
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:268
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:276
 msgid "Login successful, redirecting..."
 msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:213
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:603
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:673
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:614
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:689
 msgid "SSO login failed. See the firewall system log for details."
 msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/LogoutController.php:64
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:444
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:400
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:455
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:416
 msgid "Logging out..."
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:128
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:121
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:139
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:137
 msgid "Redirecting to identity provider..."
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:369
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:409
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:385
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:425
 msgid "Logged out."
 msgstr ""
 
@@ -1413,6 +1413,31 @@ msgstr ""
 #, php-format
 msgid ""
 "Signed in as %s. You can close this window and return to your VPN client."
+msgstr ""
+
+#: src/opnsense/mvc/app/library/OPNsense/SSO/VpnLoginGuard.php:62
+msgid "Connect the VPN"
+msgstr ""
+
+#: src/opnsense/mvc/app/library/OPNsense/SSO/VpnLoginGuard.php:63
+msgid "Did you just start this VPN connection?"
+msgstr ""
+
+#: src/opnsense/mvc/app/library/OPNsense/SSO/VpnLoginGuard.php:65
+#, php-format
+msgid ""
+"A VPN client connecting from %s is waiting for a sign-in. Signing in lets it "
+"onto the network as you."
+msgstr ""
+
+#: src/opnsense/mvc/app/library/OPNsense/SSO/VpnLoginGuard.php:69
+msgid ""
+"If you did not start it yourself, just now, close this page: somebody may "
+"have sent you this link to get their connection approved."
+msgstr ""
+
+#: src/opnsense/mvc/app/library/OPNsense/SSO/VpnLoginGuard.php:71
+msgid "Yes, sign in and connect"
 msgstr ""
 
 #: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:10

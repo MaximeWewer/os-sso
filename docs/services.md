@@ -66,8 +66,15 @@ destination.
 OpenVPN 2.6+ “pending auth” lets the client authenticate in a browser:
 
 1. The client connects and is shown a `WEB_AUTH` URL.
-2. It opens the URL, logs in at the IdP (passkey/MFA there).
+2. It opens the URL, which first asks whether the user started this connection and shows
+   the client's address; one click on **Yes, sign in and connect** goes on to the IdP
+   (passkey/MFA there).
 3. The tunnel comes up once the login succeeds.
+
+The confirmation is what stops the link alone from approving a tunnel. Someone holding a
+valid client certificate could otherwise connect under another user's name and send them
+the link: from the same public address, and with an IdP session already open, the
+victim's click let the stranger's tunnel up without a prompt.
 
 Configure it under **System ▸ Access ▸ SSO VPN web-auth**. A **profile** defines one SSO
 policy and can protect one or more OpenVPN servers: select the enabled server instances,
