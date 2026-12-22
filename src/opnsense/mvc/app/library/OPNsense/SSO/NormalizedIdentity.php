@@ -45,4 +45,27 @@ final class NormalizedIdentity
     {
         $this->authServer = $authServer;
     }
+
+    /**
+     * The IdP's subject, refused unless it is stored exactly as it is looked up.
+     *
+     * A binding is written to config.xml trimmed and stripped of what XML cannot hold,
+     * and looked up with the subject as asserted. A subject with edge whitespace, a
+     * control character or invalid UTF-8 therefore never found its own binding again --
+     * and fell through to the username or email match -- while two different subjects
+     * could be written as the same one. No IdP issues such a subject on purpose.
+     */
+    public static function subject(string $value): string
+    {
+        if (
+            $value !== trim($value)
+            || preg_match('/[\x00-\x1f\x7f]/', $value)
+            || !mb_check_encoding($value, 'UTF-8')
+        ) {
+            throw new \RuntimeException(
+                'SSO: the subject identifier has edge whitespace, control characters or invalid UTF-8'
+            );
+        }
+        return $value;
+    }
 }

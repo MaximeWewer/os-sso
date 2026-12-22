@@ -1486,7 +1486,7 @@ final class OidcProtocol implements ProtocolInterface
     private function toIdentity(array $claims): NormalizedIdentity
     {
         $id = new NormalizedIdentity('');
-        $id->subject = self::scalarClaim($claims['sub'] ?? '');
+        $id->subject = NormalizedIdentity::subject(self::scalarClaim($claims['sub'] ?? ''));
         $id->username = self::scalarClaim(ClaimPath::get($claims, $this->usernameClaim));
         $id->email = self::scalarClaim($claims['email'] ?? '');
         $id->emailVerified = filter_var($claims['email_verified'] ?? false, FILTER_VALIDATE_BOOL);

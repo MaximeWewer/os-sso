@@ -965,7 +965,7 @@ final class SamlProtocol implements ProtocolInterface
     {
         $attrs = $auth->getAttributes();
         $id = new NormalizedIdentity("");
-        $id->subject = (string) $auth->getNameId();
+        $id->subject = NormalizedIdentity::subject((string) $auth->getNameId());
         $groupsAttr = (string) ($this->cfg["groups_attribute"] ?? "groups");
 
         // The conventional friendly names cover Keycloak/Authentik out of the box,
