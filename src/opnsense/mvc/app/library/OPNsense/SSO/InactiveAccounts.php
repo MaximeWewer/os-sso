@@ -189,7 +189,6 @@ final class InactiveAccounts
         if (self::$isBackup !== null) {
             return (bool)(self::$isBackup)();
         }
-        $out = @shell_exec('/sbin/ifconfig -a 2>/dev/null');
-        return is_string($out) && preg_match('/^\s*carp: BACKUP\b/m', $out) === 1;
+        return Carp::isBackup();
     }
 }

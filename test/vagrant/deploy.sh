@@ -102,6 +102,7 @@ cp "$SVC_SRC/scripts/OPNsense/SSO/expire_sessions.php" /usr/local/opnsense/scrip
 cp "$SVC_SRC/scripts/OPNsense/SSO/device_flow.php" /usr/local/opnsense/scripts/OPNsense/SSO/
 cp "$SVC_SRC/scripts/OPNsense/SSO/vpn_kill.py" /usr/local/opnsense/scripts/OPNsense/SSO/
 cp "$SVC_SRC/scripts/OPNsense/SSO/sync_openvpn.php" /usr/local/opnsense/scripts/OPNsense/SSO/
+cp "$SVC_SRC/scripts/OPNsense/SSO/ha_sync.php" /usr/local/opnsense/scripts/OPNsense/SSO/
 cp -R "$SVC_SRC/scripts/OPNsense/SSO/cp-portal" /usr/local/opnsense/scripts/OPNsense/SSO/
 chmod 0755 /usr/local/opnsense/scripts/OPNsense/SSO/vpn_verdict.sh \
            /usr/local/opnsense/scripts/OPNsense/SSO/auth-user-pass-verify.sh \
@@ -109,7 +110,8 @@ chmod 0755 /usr/local/opnsense/scripts/OPNsense/SSO/vpn_verdict.sh \
            /usr/local/opnsense/scripts/OPNsense/SSO/expire_sessions.php \
            /usr/local/opnsense/scripts/OPNsense/SSO/device_flow.php \
            /usr/local/opnsense/scripts/OPNsense/SSO/vpn_kill.py \
-           /usr/local/opnsense/scripts/OPNsense/SSO/sync_openvpn.php
+           /usr/local/opnsense/scripts/OPNsense/SSO/sync_openvpn.php \
+           /usr/local/opnsense/scripts/OPNsense/SSO/ha_sync.php
 cp "$SVC_SRC/service/conf/actions.d/actions_sso.conf" /usr/local/opnsense/service/conf/actions.d/
 
 # Managed OpenVPN instances: the plugin hooks (crl + bootup restore the web-auth

@@ -25,6 +25,7 @@ require_once 'util.inc';
 use OPNsense\SSO\ApiKeyRecords;
 use OPNsense\SSO\CredentialExpiry;
 use OPNsense\SSO\Elevation;
+use OPNsense\SSO\HaSync;
 use OPNsense\SSO\IdpHealth;
 use OPNsense\SSO\InactiveAccounts;
 use OPNsense\SSO\SessionRegistry;
@@ -78,6 +79,16 @@ try {
     echo sprintf("reported %d expiring credential(s)\n", $warned);
 } catch (\Throwable $e) {
     \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso: credential expiry check failed: ' . $e->getMessage());
+}
+
+// Account changes the HA peer has not received yet: the peer was down, or the run
+// that should have pushed them died. The changes this sweep made started their own.
+try {
+    if (HaSync::stale()) {
+        echo sprintf("HA sync of a pending change: %s\n", HaSync::run());
+    }
+} catch (\Throwable $e) {
+    \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso: HA sync retry failed: ' . $e->getMessage());
 }
 
 // Whether each IdP still answers: a change either way is one audit line, so the outage

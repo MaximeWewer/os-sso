@@ -23,10 +23,31 @@ use OPNsense\Core\Config;
  * "captiveportal disconnect", "sso vpn_kill" -- do not wait on it. Config::save()
  * gives core's lock up as it writes: anything changed after a save is unprotected
  * until the next with(), so a callback saves once, at the end.
+ *
+ * A callback that changed config.xml hands it to HaSync, which carries users and groups
+ * to the HA peer when the operator synchronises them.
  */
 final class ConfigLock
 {
+    /** @var string|null test seam: the file whose change starts an HA sync */
+    public static ?string $configFile = null;
+
     public static function with(callable $fn)
+    {
+        // A change os-sso makes is one the HA peer must hear about (HaSync).
+        $configFile = self::$configFile ?? '/conf/config.xml';
+        $before = @md5_file($configFile);
+        try {
+            return self::locked($fn);
+        } finally {
+            clearstatcache(true, $configFile);
+            if ($before !== false && @md5_file($configFile) !== $before) {
+                HaSync::changed();
+            }
+        }
+    }
+
+    private static function locked(callable $fn)
     {
         $lock = StateDir::path('run') . '/config.lock';
         $fp = @fopen($lock, 'c');
