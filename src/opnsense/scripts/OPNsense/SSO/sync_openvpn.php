@@ -41,10 +41,11 @@ try {
         array_merge($result['errors'], $runtime['errors']),
     );
     printf(
-        "%s: changed=%d managed=%d%s\n",
+        "%s: changed=%d managed=%d held=%d%s\n",
         $errors === [] ? 'OK' : 'PARTIAL',
         $result['changed'] ? 1 : 0,
         count($result['instances']),
+        count($result['held']),
         $errors === [] ? '' : '; ' . implode(' | ', $errors),
     );
 } catch (Throwable $exception) {

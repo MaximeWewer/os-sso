@@ -20,6 +20,11 @@ use SimpleXMLElement;
  * generator emits every persisted value as a directive. The WebGUI therefore drops
  * our directives whenever an instance is saved. Reconciliation immediately before
  * OpenVPN generates its files restores the values without patching OPNsense core.
+ *
+ * An instance a profile lets go of -- disabled, deleted, deselected -- keeps the hook as
+ * long as nothing else authenticates it. The hook refuses a profile that is not in
+ * vpn.conf, so its logins fail; without it, the client certificate alone would do, and
+ * whoever edits the profiles would have turned the login off for the whole VPN.
  */
 final class OpenVpnIntegration
 {
@@ -31,7 +36,7 @@ final class OpenVpnIntegration
     /**
      * Reconcile config.xml under the configuration lock.
      *
-     * @return array{changed: bool, instances: array<string, array{profile: string}>, errors: string[]}
+     * @return array{changed: bool, instances: array<string, array{profile: string}>, held: string[], errors: string[]}
      */
     public static function synchronize(): array
     {
@@ -54,9 +59,10 @@ final class OpenVpnIntegration
      * serializes concurrent writes.
      *
      * Invalid selections are reported and left untouched, while independent valid
-     * instances are still reconciled.
+     * instances are still reconciled. "held" lists the instances no enabled profile
+     * covers any more, which keep the hook and so refuse every login.
      *
-     * @return array{changed: bool, instances: array<string, array{profile: string}>, errors: string[]}
+     * @return array{changed: bool, instances: array<string, array{profile: string}>, held: string[], errors: string[]}
      */
     public static function reconcile(SimpleXMLElement $config): array
     {
@@ -92,6 +98,7 @@ final class OpenVpnIntegration
         }
 
         $changed = false;
+        $held = [];
         foreach ($instances as $uuid => $instance) {
             if (isset($blocked[$uuid])) {
                 continue;
@@ -105,6 +112,10 @@ final class OpenVpnIntegration
                     continue;
                 }
                 $flags[] = $flag;
+            }
+            if ($hadOwnedHook && !isset($desired[$uuid]) && trim((string)($instance->authmode ?? '')) === '') {
+                $held[] = $uuid;
+                continue;
             }
             if ($hadOwnedHook) {
                 $flags = array_values(array_filter(
@@ -128,6 +139,7 @@ final class OpenVpnIntegration
         return [
             'changed' => $changed,
             'instances' => self::manifest($desired),
+            'held' => $held,
             'errors' => array_values(array_unique($errors)),
         ];
     }

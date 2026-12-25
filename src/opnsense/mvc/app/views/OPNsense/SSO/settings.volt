@@ -25,6 +25,7 @@
                 $('#apply-result').text(data && data.status === 'ok'
                     ? {{ lang._("Applied: OpenVPN web authentication is enforced.")|json_encode }}
                     : {{ lang._("Applying OpenVPN web authentication failed - see the system log.")|json_encode }});
+                $('#held-instances').toggle(!!(data && data.held > 0));
             });
         });
     });
@@ -73,6 +74,9 @@
             <b>{{ lang._('Apply') }}</b>
         </button>
         <span id="apply-result" class="text-muted" style="margin-left: 1em;"></span>
+    </div>
+    <div id="held-instances" class="alert alert-warning" style="display: none; margin: 0 1em 1em;" role="alert">
+        {{ lang._('An OpenVPN instance is no longer covered by an enabled profile and refuses every login. Select it in an enabled profile, or set its Authentication under VPN - OpenVPN - Instances. Saving it there with no Authentication lets clients in on their certificate alone.') }}
     </div>
 </div>
 

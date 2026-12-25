@@ -115,8 +115,9 @@ $tree = vpnTree(
 	[vpnProfile('staff', VPN_UUID_B)],
 	[vpnInstance(VPN_UUID_A, "float,{$owned}"), vpnInstance(VPN_UUID_B, 'client-to-client')],
 );
-OpenVpnIntegration::reconcile($tree);
-eq(['float'], vpnFlags($tree, VPN_UUID_A), 'moving a profile removes directives from its old instance');
+$result = OpenVpnIntegration::reconcile($tree);
+eq(3, count(vpnFlags($tree, VPN_UUID_A)), 'moving a profile leaves its old instance refusing logins, not open to a certificate alone');
+eq([VPN_UUID_A], $result['held'], 'and says so');
 eq(
 	[
 		'client-to-client',
@@ -129,8 +130,27 @@ eq(
 
 $tree = vpnTree([vpnProfile('staff', VPN_UUID_A, '0')], [vpnInstance(VPN_UUID_A, $owned)]);
 $result = OpenVpnIntegration::reconcile($tree);
-eq([], vpnFlags($tree, VPN_UUID_A), 'disabling a profile removes the managed directives');
+eq($owned, implode(',', vpnFlags($tree, VPN_UUID_A)), 'disabling a profile keeps the hook, which then refuses');
+falsy($result['changed'], 'with nothing to save');
 eq([], $result['instances'], 'a disabled profile is absent from the managed instance list');
+eq([VPN_UUID_A], $result['held'], 'and its instance is reported as held');
+
+$tree = vpnTree([], [vpnInstance(VPN_UUID_A, "float,{$owned}")]);
+eq([VPN_UUID_A], OpenVpnIntegration::reconcile($tree)['held'], 'so is one whose profile was deleted');
+
+$tree = vpnTree([], [vpnInstance(VPN_UUID_A, "float,{$owned}", 'Local Database')]);
+$result = OpenVpnIntegration::reconcile($tree);
+eq(['float'], vpnFlags($tree, VPN_UUID_A), 'once core authenticates the instance, the directives go');
+eq([], $result['held'], 'and nothing is held');
+
+$tree = vpnTree([vpnProfile('contractors')], [vpnInstance(VPN_UUID_A, $owned)]);
+$result = OpenVpnIntegration::reconcile($tree);
+truthy(str_contains(vpnFlags($tree, VPN_UUID_A)[0], ' contractors"'), 'another profile takes a held instance over');
+eq([], $result['held'], 'which is then managed again');
+
+$tree = vpnTree([vpnProfile('draft', VPN_UUID_A, '0')], [vpnInstance(VPN_UUID_A)]);
+$result = OpenVpnIntegration::reconcile($tree);
+eq([['float'], []], [vpnFlags($tree, VPN_UUID_A), $result['held']], 'a profile never applied touches nothing');
 
 T::group('OpenVpnIntegration: refusing ambiguous or unsafe ownership');
 

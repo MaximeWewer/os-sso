@@ -77,7 +77,7 @@ class SettingsController extends ApiMutableModelControllerBase
         }
 
         $syncOutput = trim((string)$backend->configdRun('sso sync_openvpn'));
-        if (preg_match('/^(OK|PARTIAL): changed=([01]) managed=\d+(?:; .*)?$/D', $syncOutput, $sync) !== 1) {
+        if (preg_match('/^(OK|PARTIAL): changed=([01]) managed=\d+ held=(\d+)(?:; .*)?$/D', $syncOutput, $sync) !== 1) {
             return ['status' => 'failed', 'output' => $syncOutput];
         }
 
@@ -85,6 +85,11 @@ class SettingsController extends ApiMutableModelControllerBase
             $backend->configdRun('openvpn configure');
         }
 
-        return ['status' => $sync[1] === 'OK' ? 'ok' : 'failed', 'output' => $syncOutput];
+        return [
+            'status' => $sync[1] === 'OK' ? 'ok' : 'failed',
+            'output' => $syncOutput,
+            // Instances no enabled profile covers any more: they refuse every login.
+            'held' => (int)$sync[3],
+        ];
     }
 }

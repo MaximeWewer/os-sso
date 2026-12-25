@@ -206,8 +206,19 @@ auth-user-pass-verify "/usr/local/opnsense/scripts/OPNsense/SSO/auth-user-pass-v
 ```
 
 Select an instance and apply the profile to move it under plugin management. The plugin
-then owns that directive and `auth-user-pass-optional`; disabling, deleting or moving the
-profile removes both from the old instance without touching its other options.
+then owns that directive and `auth-user-pass-optional`.
+
+### Taking an instance off SSO
+
+Disabling, deleting or moving a profile does not open its old instance: with
+**Authentication** empty, only the client certificate would be left. The directives stay,
+every new login on that instance is refused, and **Apply** says so. Then either:
+
+- select the instance in another enabled profile, which takes it over;
+- set **Authentication** on it under **VPN ▸ OpenVPN ▸ Instances**: os-sso removes its
+  directives when that is saved;
+- save it there with **Authentication** left empty, to accept the certificate alone. Any
+  later save of an instance in that form does the same while no enabled profile covers it.
 
 ### Managed hook reconciliation
 

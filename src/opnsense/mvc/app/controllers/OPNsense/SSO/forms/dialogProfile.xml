@@ -5,7 +5,8 @@
         <type>checkbox</type>
         <help>
             A disabled profile is left out of vpn.conf, so an OpenVPN server pointing at
-            it refuses the connection rather than deferring it.
+            it refuses the connection rather than deferring it. To stop using SSO on a
+            server, set its Authentication under VPN - OpenVPN - Instances as well.
         </help>
     </field>
     <field>

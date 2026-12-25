@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: os-sso\n"
 "Report-Msgid-Bugs-To: https://github.com/MaximeWewer/os-sso/issues\n"
-"POT-Creation-Date: 2026-12-26 00:01+0100\n"
+"POT-Creation-Date: 2026-12-26 00:03+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -219,7 +219,7 @@ msgid "OpenVPN web-auth"
 msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:4
-#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:49
+#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:50
 msgid "Enabled"
 msgstr ""
 
@@ -228,15 +228,18 @@ msgid ""
 "\n"
 "            A disabled profile is left out of vpn.conf, so an OpenVPN server "
 "pointing at\n"
-"            it refuses the connection rather than deferring it.\n"
+"            it refuses the connection rather than deferring it. To stop "
+"using SSO on a\n"
+"            server, set its Authentication under VPN - OpenVPN - Instances "
+"as well.\n"
 "        "
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:13
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:14
 msgid "Profile name"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:15
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:16
 msgid ""
 "\n"
 "            A unique identifier that binds the selected OpenVPN instances to "
@@ -249,21 +252,21 @@ msgid ""
 "        "
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:24
-#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:51
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:25
+#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:52
 msgid "Protocol"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:26
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:27
 msgid "Which SSO flow the VPN client's browser is sent through."
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:30
-#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:52
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:31
+#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:53
 msgid "Authentication server"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:32
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:33
 msgid ""
 "\n"
 "            Which SSO authentication server drives this VPN login. The list "
@@ -273,11 +276,11 @@ msgid ""
 "        "
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:39
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:40
 msgid "OpenVPN server instances"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:41
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:42
 msgid ""
 "\n"
 "            The enabled OpenVPN servers this profile protects. Apply "
@@ -289,11 +292,11 @@ msgid ""
 "        "
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:49
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:50
 msgid "Firewall host[:port]"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:51
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:52
 msgid ""
 "\n"
 "            Public host the VPN client's browser opens, e.g. "
@@ -304,11 +307,11 @@ msgid ""
 "        "
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:59
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:60
 msgid "Require the username to match"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:61
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:62
 msgid ""
 "\n"
 "            Refuse the tunnel when the username the OpenVPN client sent is "
@@ -329,11 +332,11 @@ msgid ""
 "        "
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:74
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:75
 msgid "Device flow for clients without a browser"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:76
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:77
 msgid ""
 "\n"
 "            Let a client that cannot open a browser - a headless OpenVPN 2.6 "
@@ -350,11 +353,11 @@ msgid ""
 "        "
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:87
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:88
 msgid "Web-auth timeout (s)"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:89
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:90
 msgid ""
 "\n"
 "            How long OpenVPN waits for the browser login to complete before "
@@ -1810,27 +1813,27 @@ msgstr ""
 msgid "Yes, sign in and connect"
 msgstr ""
 
-#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:10
+#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:14
 msgid "System: Access: SSO VPN web-auth"
 msgstr ""
 
-#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:17
+#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:21
 msgid "System: Access: SSO Diagnostics"
 msgstr ""
 
-#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:28
+#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:32
 msgid "System: Access: SSO account links"
 msgstr ""
 
-#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:40
+#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:44
 msgid "System: Access: SSO servers (API)"
 msgstr ""
 
-#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:51
+#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:55
 msgid "System: Access: SSO elevation"
 msgstr ""
 
-#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:66
+#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:70
 msgid "Lobby: Logout"
 msgstr ""
 
@@ -2281,43 +2284,51 @@ msgstr ""
 msgid "Applying OpenVPN web authentication failed - see the system log."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:36
+#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:37
 msgid ""
 "Select one or more OpenVPN server instances per profile. Apply installs the "
 "deferred web-auth hook, reconfigures every selected instance and keeps the "
 "authentication requirement in place after later OpenVPN edits or restarts."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:37
+#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:38
 msgid "Profiles without selected instances retain the legacy manual wiring."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:42
+#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:43
 msgid ""
 "After changing settings, please remember to apply them with the button below"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:50
+#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:51
 msgid "Profile"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:53
+#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:54
 msgid "Host"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:54
+#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:55
 msgid "Timeout"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:55
+#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:56
 msgid "Commands"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:73
+#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:74
 msgid "Apply"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:82
+#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:79
+msgid ""
+"An OpenVPN instance is no longer covered by an enabled profile and refuses "
+"every login. Select it in an enabled profile, or set its Authentication "
+"under VPN - OpenVPN - Instances. Saving it there with no Authentication lets "
+"clients in on their certificate alone."
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:86
 msgid "Edit web-auth profile"
 msgstr ""
 

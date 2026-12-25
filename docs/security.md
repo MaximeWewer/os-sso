@@ -264,7 +264,9 @@ the instance in the OpenVPN form drops it from `config.xml` (the form only knows
 options), so os-sso puts it back right after every configuration save, and again in the
 OpenVPN configure hook before core generates runtime configuration. The first one matters:
 a start/restart from the Services page skips the configure hook, and would otherwise bring
-an instance saved but not applied back up on its client certificate alone. Apply reports
+an instance saved but not applied back up on its client certificate alone. An instance
+whose profile is disabled or deleted keeps the directive and refuses logins until it is
+[taken off SSO](services.md#taking-an-instance-off-sso). Apply reports
 invalid or conflicting selections instead of silently weakening authentication.
 New VPN logins fail when the plugin or IdP is unavailable. Existing tunnels can continue
 with a still-valid OpenVPN auth token until their recorded os-sso session is revoked or
