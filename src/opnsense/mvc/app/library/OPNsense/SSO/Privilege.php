@@ -58,6 +58,8 @@ final class Privilege
         'page-diagnostics-authentication',
         'page-system-firmware-manualupdate',
         'page-xmlrpclibrary',
+        // Chooses the peer the whole configuration is sent to, secrets included.
+        'page-system-hasync',
         'page-system-advanced-admin',
         'page-system-advanced-misc',
         'page-system-generalsetup',

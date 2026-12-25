@@ -22,6 +22,7 @@ $root = Tree::build([], [
     ['name' => 'plain', 'gid' => '2005', 'priv' => ['page-dashboard-all']],
     ['name' => 'restore', 'gid' => '2007', 'priv' => ['page-diagnostics-backup-restore']],
     ['name' => 'bare', 'gid' => '2006'],
+    ['name' => 'hasync', 'gid' => '2008', 'priv' => ['page-system-hasync']],
 ]);
 
 truthy(Privilege::isPrivilegedGroup(Tree::group($root, 'admins')), 'admins is privileged by name');
@@ -29,6 +30,7 @@ truthy(Privilege::isPrivilegedGroup(Tree::group($root, 'fullgui')), 'page-all is
 truthy(Privilege::isPrivilegedGroup(Tree::group($root, 'shell')), 'user-shell-access is privileged');
 truthy(Privilege::isPrivilegedGroup(Tree::group($root, 'usermgr')), 'page-system-usermanager is privileged');
 truthy(Privilege::isPrivilegedGroup(Tree::group($root, 'restore')), 'configuration restore is privileged');
+truthy(Privilege::isPrivilegedGroup(Tree::group($root, 'hasync')), 'choosing the HA peer is privileged');
 // The priv element holds a comma-separated list; an escalation privilege anywhere in it
 // counts, not only as the sole value.
 truthy(Privilege::isPrivilegedGroup(Tree::group($root, 'combo')), 'page-all inside a csv priv list is found');
