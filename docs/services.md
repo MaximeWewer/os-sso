@@ -303,6 +303,27 @@ something that signs in elsewhere:
   `invalid_grant` whatever the reason, and logs the reason as a `login_failure` with
   `protocol=api-exchange`.
 
+  **Through an access proxy (people).** Behind a forward-auth proxy - a Teleport app,
+  oauth2-proxy - the person never holds the token: the proxy signs every request it
+  forwards. Turn on the exchange on that forward-auth server, and a request that comes
+  from one of its trusted proxies with no `subject_token` trades the token in the
+  proxy's header instead, read exactly as the WebGUI login reads it. With Teleport:
+
+  ```
+  roles=opnsense-admins & username=alice => alice
+  ```
+
+  ```sh
+  tsh login --proxy=teleport.example.org --user=alice
+  tsh proxy app opnsense --port 18443
+  curl -s -X POST -d provider=teleport http://127.0.0.1:18443/api/sso/token/exchange
+  curl -s -u "$KEY:$SECRET" -X POST http://127.0.0.1:18443/api/core/firmware/check
+  ```
+
+  Rules match a list claim (Teleport's `roles`, `groups`) when one of its values matches.
+  A request the browser marks as cross-site (`Sec-Fetch-Site`) is refused, so another
+  site cannot make a signed-in browser mint a key.
+
   For GitHub Actions: issuer `https://token.actions.githubusercontent.com`, JWKS
   `https://token.actions.githubusercontent.com/.well-known/jwks`, an audience of your
   choice (`core.getIDToken('<audience>')`, or the `audience` input of the job), and rules
