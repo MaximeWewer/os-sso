@@ -2,8 +2,8 @@
 <!--
   Privileges for the two os-sso pages and the Logout menu item. The two pages have
   privileges of their own rather than sharing page-system-usermanager's: diagnostics
-  exposes IdP endpoints and the list of open SSO sessions (read-only, but not something
-  every operator needs), and the VPN page decides how tunnels get authenticated.
+  exposes IdP endpoints and the list of open SSO sessions, and can end those sessions and
+  drop the caches, and the VPN page decides how tunnels get authenticated.
 -->
 <acl>
     <!--

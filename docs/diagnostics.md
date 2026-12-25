@@ -15,7 +15,8 @@ It also lists the currently open SSO sessions - each one can be **ended** on the
 all of them at once - and lets you **flush the caches** (discovery, JWKS, SAML metadata,
 icons) after changing something at the IdP instead of waiting out a TTL.
 
-Access is gated by its own ACL privilege, *System: Access: SSO Diagnostics*.
+Access is gated by its own ACL privilege, *System: Access: SSO Diagnostics*. It changes no
+configuration, but it is not read-only: whoever holds it can end anybody's SSO session.
 
 ## Dashboard widget
 
@@ -94,6 +95,8 @@ and an event must not be lost because core logged something a moment before it.
 | `login_success` | notice | `service` (`webgui`, `vpn`, `portal`), `provider`, `user`, `ip`, `zone` | an SSO login opened a door |
 | `login_failure` | warning | `protocol`, `provider`, `ip`, `user`, `subject`, `reason` | an OIDC, SAML or JWT login, a token exchange (`api-exchange`) or a VPN device flow (`oidc-device`) was refused; `user` and `subject` when the assertion itself was valid |
 | `session_revoked` | notice | `service`, `user`, `provider`, `cause` | a session, portal grant or tunnel was taken back; `cause` is `idp_logout`, `scim_deactivated`, `deprovisioned`, `inactive`, `administrator`, `expired` or `account_disabled`; with revalidation also `idp_revoked`, `idp_subject_changed` or `idp_access_lost` |
+| `sessions_ended` | warning | `sessions`, `by` | an administrator ended that many sessions from the diagnostics page |
+| `caches_flushed` | notice | `files`, `by` | an administrator dropped the caches from the diagnostics page |
 | `revocation_missed` | warning | `service`, `user`, `common_name` | a VPN revocation found no tunnel to kill |
 | `elevation_granted` | warning | `user`, `provider`, `groups`, `until` | a step-up login granted elevated groups |
 | `elevation_ended` | notice | `user`, `group`, `cause` | an elevation ended: `expired` (the sweeper, or the account's next login) or `user` (ended early from the SSO Elevation page) |

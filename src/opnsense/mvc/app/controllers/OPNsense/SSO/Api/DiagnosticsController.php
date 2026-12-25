@@ -11,6 +11,7 @@ use OPNsense\Auth\AuthenticationFactory;
 use OPNsense\Base\ApiControllerBase;
 use OPNsense\Core\Config;
 use OPNsense\SSO\SamlMetadata;
+use OPNsense\SSO\AuditLog;
 use OPNsense\SSO\AuditSummary;
 use OPNsense\SSO\CredentialExpiry;
 use OPNsense\SSO\Elevation;
@@ -23,7 +24,7 @@ use OPNsense\SSO\StateDir;
 use OPNsense\SSO\Protocol\OidcProtocol;
 
 /**
- * Read-only diagnostics behind the WebGUI ACL (no doAuth override here: this one is
+ * Diagnostics behind the WebGUI ACL (no doAuth override here: this one is
  * for administrators, unlike the pre-auth login endpoints).
  *
  * Debugging an SSO setup otherwise means reading syslog and guessing. This answers the
@@ -31,6 +32,9 @@ use OPNsense\SSO\Protocol\OidcProtocol;
  * think, which URLs do I have to register there, who is logged in right now -- and it
  * lets an operator drop the discovery/JWKS/metadata caches after changing something at
  * the IdP instead of waiting out a TTL.
+ *
+ * It changes no configuration, but it is not read-only: it ends sessions and drops
+ * caches, so both name who did it.
  */
 class DiagnosticsController extends ApiControllerBase
 {
@@ -203,11 +207,12 @@ class DiagnosticsController extends ApiControllerBase
         }
         $this->throwReadOnly();
         $ended = (int)$end();
+        AuditLog::event('sessions_ended', ['sessions' => $ended, 'by' => $this->by()], LOG_WARNING);
         if ($ended > 0) {
             \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf(
                 'os-sso: %d SSO session(s) ended from the diagnostics page by %s',
                 $ended,
-                (string)($this->getUserName() ?? 'an administrator')
+                $this->by() ?: 'an administrator'
             ));
         }
         return ['status' => 'ok', 'ended' => $ended];
@@ -234,7 +239,13 @@ class DiagnosticsController extends ApiControllerBase
                 // directory unavailable: nothing cached there to drop
             }
         }
+        AuditLog::event('caches_flushed', ['files' => $removed, 'by' => $this->by()]);
         return ['status' => 'ok', 'removed' => $removed];
+    }
+
+    private function by(): string
+    {
+        return (string)($this->getUserName() ?? '');
     }
 
     /* ------------------------------------------------------------------ */
