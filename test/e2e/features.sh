@@ -86,7 +86,9 @@ BODY=$(python3 -c 'import json,sys; print(json.dumps({"server": {"type": "oidc",
     "sso_issuer": sys.argv[1], "sso_client_id": sys.argv[2], "sso_client_secret": sys.argv[3],
     "sso_base_url": sys.argv[4], "sso_create_users": True, "sso_default_groups": ["admins"],
     "sso_strict_binding": False, "sso_scopes": "openid,email,profile"}}))' "$ISSUER" "$CLIENT" "$SECRET" "$GUI")
-check "a valid server is added" ok "$(apip /api/sso/servers/add "$BODY" | json 'd["status"]')"
+ADDED=$(apip /api/sso/servers/add "$BODY")
+check "a valid server is added" ok "$(printf '%s' "$ADDED" | json 'd["status"]')"
+[ "$(printf '%s' "$ADDED" | json 'd["status"]')" = ok ] || echo "    the API said: $ADDED (issuer '$ISSUER', client '$CLIENT')"
 check "the same name twice is refused" failed "$(apip /api/sso/servers/add "$BODY" | json 'd["status"]')"
 has "the add is audited with the API user" "provider=e2e-api type=oidc by=root" "$(audit provider_added)"
 has "core's login page offers it" "provider=e2e-api" "$(curl -sk "$GUI/")"
