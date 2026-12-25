@@ -22,6 +22,7 @@
 require_once 'config.inc';
 require_once 'util.inc';
 
+use OPNsense\SSO\ApiKeyRecords;
 use OPNsense\SSO\Elevation;
 use OPNsense\SSO\SessionRegistry;
 use OPNsense\SSO\SessionRevalidator;
@@ -45,6 +46,13 @@ if ($lowered > 0) {
     syslog(LOG_NOTICE, sprintf('os-sso: ended %d elevation(s) past their time', $lowered));
 }
 echo sprintf("ended %d elevation(s)\n", $lowered);
+
+// API keys a token exchange handed out, past their time.
+$deleted = ApiKeyRecords::expire();
+if ($deleted > 0) {
+    syslog(LOG_NOTICE, sprintf('os-sso: deleted %d exchanged API key(s) past their time', $deleted));
+}
+echo sprintf("deleted %d API key(s)\n", $deleted);
 
 $killed = SessionRegistry::sweep();
 if ($killed > 0) {

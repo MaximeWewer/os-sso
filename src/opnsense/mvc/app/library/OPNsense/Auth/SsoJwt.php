@@ -30,6 +30,9 @@ class SsoJwt extends Local implements IAuthConnector
     public $ssoJwtMaxAge = 0;
     public $ssoJwtSingleUse = false;
     public $ssoJwtTrustedProxies = [];
+    public $ssoApiExchange = false;
+    public $ssoApiUsers = null;
+    public $ssoApiKeyMinutes = 0;
     public $ssoUsernameClaim = 'preferred_username';
     public $ssoGroupsClaim = 'groups';
     public $ssoSessionLifetime = 0;
@@ -73,6 +76,7 @@ class SsoJwt extends Local implements IAuthConnector
             'sso_login_redirect' => 'ssoLoginRedirect',
             'sso_group_map' => 'ssoGroupMap',
             'sso_scim_token' => 'ssoScimToken',
+            'sso_api_users' => 'ssoApiUsers',
         ];
         foreach ($map as $k => $prop) {
             if (!empty($config[$k]) && property_exists($this, $prop)) {
@@ -80,6 +84,8 @@ class SsoJwt extends Local implements IAuthConnector
             }
         }
         $this->ssoServices = \OPNsense\SSO\ServiceScope::parse($config['sso_services'] ?? '');
+        $this->ssoApiExchange = !empty($config['sso_api_exchange']);
+        $this->ssoApiKeyMinutes = max(0, (int)($config['sso_api_key_minutes'] ?? 0));
         $this->ssoCreateUsers = !empty($config['sso_create_users']);
         $this->ssoStrictBinding = !empty($config['sso_strict_binding']);
         $this->ssoScimEnabled = !empty($config['sso_scim_enabled']);
@@ -190,6 +196,34 @@ class SsoJwt extends Local implements IAuthConnector
                     . 'signer sets one). Enable when the proxy mints a fresh token per login. Leave off if it '
                     . 'reuses one token for the whole session -- the second login would be refused.'),
                 'type' => 'checkbox',
+            ],
+            'sso_api_exchange' => [
+                'name' => gettext('API token exchange'),
+                'help' => gettext('Let a workload trade a JWT this provider verifies (a GitHub Actions or GitLab '
+                    . 'OIDC token, a Kubernetes service account token, an IdP client_credentials token) for a '
+                    . 'short-lived OPNsense API key: POST provider and subject_token to /api/sso/token/exchange. '
+                    . 'The key belongs to the local account the API rules below name, and is deleted when its '
+                    . 'time is up. Independent of the forward-auth login: a provider used only for this can '
+                    . 'leave the trusted proxies empty.'),
+                'type' => 'checkbox',
+            ],
+            'sso_api_users' => [
+                'name' => gettext('API rules'),
+                'help' => gettext('Which token becomes which local account, first match wins: "repository=acme/infra '
+                    . '& ref=refs/heads/main => ci-deploy; sub=svc-backup => backup-api". Rules separated by ";", '
+                    . 'conditions by "&", all must hold; values are shell patterns (* and ?) matched against the '
+                    . 'claim at that (dotted) path. The account must exist and be enabled; root is never handed '
+                    . 'out. Its privileges are what the key can do: give each workload an account of its own.'),
+                'type' => 'text',
+                'validate' => fn($v) => \OPNsense\SSO\ApiTokenExchange::validate((string)$v),
+            ],
+            'sso_api_key_minutes' => [
+                'name' => gettext('API key lifetime (minutes)'),
+                'help' => gettext('How long an exchanged key works. Empty = 15, at most 1440. The sweeper deletes '
+                    . 'expired keys every 10 minutes, so a key may outlive this by up to 10 minutes.'),
+                'type' => 'text',
+                'validate' => fn($v) => trim((string)$v) === '' || ctype_digit(trim((string)$v))
+                    ? [] : [gettext('API key lifetime must be a whole number of minutes.')],
             ],
             'sso_username_claim' => [
                 'name' => gettext('Username claim'),

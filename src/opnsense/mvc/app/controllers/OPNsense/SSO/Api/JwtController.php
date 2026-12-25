@@ -100,18 +100,7 @@ class JwtController extends ApiControllerBase
                 throw new \RuntimeException('no JWT in the configured header');
             }
 
-            $protocol = new JwtProtocol([
-                'issuer' => $auth->ssoJwtIssuer,
-                'audience' => $auth->ssoJwtAudience,
-                'jwks_url' => $auth->ssoJwtJwksUrl,
-                'public_key' => $auth->ssoJwtPublicKey,
-                'algorithms' => (array)$auth->ssoJwtAlgorithms,
-                'leeway' => $auth->ssoJwtClockSkew,
-                'max_age' => $auth->ssoJwtMaxAge,
-                'single_use' => $auth->ssoJwtSingleUse,
-                'username_claim' => $auth->ssoUsernameClaim,
-                'groups_claim' => $auth->ssoGroupsClaim,
-            ]);
+            $protocol = JwtProtocol::forServer($auth);
             $identity = $protocol->verify($token);
             $this->verified = $identity;
             $identity->authServer = (string)$this->request->get('provider');

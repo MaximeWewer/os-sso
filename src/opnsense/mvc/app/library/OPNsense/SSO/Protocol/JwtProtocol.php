@@ -50,6 +50,23 @@ final class JwtProtocol
     /** accept each token only once within its remaining lifetime */
     private bool $singleUse;
 
+    /** The protocol as a JWT authentication server is configured (OPNsense\Auth\SsoJwt). */
+    public static function forServer(object $auth): self
+    {
+        return new self([
+            'issuer' => $auth->ssoJwtIssuer,
+            'audience' => $auth->ssoJwtAudience,
+            'jwks_url' => $auth->ssoJwtJwksUrl,
+            'public_key' => $auth->ssoJwtPublicKey,
+            'algorithms' => (array)$auth->ssoJwtAlgorithms,
+            'leeway' => $auth->ssoJwtClockSkew,
+            'max_age' => $auth->ssoJwtMaxAge,
+            'single_use' => $auth->ssoJwtSingleUse,
+            'username_claim' => $auth->ssoUsernameClaim,
+            'groups_claim' => $auth->ssoGroupsClaim,
+        ]);
+    }
+
     public function __construct(array $cfg)
     {
         $this->issuer = (string)($cfg['issuer'] ?? '');
