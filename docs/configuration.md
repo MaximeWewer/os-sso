@@ -17,6 +17,7 @@ only what is easy to get wrong, and shared by all three types.
 | **Strict group sync** | Off = additive. On, revokes only what os-sso granted, never the last privileged member. |
 | **Deprovision on refused login** | Disables the account behind a refused login, and re-enables it when the IdP allows that account again. Does nothing without *Required groups*. |
 | **Maximum session lifetime** | The WebGUI timeout is *idle*-only. Applies to the portal client and the VPN tunnel too (capped at 24 h there) - see [Sessions](security.md#sessions). |
+| **Portal time by group** / **Portal duration claim** | How long a captive-portal client may stay and when it may come in, from its IdP groups and a duration claim - see [Captive Portal](services.md#time-and-access-hours). |
 | **Default landing URL** | Where a WebGUI login lands when no page was requested (a same-site path such as `/ui/dashboard`). Also where a user who is already signed in lands when opening a login link. |
 | **Login button label** / **Hide login button** | The button's text (defaults to the server name), or no button at all while the login link keeps working - see [WebGUI](services.md#webgui). |
 | **SCIM provisioning** | Token **and** source addresses, both required - see [SCIM](scim.md). |

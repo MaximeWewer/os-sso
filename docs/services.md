@@ -61,6 +61,30 @@ intentional redirector. It carries nothing with it: the page is sent `no-referre
 callback URL - which holds the authorization code and state - never reaches the
 destination.
 
+### Time and access hours
+
+The IdP can decide how long a client stays and when it may come in, per provider:
+
+- **Portal time by group** - rules by IdP group, comma separated, first match wins:
+
+  ```
+  guests:2h, contractors:8h@08:00-19:00/mon-fri, night:10h@22:00-07:00, *:1d
+  ```
+
+  A rule is `<group or *>:<duration>[@HH:MM-HH:MM[/days]]`. Durations take `s`, `m`, `h`
+  or `d` (a bare number is minutes, like the zone's own timeouts). The window is in the
+  firewall's time zone and may cross midnight (it then belongs to the day it starts on);
+  days are `mon`..`sun`, as a range or a list (`mon-fri`, `sat,sun`).
+- **Portal duration claim** - a claim or attribute holding a number of seconds, the way a
+  RADIUS server sends Session-Timeout.
+
+Outside the matching rule's window the login is refused (`login_failure` in the audit log,
+"outside the portal access hours"). Otherwise the client gets the shortest of the rule's
+duration, the claim and what is left of the window, and the portal enforces it itself:
+the time goes in as the session's timeout, as a RADIUS Session-Timeout does, and the
+portal's background process drops the client when it runs out. With no rule matching and
+no claim, only the zone's own hard and idle timeouts apply.
+
 ## OpenVPN (deferred web-auth)
 
 OpenVPN 2.6+ “pending auth” lets the client authenticate in a browser:
