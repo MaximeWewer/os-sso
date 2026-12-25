@@ -125,6 +125,17 @@ final class PortalPolicy
         return $limits === [] ? null : min($limits);
     }
 
+    /** Now, in the firewall's configured time zone (System > Settings > General). */
+    public static function now(): \DateTimeImmutable
+    {
+        $zone = trim((string)(\OPNsense\Core\Config::getInstance()->object()->system->timezone ?? ''));
+        try {
+            return new \DateTimeImmutable('now', new \DateTimeZone($zone !== '' ? $zone : 'UTC'));
+        } catch (\Exception $e) {
+            return new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        }
+    }
+
     /** Seconds until the window closes, 0 when it is closed now. */
     private static function secondsLeft(array $window, \DateTimeImmutable $now): int
     {

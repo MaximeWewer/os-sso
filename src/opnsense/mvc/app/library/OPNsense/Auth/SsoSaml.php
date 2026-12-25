@@ -39,6 +39,8 @@ class SsoSaml extends Local implements IAuthConnector
     public $ssoWantAssertionsEncrypted = false;
     public $ssoWantNameIdEncrypted = false;
     public $ssoSessionLifetime = 0;
+    public $ssoPortalPolicy = null;
+    public $ssoPortalTimeoutClaim = null;
     public $ssoScimEnabled = false;
     public $ssoScimToken = null;
     public $ssoScimTrusted = [];
@@ -86,6 +88,8 @@ class SsoSaml extends Local implements IAuthConnector
             'sso_base_url' => 'ssoBaseUrl',
             'sso_login_redirect' => 'ssoLoginRedirect',
             'sso_group_map' => 'ssoGroupMap',
+            'sso_portal_policy' => 'ssoPortalPolicy',
+            'sso_portal_timeout_claim' => 'ssoPortalTimeoutClaim',
             'sso_scim_token' => 'ssoScimToken',
         ];
         foreach ($map as $k => $prop) {
@@ -326,6 +330,24 @@ class SsoSaml extends Local implements IAuthConnector
                 'default' => '0',
                 'validate' => fn($v) => ($v === '' || ctype_digit((string)$v))
                     ? [] : [gettext('Maximum session lifetime must be a number of seconds (0 = disabled).')],
+            ],
+            'sso_portal_policy' => [
+                'name' => gettext('Portal time by group'),
+                'help' => gettext('Captive portal only. How long a client may stay, and when it may come in, '
+                    . 'by IdP group, comma separated, first match wins: "guests:2h, '
+                    . 'contractors:8h@08:00-19:00/mon-fri, *:1d". Durations take s, m, h or d (bare = minutes); '
+                    . 'the optional window is in the firewall time zone, may cross midnight, and takes days as '
+                    . 'mon-fri or sat,sun. Outside its window the login is refused; inside, the client is cut '
+                    . 'when the window closes. Empty = no limit of ours (the zone timeouts still apply).'),
+                'type' => 'text',
+                'validate' => fn($v) => \OPNsense\SSO\PortalPolicy::validate((string)$v),
+            ],
+            'sso_portal_timeout_claim' => [
+                'name' => gettext('Portal duration claim'),
+                'help' => gettext('Captive portal only. A claim or attribute carrying the session duration in '
+                    . 'seconds, as RADIUS Session-Timeout does (dotted paths read nested claims). When both '
+                    . 'this and a group rule apply, the shorter wins.'),
+                'type' => 'text',
             ],
             'sso_services' => [
                 'name' => gettext('Applies to'),

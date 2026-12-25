@@ -201,7 +201,8 @@ class OidcController extends ApiControllerBase
                     $cp,
                     (string)$provider,
                     $identity,
-                    (string)($_SERVER['REMOTE_ADDR'] ?? '')
+                    (string)($_SERVER['REMOTE_ADDR'] ?? ''),
+                    CaptivePortalAuthorizer::timeoutFor($auth, $identity)
                 );
                 // Record what was granted, so a back-channel logout, a SCIM
                 // deactivation or an administrator can take it back -- and give the

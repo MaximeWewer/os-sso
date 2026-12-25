@@ -241,3 +241,25 @@ if (!stateDirUsable()) {
         chown($sessions, (int)$owner);
     }
 }
+
+T::group('Captive portal: the time the IdP policy grants is the portal\'s to enforce');
+
+Tree::build([], [['name' => 'wifi', 'gid' => '2000']]);
+\OPNsense\Core\Backend::$calls = [];
+$granted = CP::authorize('1', 'kc', cpIdentity('guest1', [], 'sub-g1'), '10.0.0.9', 7200);
+eq(7200, $granted['timeout'], 'the grant carries the time');
+eq(
+    ['captiveportal set session_restrictions', ['1', 'cp-session-1', '7200', '']],
+    \OPNsense\Core\Backend::$calls[1] ?? null,
+    'and hands it to the portal, which drops the client at the end as it does a RADIUS Session-Timeout'
+);
+\OPNsense\Core\Backend::$calls = [];
+CP::authorize('1', 'kc', cpIdentity('guest2', [], 'sub-g2'), '10.0.0.10');
+eq(1, count(\OPNsense\Core\Backend::$calls), 'no time granted, no restriction set');
+
+$auth = new stdClass();
+// A one-minute window two hours from now: closed whenever the suite runs.
+$opens = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->modify('+2 hours');
+$auth->ssoPortalPolicy = sprintf('nightshift:1h@%s-%s', $opens->format('H:i'), $opens->modify('+1 minute')->format('H:i'));
+$auth->ssoPortalTimeoutClaim = '';
+throws(fn() => CP::timeoutFor($auth, cpIdentity('n', ['nightshift'])), 'outside the portal access hours', 'outside its hours the policy refuses before anything is granted');

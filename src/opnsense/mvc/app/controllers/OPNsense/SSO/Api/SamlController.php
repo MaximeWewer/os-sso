@@ -207,7 +207,8 @@ class SamlController extends ApiControllerBase
                     $cp,
                     (string)$provider,
                     $identity,
-                    (string)($_SERVER['REMOTE_ADDR'] ?? '')
+                    (string)($_SERVER['REMOTE_ADDR'] ?? ''),
+                    CaptivePortalAuthorizer::timeoutFor($auth, $identity)
                 );
                 // Record what was granted, so a Single Logout, a SCIM deactivation or an
                 // administrator can take it back -- and give the access back up if that

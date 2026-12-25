@@ -40,7 +40,8 @@ final class CaptivePortalAuthorizer
         string $zoneId,
         string $providerName,
         NormalizedIdentity $identity,
-        string $clientIp
+        string $clientIp,
+        ?int $timeout = null
     ): array {
         $zoneId = preg_replace('/[^0-9]/', '', $zoneId);
         if ($zoneId === '') {
@@ -108,6 +109,16 @@ final class CaptivePortalAuthorizer
             throw new \RuntimeException('captive portal authorization failed');
         }
 
+        // The time the IdP's policy grants, enforced by the portal itself the way it does
+        // a RADIUS Session-Timeout: its background process drops the client at the end.
+        $sessionId = (string)($session['sessionId'] ?? '');
+        if ($timeout !== null && $sessionId !== '') {
+            (new Backend())->configdpRun(
+                'captiveportal set session_restrictions',
+                [$zoneId, $sessionId, (string)$timeout, '']
+            );
+        }
+
         syslog(LOG_NOTICE, sprintf("os-sso cp: authorized '%s' in zone %s from %s", $username, $zoneId, $ip));
         AuditLog::event('login_success', [
             'service' => 'portal',
@@ -115,8 +126,14 @@ final class CaptivePortalAuthorizer
             'user' => $account !== '' ? $account : $username,
             'zone' => $zoneId,
             'ip' => $ip,
+            'timeout' => $timeout,
         ]);
-        return ['username' => $account !== '' ? $account : $username, 'zone' => $zoneId, 'session' => (array)$session];
+        return [
+            'username' => $account !== '' ? $account : $username,
+            'zone' => $zoneId,
+            'session' => (array)$session,
+            'timeout' => $timeout,
+        ];
     }
 
     /**
@@ -190,6 +207,21 @@ final class CaptivePortalAuthorizer
     }
 
     /**
+     * The time a provider's portal policy grants this identity right now, null for none.
+     *
+     * @throws \RuntimeException outside the access hours of the matching rule
+     */
+    public static function timeoutFor(object $auth, NormalizedIdentity $identity): ?int
+    {
+        return PortalPolicy::evaluate(
+            (string)($auth->ssoPortalPolicy ?? ''),
+            (string)($auth->ssoPortalTimeoutClaim ?? ''),
+            $identity,
+            PortalPolicy::now()
+        );
+    }
+
+    /**
      * Record what authorize() just granted, and take it straight back if it cannot be
      * recorded.
      *
@@ -211,6 +243,12 @@ final class CaptivePortalAuthorizer
      */
     public static function recordGrant(array $cpRes, array $idpSession): void
     {
+        // The record retires with the access: no later than the time the policy granted.
+        $timeout = (int)($cpRes['timeout'] ?? 0);
+        $lifetime = (int)($idpSession['lifetime'] ?? 0);
+        if ($timeout > 0 && ($lifetime <= 0 || $timeout < $lifetime)) {
+            $idpSession['lifetime'] = $timeout;
+        }
         // Ours on the left: "+" keeps the left-hand key on a collision, and what this
         // record is FOR -- which zone, which portal session to end -- is not something a
         // caller's metadata should be able to overwrite.
