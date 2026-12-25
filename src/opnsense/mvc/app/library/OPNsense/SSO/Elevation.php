@@ -82,7 +82,6 @@ final class Elevation
     {
         $now ??= time();
         return (int)ConfigLock::with(function () use ($now) {
-            Config::getInstance()->forceReload();
             $root = Config::getInstance()->object();
             $ended = [];
             foreach ($root->system->user ?? [] as $user) {
@@ -165,7 +164,6 @@ final class Elevation
     public static function drop(string $username): int
     {
         return (int)ConfigLock::with(function () use ($username) {
-            Config::getInstance()->forceReload();
             $root = Config::getInstance()->object();
             $node = (new LocalAccountWriter())->findByName($username);
             if ($node === null) {
