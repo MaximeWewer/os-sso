@@ -25,7 +25,7 @@ eq('ci-deploy', ApiTokenExchange::match($rules, ['repository' => 'acme/infra', '
 eq(null, ApiTokenExchange::match($rules, ['repository' => 'acme/infra', 'ref' => 'refs/heads/feature']), 'one that does not: no match');
 eq('prod-api', ApiTokenExchange::match($rules, ['sub' => 'repo:acme/web:environment:prod']), 'a shell pattern');
 eq(null, ApiTokenExchange::match($rules, ['sub' => 'repo:ACME/web:environment:prod']), 'case-sensitive');
-eq(null, ApiTokenExchange::match($rules, ['repository' => ['acme/infra'], 'ref' => 'refs/heads/main']), 'a list is never a value');
+eq('ci-deploy', ApiTokenExchange::match($rules, ['repository' => ['acme/infra'], 'ref' => 'refs/heads/main']), 'a list holds when one of its values does');
 eq([], ApiTokenExchange::validate(''), 'no rules is valid (and matches nothing)');
 foreach (['a=b', 'a=b =>', '=> user', 'a => user', 'a= & b=c => user'] as $bad) {
     truthy(ApiTokenExchange::validate($bad) !== [], "refused: {$bad}");
@@ -100,3 +100,11 @@ eq([['ci-deploy', 'key-1']], $revoked, 'from the account it was minted for');
 eq([], ApiKeyRecords::all(), 'and off the books');
 truthy(str_contains(implode("\n", $lines), 'event=api_key_expired user=ci-deploy provider=github'), 'in the audit log');
 AuditLog::$sink = null;
+
+T::group('API rules: list claims');
+
+$rules = ApiTokenExchange::parseRules('roles=opnsense-admins & username=alice => alice; roles=ops-* => ops');
+eq('alice', ApiTokenExchange::match($rules, ['username' => 'alice', 'roles' => ['access', 'opnsense-admins']]), 'one value of a list is enough');
+eq('ops', ApiTokenExchange::match($rules, ['username' => 'bob', 'roles' => ['ops-backup']]), 'patterns apply to each value');
+eq(null, ApiTokenExchange::match($rules, ['username' => 'alice', 'roles' => ['access']]), 'no value matches, no key');
+eq(null, ApiTokenExchange::match($rules, ['username' => 'alice', 'roles' => [['opnsense-admins']]]), 'nested lists do not count');

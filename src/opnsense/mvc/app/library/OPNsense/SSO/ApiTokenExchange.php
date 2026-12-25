@@ -94,8 +94,17 @@ final class ApiTokenExchange
     {
         foreach ($rules as $rule) {
             foreach ($rule['when'] as [$claim, $pattern]) {
+                // A list claim (groups, Teleport's roles) holds when one of its values does.
                 $value = ClaimPath::get($claims, $claim);
-                if (!is_scalar($value) || !fnmatch($pattern, (string)$value, FNM_NOESCAPE)) {
+                $values = is_array($value) ? array_filter($value, 'is_scalar') : (is_scalar($value) ? [$value] : []);
+                $hit = false;
+                foreach ($values as $v) {
+                    if (fnmatch($pattern, (string)$v, FNM_NOESCAPE)) {
+                        $hit = true;
+                        break;
+                    }
+                }
+                if (!$hit) {
                     continue 2;
                 }
             }
