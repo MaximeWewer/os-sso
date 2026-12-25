@@ -42,6 +42,7 @@ pass=0; fail=0
 ok()   { echo "  PASS $1"; pass=$((pass+1)); }
 ko()   { echo "  FAIL $1"; fail=$((fail+1)); }
 check(){ [ "$2" = "$3" ] && ok "$1 ($3)" || ko "$1 (expected $2, got $3)"; }
+has()  { case "$3" in *"$2"*) ok "$1" ;; *) ko "$1 (no '$2' in: $(printf '%s' "$3" | head -c 300))" ;; esac; }
 vm()   { vagrant ssh -c "sudo sh -c '$1'" 2>/dev/null | tr -d '\r'; }
 set_provider() { vm "php /home/vagrant/os-sso/test/vagrant/set_authserver.php $PROVIDER $*" >/dev/null; }
 
@@ -350,6 +351,40 @@ code -H "$AUTH" -H "$CT" -X PATCH "$BASE/Users/$BOB_ID" \
     -d '{"Operations":[{"op":"replace","path":"active","value":false}]}' >/dev/null
 sleep 15
 check "nothing is sent" "$N" "$(pushes)"
+
+echo ">>> case 9e: core's real XML-RPC handler as the peer"
+# Core refuses an XML-RPC call from the firewall's own address, so the lab firewall is
+# its own peer through a relay on the host: the call arrives from the host's address,
+# and core's /xmlrpc.php authenticates it, merges the sections and writes config.xml.
+RELAY_PORT="${HA_RELAY_PORT:-18443}"
+python3 lib/tcp_relay.py --listen "$RELAY_PORT" --to "${GUI#https://}:443" &
+RELAY_PID=$!
+sleep 1
+HA_KEY=$(vm "php /home/vagrant/os-sso/test/vagrant/api_key.php root" | tail -1)
+merges() { vm "grep -l \"Merged system config sections from XMLRPC client\" /conf/backup/config-*.xml /conf/config.xml 2>/dev/null | wc -l" | tr -d " "; }
+# sudo logs each command, this grep's own pattern included: count os-sso's lines only.
+pushed_to() { vm "grep \"os-sso: pushed users and groups to the HA peer https://10.0.2.2:$RELAY_PORT/xmlrpc.php\" /var/log/system/latest.log | grep -vc \" sudo \"" | tail -1; }
+vm "php /home/vagrant/os-sso/test/vagrant/set_hasync.php https://10.0.2.2:$RELAY_PORT/ users ${HA_KEY%%:*} ${HA_KEY#*:}" >/dev/null
+M=$(merges); P=$(pushed_to)
+code -H "$AUTH" -H "$CT" -X PATCH "$BASE/Users/$BOB_ID" \
+    -d '{"Operations":[{"op":"replace","path":"active","value":true}]}' >/dev/null
+for _ in $(seq 1 40); do [ "$(pushed_to)" -gt "$P" ] && break; sleep 1; done
+check "os-sso pushed to core's handler" "$((P + 1))" "$(pushed_to)"
+for _ in $(seq 1 10); do [ "$(merges)" -gt "$M" ] && break; sleep 1; done
+[ "$(merges)" -gt "$M" ] && ok "core merged the sections and wrote config.xml" \
+    || ko "no 'Merged system config sections from XMLRPC client' revision"
+vm "php /home/vagrant/os-sso/test/vagrant/dump_user.php scim.bob" | grep -q 'disabled=0' \
+    && ok "the account is still as SCIM left it after the merge" || ko "the merge changed the account"
+sleep 15
+check "the merge does not set off another push" "$((P + 1))" "$(pushed_to)"
+
+vm "php /home/vagrant/os-sso/test/vagrant/set_hasync.php https://10.0.2.2:$RELAY_PORT/ users ${HA_KEY%%:*} wrong-secret" >/dev/null
+code -H "$AUTH" -H "$CT" -X PATCH "$BASE/Users/$BOB_ID" \
+    -d '{"Operations":[{"op":"replace","path":"displayName","value":"Bob refused"}]}' >/dev/null
+sleep 15
+has "core refusing the credentials is logged" "error=\"the peer refused the HA sync credentials\"" \
+    "$(vm "cat /var/log/audit/audit_*.log | grep \"event=ha_sync_failed peer=https://10.0.2.2:$RELAY_PORT\" | tail -1")"
+kill "$RELAY_PID" 2>/dev/null; wait "$RELAY_PID" 2>/dev/null
 
 vm "php /home/vagrant/os-sso/test/vagrant/set_hasync.php \"\" \"\" \"\" \"\"" >/dev/null
 kill "$PEER_PID" 2>/dev/null; wait "$PEER_PID" 2>/dev/null
