@@ -25,7 +25,7 @@ PORT="${SSO_GUI_PORT:-8443}"
 GUI_URL="${SSO_GUI_URL:-https://192.168.60.10}"
 IDP="${IDP:-keycloak}"
 VM_SUITES="jwt cp vpn"
-HOST_SUITES="oidc saml portal vpn-client scim"
+HOST_SUITES="oidc saml portal vpn-client scim features"
 WANT="${*:-$HOST_SUITES $VM_SUITES}"
 rc=0
 
