@@ -74,3 +74,8 @@ when your IdP emits OID-style names (`urn:oid:0.9.2342.19200300.100.1.1`).
 |---|---|---|
 | **Keycloak** | `https://<kc>/realms/<realm>` | `https://<kc>/realms/<realm>/protocol/saml` |
 | **Authentik** | `https://<authentik>/application/saml/<slug>/metadata/` (the response Issuer - note the `/metadata/` suffix) | `…/application/saml/<slug>/sso/binding/redirect/` |
+| **Google Workspace** | `https://accounts.google.com/o/saml2?idpid=<idp-id>` | `https://accounts.google.com/o/saml2/idp?idpid=<idp-id>` (no metadata URL: paste the certificate) |
+
+Entra ID and Okta publish a metadata URL, which fills the rest. The form's **Preset**
+fills these in, with the attribute names each IdP uses - see
+[Configuring](configuration.md).

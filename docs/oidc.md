@@ -120,6 +120,10 @@ endpoint.
 | **Keycloak** | `https://<kc>/realms/<realm>` | add a *Group Membership* mapper → `groups` |
 | **Authentik** | `https://<authentik>/application/o/<slug>/` | add the *Groups* scope |
 | **Entra ID** | `https://login.microsoftonline.com/<tenant>/v2.0` | `groups` claim (object IDs - use an explicit name map) |
+| **Okta** | `https://<org>.okta.com/oauth2/default` | a `groups` claim on the authorization server, for the `groups` scope |
+| **Google** | `https://accounts.google.com` | none: Google sends no groups, so gate on pre-created accounts |
+
+The form's **Preset** fills these in - see [Configuring](configuration.md).
 
 ## Groups claim
 

@@ -4,6 +4,13 @@
 *SAML 2.0* or *JWT forward-auth*). Every field carries its own help in the form; below is
 only what is easy to get wrong, and shared by all three types.
 
+**Preset** (OIDC/SAML) fills the form with starting values for Keycloak, Authentik,
+Microsoft Entra ID, Google or Okta, and shows what to set up at the IdP for it. It only
+fills fields that are still empty (and only ever ticks a checkbox), never one you typed,
+and nothing is applied behind your back at login time: the saved server is exactly what
+the form showed. The parts only you know stay as `<placeholders>` (host, realm, tenant),
+which the URL fields refuse to save until replaced.
+
 | Option | What to watch |
 |---|---|
 | **Applies to** (OIDC/SAML) | Which of *webgui*, *portal*, *vpn* this provider serves. Empty = all three, so a provider added for the portal is also a WebGUI door. JWT forward-auth has no such field: it only ever serves the WebGUI. |
