@@ -163,7 +163,7 @@ echo ">>> case 14: a workload token traded for a short-lived API key"
 # to the account the API rules name, works on core's API like any other, and is deleted
 # by the sweeper when its time is up.
 php "$H/set_authserver.php" jwttest sso_api_exchange=1 "sso_api_users=sub=ci-runner => jwtuser" sso_api_key_minutes=5 >/dev/null
-rm -f /var/db/os-sso/api-keys/*.json /var/db/os-sso/ratelimit/*.json
+rm -f /var/db/os-sso/ratelimit/*.json
 CI=$(PRIV="$W/priv.pem" JWT_SUB='ci-runner' php "$H/sign_jwt.php")
 OUT=$(curl -ks -d provider=jwttest --data-urlencode "subject_token=$CI" "$GUI/api/sso/token/exchange")
 KEY=$(printf '%s' "$OUT" | php -r '$j = json_decode(stream_get_contents(STDIN), true); echo ($j["api_key"] ?? "") . ":" . ($j["api_secret"] ?? "");')
@@ -175,13 +175,13 @@ check "a token no rule matches gets nothing" 400 \
     "$(curl -ks -o /dev/null -w '%{http_code}' -d provider=jwttest --data-urlencode "subject_token=$OTHER" "$GUI/api/sso/token/exchange")"
 check "nor a tampered one" 400 \
     "$(curl -ks -o /dev/null -w '%{http_code}' -d provider=jwttest --data-urlencode "subject_token=${CI}x" "$GUI/api/sso/token/exchange")"
-for f in /var/db/os-sso/api-keys/*.json; do
-    php -r '$j = json_decode(file_get_contents($argv[1]), true); $j["expires"] = 1; file_put_contents($argv[1], json_encode($j));' "$f"
-done
+# The account is renamed before the key ends: the key must end all the same.
+check "its time is up, on an account renamed meanwhile" "aged 1" "$(php "$H/age_api_keys.php" jwtuser jwtrenamed)"
 case "$(/usr/local/opnsense/scripts/OPNsense/SSO/expire_sessions.php)" in
     *"deleted 1 API key(s)"*) echo "  PASS the sweeper deletes it when its time is up"; pass=$((pass+1)) ;;
     *) echo "  FAIL the sweeper deleted no key"; fail=$((fail+1)) ;; esac
 check "and it works no more" 401 "$(curl -ks -o /dev/null -w '%{http_code}' -u "$KEY" "$GUI/api/core/menu/search")"
+php "$H/age_api_keys.php" jwtrenamed jwtuser >/dev/null
 php "$H/set_authserver.php" jwttest sso_api_exchange= sso_api_users= sso_api_key_minutes= >/dev/null
 
 echo ""

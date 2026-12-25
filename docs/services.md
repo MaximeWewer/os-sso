@@ -317,7 +317,9 @@ something that signs in elsewhere:
   do, so give each workload an account of its own, with only the privileges it needs.
   The account must exist and be enabled; root is never handed out. The key is deleted by
   the session sweeper when **API key lifetime** is up (15 minutes by default, a day at
-  most; up to 10 minutes late). Every key issued and deleted is in the audit log
+  most; up to 10 minutes late). When it ends is kept in `config.xml` with the account, so
+  renaming the account, restoring a backup or an HA failover does not leave the key
+  valid. Every key issued and deleted is in the audit log
   (`api_key_issued`, `api_key_expired`); a refused exchange answers the same
   `invalid_grant` whatever the reason, and logs the reason as a `login_failure` with
   `protocol=api-exchange`.

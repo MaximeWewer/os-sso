@@ -34,20 +34,13 @@ final class ApiTokenExchange
     public const DEFAULT_MINUTES = 15;
     public const MAX_MINUTES = 1440;
 
-    /** @var callable fn(string $username): array{key:string,secret:string} */
+    /** @var callable fn(string $username, string $provider, int $expires): array{key:string,secret:string} */
     private $mint;
 
-    /** @var callable fn(string $username, string $key): bool */
-    private $revoke;
-
-    /**
-     * @param callable|null $mint mints a key for a local account; core's own by default
-     * @param callable|null $revoke deletes one; core's own by default
-     */
-    public function __construct(?callable $mint = null, ?callable $revoke = null)
+    /** @param callable|null $mint mints a key that ends at a time; core's own by default */
+    public function __construct(?callable $mint = null)
     {
         $this->mint = $mint ?? [ApiKeys::class, 'mint'];
-        $this->revoke = $revoke ?? [ApiKeys::class, 'revoke'];
     }
 
     /**
@@ -153,13 +146,7 @@ final class ApiTokenExchange
         LocalAccount::assertUsable($node);
 
         $minutes = self::minutes($auth);
-        $key = ($this->mint)($username);
-        $expires = time() + 60 * $minutes;
-        if (!ApiKeyRecords::add($username, (string)$key['key'], $provider, $identity->subject, $expires)) {
-            // Nothing would ever delete it: take it straight back.
-            ($this->revoke)($username, (string)$key['key']);
-            throw new \RuntimeException('SSO: the API key could not be recorded, and was taken back');
-        }
+        $key = ($this->mint)($username, $provider, time() + 60 * $minutes);
         AuditLog::event('api_key_issued', [
             'user' => $username,
             'provider' => $provider,

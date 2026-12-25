@@ -45,6 +45,7 @@ final class AccountStamps
         'scim_disabled',
         'sso_groups',
         'sso_elevated',
+        'sso_api_key',
     ];
 
     public static function isStamp(string $field): bool

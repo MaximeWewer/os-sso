@@ -37,7 +37,7 @@ if (!stateDirUsable()) {
     T::skip('the exchange itself', 'needs a writable /var/db/os-sso');
     return;
 }
-Tree::build([
+$root = Tree::build([
     ['name' => 'ci-deploy', 'uid' => '2200'],
     ['name' => 'root', 'uid' => '0'],
     ['name' => 'old-bot', 'uid' => '2201', 'disabled' => '1'],
@@ -47,17 +47,12 @@ $auth->ssoApiExchange = true;
 $auth->ssoApiUsers = 'repository=acme/infra => ci-deploy; repository=acme/root => root; repository=acme/old => old-bot; repository=acme/ghost => ghost';
 $auth->ssoApiKeyMinutes = 0;
 $minted = [];
-$revoked = [];
-$exchange = new ApiTokenExchange(
-    function (string $user) use (&$minted) {
-        $minted[] = $user;
-        return ['key' => 'key-' . count($minted), 'secret' => 'secret-' . count($minted)];
-    },
-    function (string $user, string $key) use (&$revoked) {
-        $revoked[] = [$user, $key];
-        return true;
-    }
-);
+$exchange = new ApiTokenExchange(function (string $user, string $provider, int $expires) use (&$minted, $root) {
+    $minted[] = $user;
+    $key = 'key-' . count($minted);
+    ApiKeyRecords::stamp(Tree::user($root, $user), $key, $provider, $expires);
+    return ['key' => $key, 'secret' => 'secret-' . count($minted)];
+});
 $token = function (string $repository): NormalizedIdentity {
     $id = new NormalizedIdentity('gh');
     $id->subject = 'repo:' . $repository;
@@ -68,9 +63,6 @@ $lines = [];
 AuditLog::$sink = function (int $priority, string $line) use (&$lines) {
     $lines[] = $line;
 };
-foreach (ApiKeyRecords::all() as $file => $record) {
-    unlink($file);
-}
 
 $out = $exchange->exchange($auth, 'github', $token('acme/infra'), '192.0.2.7');
 eq(['api_key' => 'key-1', 'api_secret' => 'secret-1', 'username' => 'ci-deploy', 'expires_in' => 900], $out, 'a key for the mapped account, fifteen minutes by default');
@@ -91,14 +83,36 @@ eq(1440, ApiTokenExchange::minutes($auth), 'a key lives a day at most');
 
 T::group('API token exchange: the sweeper deletes the keys');
 
-eq(0, ApiKeyRecords::expire(time(), fn($u, $k) => $revoked[] = [$u, $k]), 'not before their time');
-eq(1, ApiKeyRecords::expire(time() + 901, function ($u, $k) use (&$revoked) {
-    $revoked[] = [$u, $k];
-    return true;
-}), 'deleted once it is up');
-eq([['ci-deploy', 'key-1']], $revoked, 'from the account it was minted for');
+$asked = [];
+$there = ['key-1', 'key-old'];
+$delete = function (array $keys) use (&$asked, &$there) {
+    $asked[] = $keys;
+    return array_values(array_intersect($keys, $there));
+};
+
+eq(0, ApiKeyRecords::expire(time(), $delete), 'not before their time');
+eq([], $asked, 'nor is anything looked for');
+// Between the exchange and the end, somebody renames the account: the record follows it,
+// and the key is found by itself.
+Tree::user($root, 'ci-deploy')->name = 'ci-release';
+throws(fn() => ApiKeyRecords::expire(time() + 901, fn() => throw new RuntimeException('disk full')), 'disk full', 'a deletion that fails');
+eq(1, count(ApiKeyRecords::all()), 'keeps the record for the next run');
+$saves = \OPNsense\Core\Config::$lockedSaves;
+eq(1, ApiKeyRecords::expire(time() + 901, $delete), 'deleted once it is up');
+eq([['key-1']], $asked, 'by the key itself, whatever the account is called now');
+eq($saves + 1, \OPNsense\Core\Config::$lockedSaves, 'key and record in one save, under the lock');
 eq([], ApiKeyRecords::all(), 'and off the books');
-truthy(str_contains(implode("\n", $lines), 'event=api_key_expired user=ci-deploy provider=github'), 'in the audit log');
+truthy(str_contains(implode("\n", $lines), 'event=api_key_expired user=ci-release provider=github'), 'in the audit log');
+
+$lines = [];
+ApiKeyRecords::stamp(Tree::user($root, 'ci-release'), 'key-gone', 'github', time() - 1);
+eq(0, ApiKeyRecords::expire(time(), $delete), 'one the operator deleted first is not counted');
+eq([[], []], [ApiKeyRecords::all(), $lines], 'its record goes, and the log does not claim a deletion');
+
+$file = \OPNsense\SSO\StateDir::path('api-keys') . '/old.json';
+file_put_contents($file, json_encode(['user' => 'renamed-since', 'key' => 'key-old', 'provider' => 'github', 'expires' => time() - 1]));
+eq(1, ApiKeyRecords::expire(time(), $delete), 'a key recorded in a file before the upgrade still ends');
+falsy(is_file($file), 'with its file');
 AuditLog::$sink = null;
 
 T::group('API rules: list claims');

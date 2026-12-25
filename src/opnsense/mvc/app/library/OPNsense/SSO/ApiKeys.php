@@ -16,11 +16,14 @@ use OPNsense\Core\Config;
  */
 final class ApiKeys
 {
-    /** @return array{key:string,secret:string} */
-    public static function mint(string $username): array
+    /**
+     * A new key, saved together with the record of when it ends (ApiKeyRecords).
+     *
+     * @return array{key:string,secret:string}
+     */
+    public static function mint(string $username, string $provider, int $expires): array
     {
-        return ConfigLock::with(function () use ($username) {
-            Config::getInstance()->forceReload();
+        return ConfigLock::with(function () use ($username, $provider, $expires) {
             $model = new \OPNsense\Auth\User();
             $user = $model->getUserByName($username);
             if ($user === null) {
@@ -28,24 +31,38 @@ final class ApiKeys
             }
             $key = $user->apikeys->add();
             $model->serializeToConfig(false, true);
+            // Looked up after the model wrote its nodes: it replaces the ones before.
+            $node = (new LocalAccountWriter())->findByName($username);
+            if ($node === null) {
+                throw new \RuntimeException(sprintf("SSO: account '%s' went away while it was given an API key", $username));
+            }
+            ApiKeyRecords::stamp($node, (string)$key['key'], $provider, $expires);
             Config::getInstance()->save();
             return $key;
         });
     }
 
-    /** Delete one key of an account. @return bool whether it was there */
-    public static function revoke(string $username, string $key): bool
+    /**
+     * Take keys off whichever accounts hold them -- by the key, not by a name the account
+     * may have changed since. The caller holds the config lock and saves.
+     *
+     * @param string[] $keys
+     * @return string[] the ones that were there
+     */
+    public static function remove(array $keys): array
     {
-        return (bool)ConfigLock::with(function () use ($username, $key) {
-            Config::getInstance()->forceReload();
-            $model = new \OPNsense\Auth\User();
-            $user = $model->getUserByName($username);
-            if ($user === null || !$user->apikeys->del($key)) {
-                return false;
+        $model = new \OPNsense\Auth\User();
+        $removed = [];
+        foreach ($model->user->iterateItems() as $user) {
+            foreach ($keys as $key) {
+                if ($key !== '' && $user->apikeys->del($key)) {
+                    $removed[] = $key;
+                }
             }
+        }
+        if ($removed !== []) {
             $model->serializeToConfig(false, true);
-            Config::getInstance()->save();
-            return true;
-        });
+        }
+        return $removed;
     }
 }
