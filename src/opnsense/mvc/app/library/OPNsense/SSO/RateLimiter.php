@@ -88,6 +88,12 @@ final class RateLimiter
                     count($hits),
                     $window
                 ));
+                AuditLog::event('rate_limited', [
+                    'action' => $action,
+                    'ip' => preg_replace('/[^0-9a-fA-F.:]/', '', $clientIp),
+                    'requests' => count($hits),
+                    'window' => $window,
+                ], LOG_WARNING);
                 throw new \RuntimeException('too many requests, try again shortly');
             }
 

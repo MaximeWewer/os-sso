@@ -50,3 +50,38 @@ AuditLog::$sink = function (int $priority, string $line) use (&$lines) {
 \OPNsense\SSO\VpnAuthorizer::authorize('abc123', 'alice', '203.0.113.7', 'kc');
 eq(['os-sso: event=login_success service=vpn provider=kc user=alice ip=203.0.113.7'], $lines, 'a VPN login');
 AuditLog::$sink = null;
+
+T::group('AuditLog: a revocation says what it took and why');
+
+if (stateDirUsable()) {
+    $lines = [];
+    AuditLog::$sink = function (int $priority, string $line) use (&$lines) {
+        $lines[] = [$priority, $line];
+    };
+    \OPNsense\SSO\SessionRegistry::destroyAll();
+    $lines = [];
+    \OPNsense\SSO\SessionRegistry::recordGrant([
+        'kind' => 'portal', 'username' => 'alice', 'provider' => 'kc', 'cp_session' => 'cp-1', 'zone' => '1', 'lifetime' => 600,
+    ]);
+    \OPNsense\SSO\SessionRegistry::destroyWhere(fn(array $e) => true, 'scim_deactivated');
+    eq(
+        [LOG_NOTICE, 'os-sso: event=session_revoked service=portal user=alice provider=kc cause=scim_deactivated'],
+        $lines[0] ?? null,
+        'the service, the account and the cause'
+    );
+    $lines = [];
+    \OPNsense\SSO\SessionRegistry::recordGrant([
+        'kind' => 'vpn', 'username' => 'bob', 'provider' => 'kc', 'vpn_cn' => "bob\nlaptop", 'lifetime' => 600,
+    ]);
+    \OPNsense\Core\Backend::$answers['sso vpn_kill'] = '{"status": "ok", "killed": 0}';
+    \OPNsense\SSO\SessionRegistry::destroyAll();
+    unset(\OPNsense\Core\Backend::$answers['sso vpn_kill']);
+    eq(
+        [LOG_WARNING, 'os-sso: event=revocation_missed service=vpn user=bob common_name="bob,laptop"'],
+        $lines[1] ?? null,
+        'a revocation that reached no tunnel is a warning of its own'
+    );
+    AuditLog::$sink = null;
+} else {
+    T::skip('revocation audit lines', 'state directory unavailable');
+}

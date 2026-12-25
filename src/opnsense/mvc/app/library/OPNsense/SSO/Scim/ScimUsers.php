@@ -7,6 +7,7 @@
 
 namespace OPNsense\SSO\Scim;
 
+use OPNsense\SSO\AuditLog;
 use OPNsense\Core\Config;
 use OPNsense\SSO\AccountStamps;
 use OPNsense\SSO\ConfigLock;
@@ -158,6 +159,11 @@ final class ScimUsers
             ]);
             $this->touch($node, true);
             $this->accounts->persist($userName, true);
+            AuditLog::event('scim_user_created', [
+                'provider' => $this->provider,
+                'user' => $userName,
+                'active' => $this->activeFlag($payload, true),
+            ]);
             return $this->toResource($node);
         });
     }
@@ -509,6 +515,11 @@ final class ScimUsers
         if ($changed) {
             // Or deactivating the account later would no longer find its sessions.
             SessionRegistry::renameUser($previous, $userName);
+            AuditLog::event('scim_user_renamed', [
+                'provider' => $this->provider,
+                'from' => $previous,
+                'to' => $userName,
+            ]);
         }
         return $changed;
     }
@@ -567,18 +578,25 @@ final class ScimUsers
         if ($changed && $active) {
             $this->accounts->setField($node, self::DISABLED_FIELD, '');
             $this->accounts->setField($node, 'sso_deprovisioned', '');
+            AuditLog::event('scim_user_reactivated', ['provider' => $this->provider, 'user' => (string)$node->name]);
         }
         if ($changed && !$active) {
             $this->accounts->setField($node, self::DISABLED_FIELD, '1');
             $username = (string)$node->name;
             $ended = SessionRegistry::destroyWhere(
-                fn(array $entry) => (string)($entry['username'] ?? '') === $username
+                fn(array $entry) => (string)($entry['username'] ?? '') === $username,
+                'scim_deactivated'
             );
             syslog(LOG_NOTICE, sprintf(
                 'os-sso scim: deactivated %s, ended %d session(s)',
                 $username,
                 $ended
             ));
+            AuditLog::event('scim_user_deactivated', [
+                'provider' => $this->provider,
+                'user' => $username,
+                'sessions_ended' => $ended,
+            ]);
         }
         return $changed;
     }

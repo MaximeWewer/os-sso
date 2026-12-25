@@ -74,6 +74,11 @@ final class Deprovisioner
                         $username,
                         $identity->authServer
                     ));
+                    AuditLog::event('deprovision_skipped', [
+                        'provider' => $identity->authServer,
+                        'user' => $username,
+                        'reason' => 'local_password',
+                    ], LOG_WARNING);
                     return false;
                 }
                 if (Privilege::isPrivilegedAccount($node)) {
@@ -83,6 +88,11 @@ final class Deprovisioner
                         $username,
                         $identity->authServer
                     ));
+                    AuditLog::event('deprovision_skipped', [
+                        'provider' => $identity->authServer,
+                        'user' => $username,
+                        'reason' => 'privileged',
+                    ], LOG_WARNING);
                     return false;
                 }
                 if (!empty((string)($node->disabled ?? ''))) {
@@ -96,7 +106,8 @@ final class Deprovisioner
                 (new Backend())->configdpRun('auth user changed', [$username]);
 
                 $ended = SessionRegistry::destroyWhere(
-                    fn(array $entry) => (string)($entry['username'] ?? '') === $username
+                    fn(array $entry) => (string)($entry['username'] ?? '') === $username,
+                    'deprovisioned'
                 );
                 syslog(LOG_WARNING, sprintf(
                     "os-sso: disabled local account '%s' (refused by %s), ended %d session(s)",
@@ -104,6 +115,11 @@ final class Deprovisioner
                     $identity->authServer,
                     $ended
                 ));
+                AuditLog::event('account_deprovisioned', [
+                    'provider' => $identity->authServer,
+                    'user' => $username,
+                    'sessions_ended' => $ended,
+                ], LOG_WARNING);
                 return true;
             });
         } catch (\Throwable $e) {
@@ -153,6 +169,7 @@ final class Deprovisioner
             "os-sso: re-enabled local account '%s' (deprovisioned earlier, the IdP allows it again)",
             (string)$node->name
         ));
+        AuditLog::event('account_reenabled', ['user' => (string)$node->name]);
         return true;
     }
 

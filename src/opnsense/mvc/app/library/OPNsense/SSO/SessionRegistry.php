@@ -31,6 +31,8 @@ final class SessionRegistry
 {
     /** What a record grants, and therefore how it is taken away. */
     public const WEBGUI = 'webgui';
+    /** Cause for a record whose PHP session ended on its own: forgotten, not revoked. */
+    private const GONE = 'gone';
     public const PORTAL = 'portal';
     public const VPN = 'vpn';
 
@@ -152,17 +154,20 @@ final class SessionRegistry
     /**
      * End every recorded session matching a filter, deleting the PHP session file.
      *
-     * @param callable $matches fn(array $entry): bool
+     * @param callable $matches fn(array $entry): bool|string -- a string is the cause
+     *                 for that entry, overriding $cause
+     * @param string $cause why, for the audit log (scim_deactivated, idp_logout, …)
      * @return int how many sessions were ended
      */
-    public static function destroyWhere(callable $matches): int
+    public static function destroyWhere(callable $matches, string $cause = 'revoked'): int
     {
         $killed = 0;
         foreach (self::entries() as $file => $entry) {
-            if (!$matches($entry)) {
+            $verdict = $matches($entry);
+            if ($verdict === false || $verdict === null || $verdict === '') {
                 continue;
             }
-            self::revoke($entry);
+            self::revoke($entry, is_string($verdict) ? $verdict : $cause);
             @unlink($file);
             $killed++;
         }
@@ -203,9 +208,21 @@ final class SessionRegistry
      * (which also removes the client's address from the zone's pf table), or ask it to
      * kill the tunnels of that common name.
      */
-    private static function revoke(array $entry): void
+    private static function revoke(array $entry, string $cause): void
     {
-        switch ((string)($entry['kind'] ?? self::WEBGUI)) {
+        $kind = (string)($entry['kind'] ?? self::WEBGUI);
+        // A WebGUI record whose PHP session already ended (logout, idle timeout) is
+        // bookkeeping, not a revocation: nothing is taken from anyone.
+        if ($cause !== self::GONE) {
+            AuditLog::event('session_revoked', [
+                'service' => $kind,
+                'user' => (string)($entry['username'] ?? ''),
+                'provider' => (string)($entry['provider'] ?? ''),
+                'cause' => $cause,
+                'ip' => '',
+            ]);
+        }
+        switch ($kind) {
             case self::PORTAL:
                 $session = (string)($entry['cp_session'] ?? '');
                 if ($session !== '') {
@@ -228,6 +245,12 @@ final class SessionRegistry
                         (string)($entry['username'] ?? ''),
                         implode(', ', array_map(fn($n) => "'" . trim($n) . "'", $names))
                     ));
+                    AuditLog::event('revocation_missed', [
+                        'service' => self::VPN,
+                        'user' => (string)($entry['username'] ?? ''),
+                        'common_name' => implode(',', array_map('trim', $names)),
+                        'ip' => '',
+                    ], LOG_WARNING);
                 }
                 break;
             default:
@@ -252,7 +275,7 @@ final class SessionRegistry
         return self::destroyWhere(function (array $entry) use ($now, $accounts) {
             $expires = (int)($entry['expires_at'] ?? 0);
             if ($expires > 0 && $expires <= $now) {
-                return true;
+                return 'expired';
             }
             // An account disabled or expired since the login keeps whatever it was
             // granted until it makes a request -- and a captive-portal client or a
@@ -263,13 +286,13 @@ final class SessionRegistry
             if ($username !== '') {
                 $node = $accounts->findByName($username);
                 if ($node !== null && !LocalAccount::isUsable($node)) {
-                    return true;
+                    return 'account_disabled';
                 }
             }
             // A portal or VPN grant has no PHP session behind it; its own deadline is
             // the only thing that retires it (see GRANT_TTL).
             return (string)($entry['kind'] ?? self::WEBGUI) === self::WEBGUI
-                && !is_file((string)($entry['file'] ?? ''));
+                && !is_file((string)($entry['file'] ?? '')) ? self::GONE : false;
         });
     }
 
@@ -291,7 +314,7 @@ final class SessionRegistry
                 return hash_equals((string)$entry['sid'], $sid);
             }
             return $sub !== '' && hash_equals((string)($entry['sub'] ?? ''), $sub);
-        });
+        }, 'idp_logout');
     }
 
     /**
@@ -330,13 +353,13 @@ final class SessionRegistry
         if (!preg_match('/^[a-f0-9]{64}$/', $id)) {
             return 0;
         }
-        return self::destroyWhere(fn(array $entry) => hash_equals((string)($entry['id'] ?? ''), $id));
+        return self::destroyWhere(fn(array $entry) => hash_equals((string)($entry['id'] ?? ''), $id), 'administrator');
     }
 
     /** End every session os-sso opened, whoever they belong to. */
     public static function destroyAll(): int
     {
-        return self::destroyWhere(fn(array $entry) => true);
+        return self::destroyWhere(fn(array $entry) => true, 'administrator');
     }
 
     /** @return array<string,array> record path => entry (each carrying its handle) */

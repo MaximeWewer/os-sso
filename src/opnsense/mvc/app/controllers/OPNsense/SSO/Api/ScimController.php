@@ -7,6 +7,7 @@
 
 namespace OPNsense\SSO\Api;
 
+use OPNsense\SSO\AuditLog;
 use OPNsense\Auth\AuthenticationFactory;
 use OPNsense\Base\ApiControllerBase;
 use OPNsense\Core\Config;
@@ -292,6 +293,11 @@ class ScimController extends ApiControllerBase
                     . 'set "SCIM source IPs/CIDRs" on the authentication server',
                     $name
                 ));
+                AuditLog::event(
+                    'scim_auth_refused',
+                    ['provider' => $name, 'reason' => 'no_source_allowlist'],
+                    LOG_WARNING
+                );
                 break;
             }
             if (!SourceGate::allows($peer, $trusted)) {
@@ -300,6 +306,11 @@ class ScimController extends ApiControllerBase
                     $name,
                     preg_replace('/[^0-9a-fA-F.:]/', '', $peer)
                 ));
+                AuditLog::event(
+                    'scim_auth_refused',
+                    ['provider' => $name, 'reason' => 'untrusted_source'],
+                    LOG_WARNING
+                );
                 break;
             }
             $this->limit('scim', $peer, 600);
@@ -307,6 +318,7 @@ class ScimController extends ApiControllerBase
             return $name;
         }
 
+        AuditLog::event('scim_auth_refused', ['reason' => 'invalid_token'], LOG_WARNING);
         $this->limit('scim-denied', $peer, 20);
         $this->response->setHeader('WWW-Authenticate', 'Bearer');
         throw new ScimError(401, 'invalid credentials');

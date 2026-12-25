@@ -7,6 +7,7 @@
 
 namespace OPNsense\SSO\Scim;
 
+use OPNsense\SSO\AuditLog;
 use OPNsense\Core\Config;
 use OPNsense\SSO\ConfigLock;
 use OPNsense\SSO\GroupMembers;
@@ -90,6 +91,7 @@ final class ScimGroups
             $this->own($group, $display);
             $this->replaceMembers($group, $this->uidsFrom($body['members'] ?? []));
             syslog(LOG_NOTICE, sprintf('os-sso scim: %s created group %s', $this->provider, $name));
+            AuditLog::event('scim_group_created', ['provider' => $this->provider, 'group' => $name]);
             $this->persist($name);
             return $this->toResource($group);
         });
@@ -129,6 +131,7 @@ final class ScimGroups
             $dom = dom_import_simplexml($group);
             $dom->parentNode->removeChild($dom);
             syslog(LOG_NOTICE, sprintf('os-sso scim: %s deleted group %s', $this->provider, $name));
+            AuditLog::event('scim_group_deleted', ['provider' => $this->provider, 'group' => $name]);
             $this->persist($name);
         });
     }
@@ -327,6 +330,11 @@ final class ScimGroups
         $members[] = $uid;
         $this->setMembers($group, $members);
         syslog(LOG_NOTICE, sprintf('os-sso scim: added uid %s to group %s', $uid, (string)$group->name));
+        AuditLog::event('scim_member_added', [
+            'provider' => $this->provider,
+            'group' => (string)$group->name,
+            'uid' => $uid,
+        ]);
         return true;
     }
 
@@ -341,6 +349,11 @@ final class ScimGroups
         }
         $this->setMembers($group, array_values(array_diff($members, [$uid])));
         syslog(LOG_NOTICE, sprintf('os-sso scim: removed uid %s from group %s', $uid, (string)$group->name));
+        AuditLog::event('scim_member_removed', [
+            'provider' => $this->provider,
+            'group' => (string)$group->name,
+            'uid' => $uid,
+        ]);
         return true;
     }
 
