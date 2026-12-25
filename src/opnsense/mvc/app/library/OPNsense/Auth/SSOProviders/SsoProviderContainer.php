@@ -8,6 +8,7 @@
 namespace OPNsense\Auth\SSOProviders;
 
 use OPNsense\Core\Config;
+use OPNsense\SSO\HomeRealm;
 use OPNsense\SSO\ServiceScope;
 
 /**
@@ -95,6 +96,29 @@ class SsoProviderContainer implements ISSOContainer
                 'login_uri' => $loginUri,
                 'html_content' => $html,
             ]);
+        }
+
+        // One e-mail box in front of the buttons when a provider lists the domains it
+        // serves: the domain picks the provider (HomeRealm). Rendered after core's own
+        // login form, so it is a form of its own, not a nested one.
+        if (HomeRealm::offered(ServiceScope::WEBGUI)) {
+            array_unshift($providers, new Provider([
+                'id' => 'sso-discovery',
+                'service' => 'WebGui',
+                'name' => gettext('Sign in with your e-mail address'),
+                'login_uri' => '/api/sso/discovery/login',
+                'html_content' => sprintf(
+                    '<form method="get" action="/api/sso/discovery/login" '
+                    . 'style="margin-bottom:6px;display:flex;gap:6px;">'
+                    . '<input type="email" name="email" class="form-control" required '
+                    . 'autocomplete="email" autocapitalize="off" placeholder="%s" aria-label="%s">'
+                    . '<button type="submit" class="btn btn-default">%s</button>'
+                    . '</form>',
+                    htmlspecialchars(gettext('name@example.com'), ENT_QUOTES),
+                    htmlspecialchars(gettext('Sign in with your e-mail address'), ENT_QUOTES),
+                    htmlspecialchars(gettext('Continue'), ENT_QUOTES)
+                ),
+            ]));
         }
 
         // Thin rule that visually separates the standard login from the SSO buttons --

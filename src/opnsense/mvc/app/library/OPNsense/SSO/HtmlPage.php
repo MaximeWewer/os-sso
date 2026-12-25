@@ -76,6 +76,25 @@ final class HtmlPage
             . "</body></html>";
     }
 
+    /**
+     * A short message with a way back, for a request that cannot go where it asked.
+     * Serve it with headers('').
+     *
+     * @param string $back where the link leads; reduced to a same-site path
+     */
+    public static function notice(string $title, string $message, string $back = '/'): string
+    {
+        $back = htmlspecialchars(ReturnUrl::sanitize($back), ENT_QUOTES);
+        $title = htmlspecialchars($title, ENT_QUOTES);
+        $message = htmlspecialchars($message, ENT_QUOTES);
+        $link = htmlspecialchars(gettext('Back to the login page'), ENT_QUOTES);
+        return "<!doctype html><html><head><meta charset='utf-8'><title>{$title}</title>"
+            . "<style>body{font-family:sans-serif;text-align:center;margin-top:4em}</style>"
+            . "</head><body><h2>{$title}</h2><p>{$message}</p>"
+            . "<p><a href='{$back}'>{$link}</a></p>"
+            . "</body></html>";
+    }
+
     /** The origin a URL belongs to, for a form-action policy ('' when unusable). */
     public static function originOf(string $url): string
     {
