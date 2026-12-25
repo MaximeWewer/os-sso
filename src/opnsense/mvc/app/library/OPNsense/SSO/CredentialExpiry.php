@@ -138,7 +138,9 @@ final class CredentialExpiry
             if ($row['state'] !== self::EXPIRING && $row['state'] !== self::EXPIRED) {
                 continue;
             }
-            $key = hash('sha256', $row['provider'] . '|' . $row['credential'] . '|' . $row['fingerprint']);
+            // The state is part of the key: a credential that runs out on a day it was
+            // already reported as expiring must still be reported as expired.
+            $key = hash('sha256', $row['provider'] . '|' . $row['credential'] . '|' . $row['fingerprint'] . '|' . $row['state']);
             $seen[$key] = $said[$key] ?? '';
             if (($said[$key] ?? '') === $today) {
                 continue;

@@ -121,6 +121,15 @@ truthy(str_contains($lines[1][1] ?? '', 'event=credential_expired provider=old')
 eq(0, CredentialExpiry::report($now + 600), 'the next sweep the same day stays quiet');
 eq(2, CredentialExpiry::report($now + 86400), 'the next day it is said again');
 
+$lines = [];
+expiryTree([['type' => 'oidc', 'name' => 'entra', 'sso_client_secret_expires' => $day(1)]]);
+eq(1, CredentialExpiry::report($now + 86400 + 60), 'said in the morning as expiring');
+eq(0, CredentialExpiry::report($now + 86400 + 600), 'once');
+$lines = [];
+expiryTree([['type' => 'oidc', 'name' => 'entra', 'sso_client_secret_expires' => $day(1)]]);
+eq(1, CredentialExpiry::report($now + 86400 + 13 * 3600), 'but running out the same day is said again');
+truthy(str_contains($lines[0][1] ?? '', 'event=credential_expired'), 'as expired');
+
 expiryTree([['type' => 'oidc', 'name' => 'entra', 'sso_client_secret_expires' => $day(400)]]);
 CredentialExpiry::report($now + 2 * 86400);
 eq([], json_decode((string)file_get_contents(CredentialExpiry::$stateFile), true), 'a renewed secret is forgotten');
