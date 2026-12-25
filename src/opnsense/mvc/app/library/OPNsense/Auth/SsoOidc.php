@@ -170,6 +170,16 @@ class SsoOidc extends Local implements IAuthConnector
                     . 'method that does need one refuses the login at run time if it is missing.'),
                 'type' => 'text',
             ],
+            'sso_client_secret_expires' => [
+                'name' => gettext('Client secret expires on'),
+                'help' => gettext('Optional, YYYY-MM-DD: the expiry date the IdP showed when it issued the '
+                    . 'secret (Entra ID secrets last 6 to 24 months). A secret carries no date of its own, '
+                    . 'so this is the only way the firewall can warn before logins stop: from 30 days '
+                    . 'ahead, a daily credential_expiring line goes to the audit log, and the dashboard '
+                    . 'widget and SSO Diagnostics show it. Certificates are read for their own date.'),
+                'type' => 'text',
+                'validate' => fn($v) => \OPNsense\SSO\CredentialExpiry::validateDate($v),
+            ],
             'sso_scopes' => [
                 'name' => gettext('Scopes'),
                 'help' => gettext('Comma separated. "openid" is required.'),

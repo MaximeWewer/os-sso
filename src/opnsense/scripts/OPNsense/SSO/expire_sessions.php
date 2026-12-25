@@ -23,6 +23,7 @@ require_once 'config.inc';
 require_once 'util.inc';
 
 use OPNsense\SSO\ApiKeyRecords;
+use OPNsense\SSO\CredentialExpiry;
 use OPNsense\SSO\Elevation;
 use OPNsense\SSO\SessionRegistry;
 use OPNsense\SSO\SessionRevalidator;
@@ -59,3 +60,12 @@ if ($killed > 0) {
     syslog(LOG_NOTICE, sprintf('os-sso: ended %d expired SSO session(s)', $killed));
 }
 echo sprintf("expired %d session(s)\n", $killed);
+
+// Certificates and client secrets that end soon: one audit line each a day, so syslog
+// and whatever watches it hear about it before the logins stop.
+try {
+    $warned = CredentialExpiry::report();
+    echo sprintf("reported %d expiring credential(s)\n", $warned);
+} catch (\Throwable $e) {
+    syslog(LOG_ERR, 'os-sso: credential expiry check failed: ' . $e->getMessage());
+}

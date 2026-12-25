@@ -62,6 +62,24 @@ final class SamlMetadata
         return $parsed;
     }
 
+    /**
+     * What the last successful fetch returned, however old, without any network: for a
+     * scheduled job that reports on the published certificates and must not be the
+     * thing that reaches out to the IdP. Null when nothing good was ever cached.
+     *
+     * @return array{entity_id:string,sso_url:string,slo_url:string,x509:string,x509_signing:string[]}|null
+     */
+    public static function cached(string $url, string $entityId = '', string $signingCert = ''): ?array
+    {
+        try {
+            $file = self::cacheFile($url, $entityId, trim($signingCert));
+        } catch (\RuntimeException $e) {
+            return null;
+        }
+        $entry = is_file($file) ? json_decode((string)@file_get_contents($file), true) : null;
+        return is_array($entry) && !empty($entry['entity_id']) ? $entry : null;
+    }
+
     /** Where a metadata signature may sit: on the entity, or on a federation aggregate. */
     private const SIGNATURE_PATHS = [
         '/md:EntityDescriptor/ds:Signature',
