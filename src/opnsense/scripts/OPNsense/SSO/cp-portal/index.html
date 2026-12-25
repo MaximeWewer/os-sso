@@ -108,13 +108,16 @@
         document.getElementById('discovery').addEventListener('submit', function (ev) {
             ev.preventDefault();
             var d = new XMLHttpRequest();
-            d.open('GET', ssoBase + '/api/sso/portal/discover?email='
-                + encodeURIComponent(document.getElementById('email').value), true);
+            var email = document.getElementById('email').value.trim();
+            d.open('GET', ssoBase + '/api/sso/portal/discover?email=' + encodeURIComponent(email), true);
             d.onload = function () {
                 var r = {};
                 try { r = JSON.parse(d.responseText); } catch (e) {}
-                if (r.status === 'ok' && r.login_uri && r.login_uri.indexOf('/api/sso/') === 0) {
-                    window.location = buildLoginUrl(r);
+                if (r.status === 'ok' && (r.type === 'oidc' || r.type === 'saml') && r.provider) {
+                    // An OIDC IdP is handed the address so it does not ask again.
+                    var uri = '/api/sso/' + r.type + '/login?provider=' + encodeURIComponent(r.provider)
+                        + (r.type === 'oidc' ? '&login_hint=' + encodeURIComponent(email) : '');
+                    window.location = buildLoginUrl({login_uri: uri});
                 } else {
                     showError(r.message || 'sign-in failed');
                 }

@@ -89,10 +89,10 @@ class PortalController extends ApiControllerBase
     }
 
     /**
-     * GET /api/sso/portal/discover?email=<address> -- the login endpoint of the provider
-     * serving that address's domain, for the portal page's e-mail box. Answered as
-     * data, like the provider list: the page appends the zone and destination itself,
-     * the same way it does for a button.
+     * GET /api/sso/portal/discover?email=<address> -- the provider serving that
+     * address's domain, for the portal page's e-mail box. Answered as data, like the
+     * provider list: the page builds the login URL, zone and destination included, the
+     * same way it does for a button.
      */
     public function discoverAction()
     {
@@ -115,6 +115,9 @@ class PortalController extends ApiControllerBase
                     : gettext('No sign-in is set up for this domain.'),
             ];
         }
-        return ['status' => 'ok', 'login_uri' => HomeRealm::loginUrl($provider, $address)];
+        // The provider, not a ready-made URL: core HTML-escapes the JSON it sends a
+        // browser, so the "&" of a query string would arrive as "&amp;". The page has
+        // the address already and builds the URL the way it does for a button.
+        return ['status' => 'ok', 'provider' => $provider['name'], 'type' => $provider['type']];
     }
 }
