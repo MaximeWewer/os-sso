@@ -55,6 +55,12 @@ final class VpnAuthorizer
             throw new \RuntimeException('VPN authorization failed: ' . $out);
         }
         syslog(LOG_NOTICE, sprintf("os-sso vpn: authorized tunnel for '%s' from %s", $username, $ip));
+        AuditLog::event('login_success', [
+            'service' => 'vpn',
+            'provider' => $provider,
+            'user' => $username,
+            'ip' => $ip,
+        ]);
         $names = array_merge([trim($parts[1] ?? '')], $lines);
         return implode("\n", array_values(array_unique(array_filter($names, fn($n) => $n !== ''))));
     }

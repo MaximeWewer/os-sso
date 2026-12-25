@@ -9,6 +9,7 @@ namespace OPNsense\SSO\Api;
 
 use OPNsense\Auth\AuthenticationFactory;
 use OPNsense\Base\ApiControllerBase;
+use OPNsense\SSO\AuditLog;
 use OPNsense\SSO\AccessPolicy;
 use OPNsense\SSO\IdentityMapper;
 use OPNsense\SSO\GroupMapper;
@@ -210,6 +211,12 @@ class JwtController extends ApiControllerBase
     private function fail(\Throwable $e): string
     {
         syslog(LOG_ERR, 'os-sso jwt: ' . $e->getMessage());
+        AuditLog::event('login_failure', [
+            'protocol' => 'jwt',
+            'provider' => (string)($this->request->get('provider') ?? ''),
+            'ip' => $this->clientIp(),
+            'reason' => $e->getMessage(),
+        ], LOG_WARNING);
         $this->response->setStatusCode(400, 'Bad Request');
         return gettext('SSO login failed. See the firewall system log for details.');
     }

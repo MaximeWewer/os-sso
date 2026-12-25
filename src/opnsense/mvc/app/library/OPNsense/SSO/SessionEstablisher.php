@@ -151,5 +151,10 @@ final class SessionEstablisher
             sprintf("Successful login for user '%s' via SSO (%s)", $username, $authServerName)
         );
         closelog();
+        AuditLog::event('login_success', [
+            'service' => 'webgui',
+            'provider' => $authServerName,
+            'user' => $username,
+        ]);
     }
 }

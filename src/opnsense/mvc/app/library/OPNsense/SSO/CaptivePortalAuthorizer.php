@@ -109,6 +109,13 @@ final class CaptivePortalAuthorizer
         }
 
         syslog(LOG_NOTICE, sprintf("os-sso cp: authorized '%s' in zone %s from %s", $username, $zoneId, $ip));
+        AuditLog::event('login_success', [
+            'service' => 'portal',
+            'provider' => $providerName,
+            'user' => $account !== '' ? $account : $username,
+            'zone' => $zoneId,
+            'ip' => $ip,
+        ]);
         return ['username' => $account !== '' ? $account : $username, 'zone' => $zoneId, 'session' => (array)$session];
     }
 

@@ -9,6 +9,7 @@ namespace OPNsense\SSO\Api;
 
 use OPNsense\Auth\AuthenticationFactory;
 use OPNsense\Base\ApiControllerBase;
+use OPNsense\SSO\AuditLog;
 use OPNsense\SSO\AccessPolicy;
 use OPNsense\SSO\IdentityMapper;
 use OPNsense\SSO\GroupMapper;
@@ -685,6 +686,12 @@ class SamlController extends ApiControllerBase
         // Detail goes to the log only; the unauthenticated caller gets a generic
         // message (avoid reflecting internal error text).
         syslog(LOG_ERR, 'os-sso saml: ' . $e->getMessage());
+        AuditLog::event('login_failure', [
+            'protocol' => 'saml',
+            'provider' => (string)($this->request->get('provider') ?? ''),
+            'ip' => $this->clientIp(),
+            'reason' => $e->getMessage(),
+        ], LOG_WARNING);
         $this->response->setStatusCode(400, 'Bad Request');
         return gettext('SSO login failed. See the firewall system log for details.');
     }
