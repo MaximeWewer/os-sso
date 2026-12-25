@@ -147,12 +147,7 @@ final class SessionEstablisher
 
     private function audit(string $username, string $authServerName): void
     {
-        openlog("audit", LOG_ODELAY, LOG_AUTH);
-        syslog(
-            LOG_NOTICE,
-            sprintf("Successful login for user '%s' via SSO (%s)", $username, $authServerName)
-        );
-        closelog();
+        AuditLog::line(sprintf("Successful login for user '%s' via SSO (%s)", $username, $authServerName));
         AuditLog::event('login_success', [
             'service' => 'webgui',
             'provider' => $authServerName,

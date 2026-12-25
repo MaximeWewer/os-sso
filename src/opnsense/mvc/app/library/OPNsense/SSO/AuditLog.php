@@ -51,13 +51,27 @@ final class AuditLog
             }
             $line .= ' ' . self::key((string)$name) . '=' . self::value((string)$value);
         }
+        self::line($line, $priority);
+    }
+
+    /**
+     * A line for the audit program as it is, for the one written in core's own words
+     * ("Successful login for user ... via ..."), which tooling written for core's
+     * logins matches on.
+     */
+    public static function line(string $line, int $priority = LOG_NOTICE): void
+    {
+        $line = (string)preg_replace('/[\x00-\x1f\x7f]/', ' ', $line);
         if (self::$sink !== null) {
             (self::$sink)($priority, $line);
             return;
         }
-        openlog('audit', LOG_ODELAY, LOG_AUTH);
-        syslog($priority, $line);
-        closelog();
+        // Through Syslog, never syslog(3) first: see there for the lines libc loses.
+        if (!Syslog::send(LOG_AUTH, $priority, 'audit', $line)) {
+            openlog('audit', LOG_ODELAY, LOG_AUTH);
+            syslog($priority, $line);
+            closelog();
+        }
     }
 
     private static function key(string $name): string
