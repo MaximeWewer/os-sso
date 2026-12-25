@@ -98,10 +98,7 @@ final class Deprovisioner
                 if (!empty((string)($node->disabled ?? ''))) {
                     return false; // already disabled
                 }
-                unset($node->disabled);
-                $node->addChild('disabled', '1');
-                // Ours, so a later successful login may undo it (see reviveNode()).
-                AccountStamps::set($node, self::DEPROVISIONED_FIELD, '1');
+                self::markDisabled($node);
                 Config::getInstance()->save();
                 (new Backend())->configdpRun('auth user changed', [$username]);
 
@@ -128,6 +125,18 @@ final class Deprovisioner
             syslog(LOG_ERR, 'os-sso: deprovisioning failed: ' . $e->getMessage());
             return false;
         }
+    }
+
+    /**
+     * Disable the account and stamp it as disabled by os-sso, so that a later login the
+     * IdP allows may undo it (see reviveNode()). Mutates the node only: the caller
+     * saves.
+     */
+    public static function markDisabled(\SimpleXMLElement $node): void
+    {
+        unset($node->disabled);
+        $node->addChild('disabled', '1');
+        AccountStamps::set($node, self::DEPROVISIONED_FIELD, '1');
     }
 
     /** Does this account carry the "os-sso disabled it" stamp? */

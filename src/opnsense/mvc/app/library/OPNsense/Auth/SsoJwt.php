@@ -295,6 +295,18 @@ class SsoJwt extends Local implements IAuthConnector
                     . 'not deleted. Needs a required-groups list to be of any use.'),
                 'type' => 'checkbox',
             ],
+            'sso_inactive_days' => [
+                'name' => gettext('Disable accounts unused for (days)'),
+                'help' => gettext('0 or empty = off. The scheduled sweeper disables an account this provider '
+                    . 'created at a login once nobody has signed in to it through SSO for that many days - '
+                    . 'useful without SCIM, where nothing else tells the firewall that a person left. Never '
+                    . 'an account created or linked by hand, one with a local password, or a SCIM-provisioned '
+                    . 'one; an account bound to several providers only when all of them set this (the '
+                    . 'largest value applies). Disabled, not deleted: if the IdP still lets the person in, '
+                    . 'their next login enables it again. Not acted on by a CARP backup.'),
+                'type' => 'text',
+                'validate' => fn($v) => \OPNsense\SSO\InactiveAccounts::validateDays($v),
+            ],
             'sso_default_groups' => [
                 'name' => gettext('Default groups'),
                 'help' => gettext('Comma separated OPNsense groups granted to mapped users.'),

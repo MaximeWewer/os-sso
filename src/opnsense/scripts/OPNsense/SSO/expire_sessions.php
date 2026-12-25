@@ -25,6 +25,7 @@ require_once 'util.inc';
 use OPNsense\SSO\ApiKeyRecords;
 use OPNsense\SSO\CredentialExpiry;
 use OPNsense\SSO\Elevation;
+use OPNsense\SSO\InactiveAccounts;
 use OPNsense\SSO\SessionRegistry;
 use OPNsense\SSO\SessionRevalidator;
 
@@ -54,6 +55,14 @@ if ($deleted > 0) {
     syslog(LOG_NOTICE, sprintf('os-sso: deleted %d exchanged API key(s) past their time', $deleted));
 }
 echo sprintf("deleted %d API key(s)\n", $deleted);
+
+// Accounts os-sso created that nobody has signed in to for their provider's limit.
+try {
+    $idle = InactiveAccounts::sweep();
+    echo sprintf("disabled %d inactive account(s)\n", $idle);
+} catch (\Throwable $e) {
+    syslog(LOG_ERR, 'os-sso: inactive account sweep failed: ' . $e->getMessage());
+}
 
 $killed = SessionRegistry::sweep();
 if ($killed > 0) {
