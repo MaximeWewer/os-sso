@@ -103,6 +103,25 @@
             }).join('');
         }
 
+        // What the scheduled probe (every 10 minutes) last found: the Test button asks
+        // now, this says whether the IdP has been answering meanwhile.
+        function health(h) {
+            if (!h) {
+                return '';
+            }
+            var checked = new Date(h.checked * 1000).toLocaleString();
+            if (h.state === 'up') {
+                return '<div class="small text-success"><i class="fa fa-heartbeat"></i> '
+                    + {{ lang._("IdP answering, last checked")|json_encode }} + ' ' + escapeHtml(checked) + '</div>';
+            }
+            var css = h.state === 'down' ? 'text-danger' : 'text-warning';
+            var what = h.state === 'down'
+                ? {{ lang._("IdP unreachable since")|json_encode }} + ' ' + escapeHtml(new Date(h.since * 1000).toLocaleString())
+                : {{ lang._("IdP did not answer the last check")|json_encode }} + ' (' + escapeHtml(checked) + ')';
+            return '<div class="small ' + css + '"><i class="fa fa-heartbeat"></i> ' + what
+                + (h.error ? ' &middot; <code>' + escapeHtml(h.error) + '</code>' : '') + '</div>';
+        }
+
         function renderProviders(data) {
             var $shared = $('#shared-uids').hide().find('ul').empty();
             (data.shared_uids || []).forEach(function (entry) {
@@ -131,7 +150,7 @@
                     + '<td><strong>' + escapeHtml(provider.name) + '</strong></td>'
                     + '<td>' + escapeHtml(provider.type.toUpperCase()) + '</td>'
                     + '<td>' + urlRows(provider.urls) + '<div class="small">' + flags(provider) + '</div>'
-                    + credentials(provider.credentials) + '</td>'
+                    + health(provider.health) + credentials(provider.credentials) + '</td>'
                     + '<td>'
                     + '<button class="btn btn-xs btn-default check-btn" data-provider="'
                     + escapeHtml(provider.name) + '">' + {{ lang._("Test")|json_encode }} + '</button>'

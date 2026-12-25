@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: BSD-2-Clause
  *
  * Dashboard widget: open SSO sessions per door, what went wrong in the last day, and the
- * certificates and client secrets that are about to stop the logins they carry.
+ * certificates and client secrets that are about to stop the logins they carry, and the
+ * IdPs the firewall can no longer reach.
  * Everything shown from the log is escaped: a username or a refusal reason comes from
  * an IdP claim or an unauthenticated request.
  */
@@ -38,7 +39,7 @@ export default class SsoSessions extends BaseTableWidget {
     describe(event) {
         const f = event.fields || {};
         const who = [f.user, f.provider, f.ip].filter(v => v).map(v => this.escape(v)).join(' · ');
-        const why = f.reason || f.action || f.common_name || '';
+        const why = f.reason || f.action || f.common_name || f.error || '';
         const when = new Date(event.time * 1000).toLocaleTimeString();
         const label = this.translations[event.event] || event.event;
         return `<div>
@@ -72,6 +73,12 @@ export default class SsoSessions extends BaseTableWidget {
         if (c.revalidation_failed) {
             rows.push([this.translations.revalidation_failed, `<span class="text-warning">${c.revalidation_failed}</span>`]);
         }
+        // An IdP the scheduled probe could not reach: every login through it fails.
+        (data.idps_down || []).forEach(idp => {
+            const label = `${this.escape(this.translations.idp_unreachable)} <small>(${this.escape(idp.provider)})</small>`;
+            const since = new Date(idp.since * 1000).toLocaleString();
+            rows.push([label, `<span class="text-danger">${this.escape(this.translations.idp_down_since.replace('%s', since))}</span>`]);
+        });
         // A certificate or client secret that ends soon stops every login it carries:
         // one row each, red once it has, orange in the month before.
         (data.credentials || []).forEach(cred => {

@@ -14,6 +14,7 @@ use OPNsense\SSO\SamlMetadata;
 use OPNsense\SSO\AuditSummary;
 use OPNsense\SSO\CredentialExpiry;
 use OPNsense\SSO\HomeRealm;
+use OPNsense\SSO\IdpHealth;
 use OPNsense\SSO\SessionRegistry;
 use OPNsense\SSO\LocalAccountWriter;
 use OPNsense\SSO\SiteUrl;
@@ -38,6 +39,7 @@ class DiagnosticsController extends ApiControllerBase
     public function providersAction()
     {
         $out = [];
+        $health = IdpHealth::status();
         foreach ($this->ssoServers() as $server) {
             $name = (string)$server->name;
             $type = (string)$server->type;
@@ -63,6 +65,7 @@ class DiagnosticsController extends ApiControllerBase
                 'urls' => $this->urlsFor($type, $base, $name, !empty($auth->ssoScimEnabled)),
                 // Dated certificates and secrets, soonest first.
                 'credentials' => $this->credentialRows(CredentialExpiry::forServer($server, time())),
+                'health' => $health[$name] ?? null,
             ];
             $out[] = $row;
         }
@@ -111,6 +114,7 @@ class DiagnosticsController extends ApiControllerBase
     /** What the dashboard widget shows as needing a look. */
     private const ATTENTION_EVENTS = [
         'login_failure', 'rate_limited', 'scim_auth_refused', 'revocation_missed', 'revalidation_failed',
+        'idp_unreachable',
     ];
 
     /**
@@ -140,6 +144,9 @@ class DiagnosticsController extends ApiControllerBase
             'counts' => $counts,
             'recent' => array_slice($events, 0, 10),
             'credentials' => $this->credentialRows($credentials),
+            // As the last scheduled probe left it: the widget refreshes every 30 s and
+            // must not be what reaches out to the IdPs.
+            'idps_down' => $this->downRows(),
         ];
     }
 
@@ -367,6 +374,19 @@ class DiagnosticsController extends ApiControllerBase
             $urls[gettext('SCIM base URL')] = $base . '/api/sso/scim';
         }
         return $urls;
+    }
+
+    /** The providers the last scheduled probe found down, longest first. */
+    private function downRows(): array
+    {
+        $rows = [];
+        foreach (IdpHealth::status() as $name => $row) {
+            if (($row['state'] ?? '') === IdpHealth::DOWN) {
+                $rows[] = ['provider' => (string)$name, 'since' => (int)$row['since'], 'error' => (string)($row['error'] ?? '')];
+            }
+        }
+        usort($rows, fn($a, $b) => $a['since'] <=> $b['since']);
+        return $rows;
     }
 
     /** The fields of a CredentialExpiry row the pages show, soonest first. */

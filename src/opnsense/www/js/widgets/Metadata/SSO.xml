@@ -17,6 +17,8 @@
             <login_failure>Login refused</login_failure>
             <rate_limited>Rate limit reached</rate_limited>
             <scim_auth_refused>SCIM request refused</scim_auth_refused>
+            <idp_unreachable>IdP unreachable</idp_unreachable>
+            <idp_down_since>down since %s</idp_down_since>
             <cred_expired>expired</cred_expired>
             <cred_days>expires in %d day(s)</cred_days>
             <cred_client_secret>Client secret</cred_client_secret>
