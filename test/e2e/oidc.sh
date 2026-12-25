@@ -498,6 +498,31 @@ if [ "$IDP" = "keycloak" ] && command -v docker >/dev/null; then
     vm "php /home/vagrant/os-sso/test/vagrant/set_authserver.php $PROVIDER sso_revalidate_minutes=" >/dev/null
 fi
 
+# --- 10e. step-up elevation ----------------------------------------------------------
+# A group marked elevated is never granted by an ordinary login, only by a step-up
+# (a fresh authentication at the IdP), and the sweeper takes it back at the end.
+echo ">>> case 10e: step-up elevation"
+vm "php /home/vagrant/os-sso/test/vagrant/add_group.php elevated-ops" >/dev/null
+vm "php /home/vagrant/os-sso/test/vagrant/set_authserver.php $PROVIDER sso_default_groups=elevated-ops sso_elevated_groups=elevated-ops sso_elevation_minutes=5" >/dev/null
+vm "rm -f /var/db/os-sso/ratelimit/*.json" >/dev/null
+check "an ordinary login" 302 "$(login "$W/jar-el")"
+case "$(vm "php /home/vagrant/os-sso/test/vagrant/dump_user.php $IDP_USER")" in
+    *elevated-ops*) ko "an ordinary login granted the elevated group" ;; *) ok "does not grant the elevated group" ;; esac
+check "a step-up login" 302 "$(login "$W/jar-el2" --start-url "$GUI/api/sso/oidc/login?provider=$PROVIDER&stepup=1")"
+case "$(vm "php /home/vagrant/os-sso/test/vagrant/dump_user.php $IDP_USER")" in
+    *elevated-ops*) ok "grants it" ;; *) ko "the step-up did not grant the elevated group" ;; esac
+case "$(vm "grep event=elevation_granted /var/log/audit/latest.log | tail -1")" in
+    *"user=$IDP_USER"*groups=elevated-ops*) ok "and says so in the audit log" ;; *) ko "no elevation_granted in the audit log" ;; esac
+check "the elevation is due" "aged 1" "$(vm "php /home/vagrant/os-sso/test/vagrant/age_elevation.php $IDP_USER")"
+case "$(vm "/usr/local/opnsense/scripts/OPNsense/SSO/expire_sessions.php")" in
+    *"ended 1 elevation(s)"*) ok "the sweeper ends it" ;; *) ko "the sweeper ended no elevation" ;; esac
+case "$(vm "php /home/vagrant/os-sso/test/vagrant/dump_user.php $IDP_USER")" in
+    *elevated-ops*) ko "the account still holds the elevated group" ;; *) ok "and the account is out of the group" ;; esac
+check "a step-up is refused on a provider with nothing to elevate into" 400 \
+    "$(vm "php /home/vagrant/os-sso/test/vagrant/set_authserver.php $PROVIDER sso_elevated_groups=" >/dev/null; \
+       curl -sk -o /dev/null -w '%{http_code}' "$GUI/api/sso/oidc/login?provider=$PROVIDER&stepup=1")"
+vm "php /home/vagrant/os-sso/test/vagrant/set_authserver.php $PROVIDER sso_default_groups= sso_elevation_minutes=" >/dev/null
+
 # --- 11. service scoping --------------------------------------------------------
 # A provider narrowed to the portal must stop being a WebGUI door -- button and
 # endpoint both, since the button is only the part an attacker does not need.
