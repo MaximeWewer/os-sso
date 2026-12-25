@@ -28,20 +28,36 @@ break-glass path.
   (oauth2-proxy, Authelia, Authentik forward-auth, Cloudflare Access). → [docs](docs/jwt.md)
 - **Three doors** - a login button per provider on the WebGUI page, the same on the
   captive portal, and OpenVPN login through the browser (deferred web-auth /
-  `WEB_AUTH`). → [docs](docs/services.md)
+  `WEB_AUTH`) - or, for a client with no browser, with a device code approved on another
+  device (RFC 8628). → [docs](docs/services.md)
+- **Portal time by group** - a portal session lasts what the user's IdP groups allow, and
+  only during the hours and days they allow. → [docs](docs/services.md#time-and-access-hours)
 - **Scoped per service** - a provider says which of the WebGUI, the portal and the VPN it
   serves, so one added for guest wifi is not also a door into the firewall.
 - **MFA actually required** - the authentication context (`acr`) and re-authentication age
   (`max_age` / `ForceAuthn`) are *enforced* on the way back, not merely requested.
+- **Step-up elevation** - sensitive groups are granted only after a fresh MFA login, and
+  taken back after a few minutes. → [docs](docs/security.md#step-up-elevation)
+- **Revalidation with the IdP** - open OIDC sessions are checked against the IdP's refresh
+  token, so a user disabled there loses the firewall within minutes even without SCIM.
+  → [docs](docs/security.md#revalidation-with-the-idp-oidc)
 - **Group mapping** - IdP groups become OPNsense group membership; privileges are resolved
   by the normal ACL. Reads nested claims (`resource_access.<client>.roles`) and follows
-  Entra's group-overage pointer.
+  Entra's group-overage pointer. An administrator can link an account to an IdP subject by
+  hand. → [docs](docs/security.md#account-binding)
+- **API keys for workloads** - a CI job or a service account trades its platform's signed
+  token (GitHub Actions, Kubernetes, …) for an OPNsense API key that lives a few minutes,
+  instead of a long-lived secret. → [docs](docs/services.md#api-access)
 - **Single Logout** - a revocation from any side (back-channel or front-channel logout -
   the only kind Entra ID offers -, SLO, SCIM, an administrator) ends the WebGUI session,
   disconnects the portal client and drops the VPN tunnel. → [docs](docs/security.md#revocation-reaches-all-three-doors)
 - **SCIM 2.0 provisioning** - the IdP pushes account lifecycle, so a revoked user is
   disabled when the directory says so, not at their next login attempt. Groups the
   directory pushes can be created on demand, with no privilege. → [docs](docs/scim.md)
+- **Audit log and dashboard** - every login, refusal, revocation, elevation and API key in
+  one structured log, and a dashboard widget for open sessions and recent alerts. Presets
+  fill the form for Keycloak, Authentik, Entra ID, Google and Okta.
+  → [docs](docs/diagnostics.md#audit-log)
 - **HA configuration sync** - exposes the plugin's profiles to OPNsense XMLRPC sync and
   reconfigures OpenVPN on the backup. → [docs](docs/high-availability.md)
 

@@ -8,7 +8,9 @@ Service Provider: MFA and passkeys live at the Identity Provider
 Features:
   * WebGUI login via an SSO button on the login page (OIDC, SAML and JWT).
   * Captive Portal login via OIDC/SAML.
-  * OpenVPN login via the deferred web flow (WEB_AUTH / pending auth).
+  * OpenVPN login via the deferred web flow (WEB_AUTH / pending auth), or
+    with a device code (RFC 8628) for clients without a browser.
+  * Captive Portal session time and access hours per IdP group.
   * JWT forward-auth: trust a signed JWT from a trusted upstream proxy,
     gated to the proxy's source IP (verified signature, iss/aud/exp).
   * OIDC client authentication without a shared secret if you need it:
@@ -25,7 +27,13 @@ Features:
     the diagnostics page end the WebGUI session, the portal client and the
     VPN tunnel alike.
   * IdP group -> OPNsense group mapping (privileges resolved by the ACL),
-    nested claims and Entra ID group-overage included.
+    nested claims and Entra ID group-overage included; manual account links.
+  * Step-up elevation: sensitive groups granted only after a fresh MFA
+    login, and removed after a few minutes.
+  * OIDC session revalidation with the IdP's refresh token.
+  * Token exchange: a workload's signed JWT traded for a short-lived
+    OPNsense API key.
+  * Structured audit log, dashboard widget, presets for common IdPs.
   * SCIM 2.0 provisioning: the IdP pushes account creations, updates and
     deactivations, so a revoked user is disabled - and their open sessions
     ended - when the directory says so, rather than at their next login
