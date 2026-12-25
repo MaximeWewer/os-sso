@@ -16,6 +16,33 @@ applies to the portal client and the VPN tunnel too (capped at 24 h there). It i
 by the **os-sso: expire SSO sessions** cron job, which the plugin schedules for itself
 every 10 minutes.
 
+### Revalidation with the IdP (OIDC)
+
+A login is the only moment the IdP is asked. An account disabled there, an IdP session
+ended by an administrator or a group taken away changes nothing on the firewall unless
+the IdP says so - a back-channel logout or SCIM - and not every IdP does, or can reach
+the firewall. **Revalidate sessions every (minutes)** makes the firewall ask on its own:
+the login's refresh token is kept with the session record, and the same cron job uses it
+once the interval has passed (so at a 10-minute granularity).
+
+| The IdP answers | The session |
+|---|---|
+| a new token, the same subject, a required group still held | carries on (a rotated refresh token is kept) |
+| `invalid_grant` - session ended, account disabled or deleted, token revoked | ends: `cause=idp_revoked` |
+| an identity naming another subject | ends: `cause=idp_subject_changed` |
+| an identity holding none of the **Required groups** | ends: `cause=idp_access_lost` |
+| nothing (down, unreachable, `invalid_client`) | carries on, `revalidation_failed` in the audit log, asked again next run |
+
+An IdP outage never logs anyone out: those are the moments an administrator needs the
+firewall. Group *changes* are not synced by a revalidation - only the loss of access is
+acted on; the next login brings the groups up to date. It applies to all three doors.
+
+The IdP has to issue a refresh token: add `offline_access` to the **Scopes** for Entra
+ID, Okta or Authentik (Keycloak issues one by default; Google needs
+`access_type=offline` and `prompt=consent` as extra parameters). A login without one is
+logged and simply not revalidated. The token is kept in the session record (0600, in the
+plugin's 0700 state directory, never shown on the diagnostics page) and dropped with it.
+
 ## Account binding
 
 An asserted identity binds only to an account os-sso owns or one with no usable local

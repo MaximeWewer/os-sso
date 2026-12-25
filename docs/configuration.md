@@ -25,6 +25,7 @@ which the URL fields refuse to save until replaced.
 | **Deprovision on refused login** | Disables the account behind a refused login, and re-enables it when the IdP allows that account again. Does nothing without *Required groups*. |
 | **Maximum session lifetime** | The WebGUI timeout is *idle*-only. Applies to the portal client and the VPN tunnel too (capped at 24 h there) - see [Sessions](security.md#sessions). |
 | **Portal time by group** / **Portal duration claim** | How long a captive-portal client may stay and when it may come in, from its IdP groups and a duration claim - see [Captive Portal](services.md#time-and-access-hours). |
+| **Revalidate sessions every** (OIDC) | Asks the IdP with the login's refresh token whether it still stands behind each session, and ends those it does not; an IdP outage ends nothing. Needs `offline_access` for most IdPs - see [Revalidation](security.md#revalidation-with-the-idp-oidc). |
 | **Default landing URL** | Where a WebGUI login lands when no page was requested (a same-site path such as `/ui/dashboard`). Also where a user who is already signed in lands when opening a login link. |
 | **Login button label** / **Hide login button** | The button's text (defaults to the server name), or no button at all while the login link keeps working - see [WebGUI](services.md#webgui). |
 | **SCIM provisioning** | Token **and** source addresses, both required - see [SCIM](scim.md). |

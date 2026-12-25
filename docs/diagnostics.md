@@ -22,7 +22,8 @@ Access is gated by its own ACL privilege, *System: Access: SSO Diagnostics*.
 The **SSO** widget (dashboard ▸ add widget) shows the open WebGUI sessions, VPN tunnels and
 portal clients, how many logins were refused in the last 24 hours, and the last few
 refusals with who, from where and why - read back from the [audit log](#audit-log). A
-revocation that found no tunnel shows in red. It appears for users holding the *SSO
+revocation that found no tunnel shows in red, an IdP that could not be reached to
+revalidate sessions in orange. It appears for users holding the *SSO
 Diagnostics* privilege and links to that page.
 
 ## Audit log
@@ -44,8 +45,9 @@ line. Empty fields are left out.
 |---|---|---|---|
 | `login_success` | notice | `service` (`webgui`, `vpn`, `portal`), `provider`, `user`, `ip`, `zone` | an SSO login opened a door |
 | `login_failure` | warning | `protocol`, `provider`, `ip`, `user`, `subject`, `reason` | an OIDC, SAML or JWT login was refused; `user` and `subject` when the assertion itself was valid |
-| `session_revoked` | notice | `service`, `user`, `provider`, `cause` | a session, portal grant or tunnel was taken back; `cause` is `idp_logout`, `scim_deactivated`, `deprovisioned`, `administrator`, `expired` or `account_disabled` |
+| `session_revoked` | notice | `service`, `user`, `provider`, `cause` | a session, portal grant or tunnel was taken back; `cause` is `idp_logout`, `scim_deactivated`, `deprovisioned`, `administrator`, `expired` or `account_disabled`; with revalidation also `idp_revoked`, `idp_subject_changed` or `idp_access_lost` |
 | `revocation_missed` | warning | `service`, `user`, `common_name` | a VPN revocation found no tunnel to kill |
+| `revalidation_failed` | warning | `provider`, `sessions`, `error` | the IdP could not be asked whether it still stands behind sessions (one line per provider and run); nothing was ended |
 | `account_deprovisioned` | warning | `provider`, `user`, `sessions_ended` | a refused login disabled the account ("Deprovision on refused login") |
 | `deprovision_skipped` | warning | `provider`, `user`, `reason` (`local_password`, `privileged`) | the same, declined |
 | `account_reenabled` | notice | `user` | a login re-enabled an account os-sso had disabled |
@@ -83,5 +85,5 @@ pull out the fields a rule needs (one decoder per field, all under the same name
 ```
 
 Worth alerting on: a burst of `login_failure` or `rate_limited` from one `ip`, any
-`revocation_missed`, `scim_auth_refused` with `reason=untrusted_source` (a valid token
+`revocation_missed`, `revalidation_failed` that persists, `scim_auth_refused` with `reason=untrusted_source` (a valid token
 used from elsewhere), and `scim_member_added` to a privileged group.
