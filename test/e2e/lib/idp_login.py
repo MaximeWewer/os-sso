@@ -53,7 +53,8 @@ def start(session, gui, protocol, provider, start_url=None):
         raise CeremonyError(
             f"login endpoint returned {first.status_code}, not a redirect to the IdP"
         )
-    return session.get(first.headers["location"], allow_redirects=True)
+    # A relative Location is valid (RFC 9110) and a browser resolves it; so do we.
+    return session.get(urllib.parse.urljoin(url, first.headers["location"]), allow_redirects=True)
 
 
 def keycloak_authenticate(session, page, user, password):
