@@ -159,7 +159,8 @@ final class GroupMapper
             }
         }
 
-        if ($this->reconcile) {
+        // Groups the IdP could not name are not groups it took away.
+        if ($this->reconcile && !$identity->groupsUnknown) {
             $changed = $this->reconcileMemberships($system, $userNode, $uid, $granted) || $changed;
         }
 

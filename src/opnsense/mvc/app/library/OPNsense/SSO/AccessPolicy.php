@@ -27,6 +27,7 @@ final class AccessPolicy
      * @param NormalizedIdentity $identity the verified identity
      * @param bool $deprovision also deactivate the local account behind a refusal --
      *             the only moment a login-driven plugin learns of a revocation
+     * @throws GroupsUnknown when the IdP could not say which groups the identity holds
      * @throws \RuntimeException when the identity holds none of the required groups
      */
     public static function assert(
@@ -49,6 +50,13 @@ final class AccessPolicy
             if (isset($required[strtolower(trim((string)$asserted))])) {
                 return;
             }
+        }
+
+        if ($identity->groupsUnknown) {
+            throw new GroupsUnknown(sprintf(
+                "SSO: the IdP could not give the groups of '%s', and this provider requires one",
+                preg_replace('/[^\x20-\x7e]/', '', $identity->username ?: $identity->subject)
+            ));
         }
 
         if ($deprovision) {

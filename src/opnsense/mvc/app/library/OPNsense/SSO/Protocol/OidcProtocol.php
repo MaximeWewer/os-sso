@@ -532,7 +532,7 @@ final class OidcProtocol implements ProtocolInterface
                 (string)$tokens['access_token'],
                 (string)($tokens['token_type'] ?? '')
             );
-            $claims = $claims === [] ? null : $claims;
+            $claims = $claims === null || $claims === [] ? null : $claims;
             $tokens['access_token'] = ''; // already used, nothing to enrich from
         }
         if ($claims === null) {
@@ -622,6 +622,7 @@ final class OidcProtocol implements ProtocolInterface
     {
         // Optionally enrich from userinfo (groups/email often live there).
         $merged = $claims;
+        $userInfo = [];
         if (!empty($tokens['access_token']) && !empty($disco['userinfo_endpoint'])) {
             $userInfo = $this->fetchUserInfo(
                 $disco,
@@ -644,7 +645,12 @@ final class OidcProtocol implements ProtocolInterface
         // Entra ID replaces the groups with a pointer past ~200 of them; follow it.
         $merged = $this->resolveGroupOverage($disco, $merged);
 
-        return $this->toIdentity($merged);
+        $identity = $this->toIdentity($merged);
+        // No groups because the source that has them did not answer, or because the token
+        // only points at them and nobody followed: unknown, which is not "none".
+        $identity->groupsUnknown = ClaimPath::get($merged, $this->groupsClaim) === null
+            && ($userInfo === null || self::pointsAtGroups($merged, $this->groupsClaim));
+        return $identity;
     }
 
     /**
@@ -786,6 +792,13 @@ final class OidcProtocol implements ProtocolInterface
         ));
         $claims[$this->groupsClaim] = $groups;
         return $claims;
+    }
+
+    /** Whether the token says the groups are elsewhere (Entra's overage claim). */
+    private static function pointsAtGroups(array $claims, string $groupsClaim): bool
+    {
+        $names = (array)($claims['_claim_names'] ?? []);
+        return isset($names[$groupsClaim]) || isset($names['groups']);
     }
 
     /**
@@ -1604,14 +1617,16 @@ final class OidcProtocol implements ProtocolInterface
      * rather than JSON) made groups and email vanish with nothing to read anywhere, and
      * with required groups configured that is a refusal nobody can explain. So a
      * response we cannot use says so, and a signed one is simply verified and used.
+     *
+     * @return array|null null when there was no usable answer, which is not an empty one
      */
-    private function fetchUserInfo(array $disco, string $accessToken, string $tokenType = ''): array
+    private function fetchUserInfo(array $disco, string $accessToken, string $tokenType = ''): ?array
     {
         try {
             $resp = $this->userInfoRequest((string)$disco['userinfo_endpoint'], $accessToken, $tokenType);
         } catch (\Throwable $e) {
             \OPNsense\SSO\Syslog::write(LOG_WARNING, 'os-sso oidc: the userinfo request failed: ' . $e->getMessage());
-            return [];
+            return null;
         }
         $json = json_decode($resp, true);
         if (is_array($json)) {
@@ -1621,7 +1636,7 @@ final class OidcProtocol implements ProtocolInterface
             return $this->decodeSignedUserInfo($disco, trim($resp));
         } catch (\Throwable $e) {
             \OPNsense\SSO\Syslog::write(LOG_WARNING, 'os-sso oidc: unusable userinfo response: ' . $e->getMessage());
-            return [];
+            return null;
         }
     }
 

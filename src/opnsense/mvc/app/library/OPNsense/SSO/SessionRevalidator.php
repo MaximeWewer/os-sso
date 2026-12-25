@@ -141,14 +141,27 @@ final class SessionRevalidator
             }
             try {
                 AccessPolicy::assert((array)($auth->ssoRequiredGroups ?? []), $identity);
+            } catch (GroupsUnknown $e) {
+                // Half an answer. The refresh token may have been rotated: keep it, or the
+                // next run would read as a refusal.
+                self::failure($failures, $provider, $e->getMessage());
+                self::keep($id, $answer, $refresh, (int)($refresh['checked'] ?? 0), $entry);
+                return 'failed';
             } catch (\RuntimeException $e) {
                 return 'idp_access_lost';
             }
         }
+        self::keep($id, $answer, $refresh, $now, $entry);
+        return null;
+    }
+
+    /** Keep the token the IdP answered with, and when it last vouched for the session. */
+    private static function keep(string $id, array $answer, array $refresh, int $checked, array $entry): void
+    {
         $kept = SessionRegistry::keepRefresh($id, [
             'token' => (string)$answer['refresh_token'],
             'dpop' => (string)($refresh['dpop'] ?? ''),
-            'checked' => $now,
+            'checked' => $checked,
         ]);
         if (!$kept) {
             // The session ended meanwhile, or its record cannot be written: with a
@@ -158,7 +171,6 @@ final class SessionRevalidator
                 (string)($entry['username'] ?? '')
             ));
         }
-        return null;
     }
 
     private static function failure(array &$failures, string $provider, string $error): void

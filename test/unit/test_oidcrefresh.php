@@ -101,6 +101,24 @@ $answer = [
 eq('mallory', $oidc->refresh('rt1', '')['identity']->subject ?? null, 'with its subject, whoever it names');
 throws(fn() => $oidc->refresh('', ''), 'no refresh token', 'nothing to refresh with');
 
+T::group('OIDC groups: unknown is not none');
+
+$bare = fn(array $extra = []) => JWT::encode($extra + [
+    'iss' => 'https://idp.example', 'aud' => 'firewall', 'sub' => 'alice', 'iat' => time(), 'exp' => time() + 60, 'auth_time' => time(),
+], $pem, 'RS256', 'k1');
+$after = function (string $idToken, array $userinfo) use ($oidc, &$answer) {
+    $answer = [[200, ['access_token' => 'at', 'token_type' => 'Bearer', 'id_token' => $idToken]], $userinfo];
+    $id = $oidc->refresh('rt1', '')['identity'];
+    return [$id->groups, $id->groupsUnknown];
+};
+eq([['vpn'], false], $after($bare(), [200, ['sub' => 'alice', 'groups' => ['vpn']]]), 'userinfo gives them');
+eq([[], false], $after($bare(), [200, ['sub' => 'alice']]), 'userinfo answers without any: none');
+eq([[], true], $after($bare(), [503, 'down']), 'userinfo is down: unknown');
+eq([[], true], $after($bare(), [200, '<html>maintenance</html>']), 'or answers with something else');
+eq([['staff'], false], $after($bare(['groups' => ['staff']]), [503, 'down']), 'down, but the ID token had them');
+$overage = ['_claim_names' => ['groups' => 'src1'], '_claim_sources' => ['src1' => ['endpoint' => 'https://graph.microsoft.com/v1.0/x']]];
+eq([[], true], $after($bare($overage), [200, ['sub' => 'alice']]), 'an overage claim nobody followed: unknown');
+
 OidcProtocol::$transport = null;
 
 T::group('OIDC device authorization (RFC 8628)');

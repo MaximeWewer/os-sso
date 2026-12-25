@@ -31,10 +31,12 @@ once the interval has passed (so at a 10-minute granularity).
 | `invalid_grant` - session ended, account disabled or deleted, token revoked | ends: `cause=idp_revoked` |
 | an identity naming another subject | ends: `cause=idp_subject_changed` |
 | an identity holding none of the **Required groups** | ends: `cause=idp_access_lost` |
-| nothing (down, unreachable, `invalid_client`) | carries on, `revalidation_failed` in the audit log, asked again next run |
+| nothing (down, unreachable, `invalid_client`), or no groups because its userinfo or Graph endpoint failed | carries on, `revalidation_failed` in the audit log, asked again next run |
 
 An IdP outage never logs anyone out: those are the moments an administrator needs the
-firewall. Group *changes* are not synced by a revalidation - only the loss of access is
+firewall. A *login* at such a moment is refused when the provider has **Required groups**,
+but it does not count as a refusal of the account: nothing is disabled, and strict group
+sync takes nothing away. Group *changes* are not synced by a revalidation - only the loss of access is
 acted on; the next login brings the groups up to date. It applies to all three doors.
 
 The IdP has to issue a refresh token: add `offline_access` to the **Scopes** for Entra

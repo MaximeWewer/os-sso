@@ -88,6 +88,14 @@ eq(['asked' => 1, 'revoked' => 0, 'failed' => 1], SessionRevalidator::run(fn() =
 $fake = new FakeRefresher(fn() => throw new OidcErrorResponse('refused', 'invalid_client'));
 eq(1, SessionRevalidator::run(fn() => [$auth, $fake], $later + 1300)['failed'], 'the firewall\'s own client being refused is a failure, not a revocation');
 
+// The token endpoint answered and userinfo did not: the groups are unknown, not gone.
+$unknown = refreshId('sub-alice', []);
+$unknown->groupsUnknown = true;
+$fake = new FakeRefresher(fn() => ['refresh_token' => 'rt-rotated', 'identity' => $unknown]);
+eq(['asked' => 1, 'revoked' => 0, 'failed' => 1], SessionRevalidator::run(fn() => [$auth, $fake], $later + 1300), 'groups the IdP could not give end nothing');
+eq('rt-rotated', array_values(SessionRegistry::refreshable())[0]['refresh']['token'] ?? '', 'the rotated token is kept all the same');
+eq(1, SessionRevalidator::run(fn() => [$auth, $fake], $later + 1301)['failed'], 'and it is asked again on the next sweep');
+
 $cases = [
     'idp_revoked' => fn() => throw new OidcErrorResponse('refused', 'invalid_grant'),
     'idp_access_lost' => fn() => ['refresh_token' => 'rt3', 'identity' => refreshId('sub-alice', ['guests'])],

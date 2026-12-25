@@ -208,3 +208,18 @@ eq(['0', '2100'], Tree::members($root, 'admins'), 'root is still a member of adm
 $strict->sync(Tree::user($root, 'alice'), assertedGroups([]), []);
 eq(['0'], Tree::members($root, 'admins'), 'reconcile removed alice and left root');
 eq(['0', '2200'], Tree::members($root, 'staff'), 'a group os-sso never granted is untouched');
+
+T::group('GroupMapper: strict sync when the IdP could not give the groups');
+
+$root = Tree::build([['name' => 'alice', 'uid' => '2100', 'scrambled_password' => '1']], [['name' => 'staff', 'gid' => '2001']]);
+$user = Tree::user($root, 'alice');
+$identity = new NormalizedIdentity('kc');
+$identity->groups = ['staff'];
+(new GroupMapper([], true))->sync($user, $identity, []);
+$identity->groups = [];
+$identity->groupsUnknown = true;
+(new GroupMapper([], true))->sync($user, $identity, []);
+eq(['2100'], Tree::members($root, 'staff'), 'nothing is taken away');
+$identity->groupsUnknown = false;
+(new GroupMapper([], true))->sync($user, $identity, []);
+eq([], Tree::members($root, 'staff'), 'until the IdP says there are none');

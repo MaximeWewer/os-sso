@@ -35,6 +35,12 @@ final class NormalizedIdentity
     /** @var string[] raw group / role values as asserted by the IdP (pre-mapping) */
     public array $groups = [];
 
+    /**
+     * @var bool the IdP was asked for the groups and could not say (userinfo or Graph down):
+     *           an empty $groups then means "unknown", and takes nothing away from anyone
+     */
+    public bool $groupsUnknown = false;
+
     /** @var array<string,mixed> all raw claims/attributes, for debugging and custom mapping */
     public array $raw = [];
 
