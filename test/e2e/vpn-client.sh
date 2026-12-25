@@ -137,6 +137,68 @@ grep -q 'Initialization Sequence Completed' "$W/vpn.log" \
     && ok "tunnel established after the browser login" \
     || ko "the tunnel never came up ($(grep -c AUTH_FAILED "$W/vpn.log") AUTH_FAILED lines)"
 
+kill "$(cat "$W/vpn.pid")" 2>/dev/null; rm -f "$W/vpn.pid"
+
+# --- a client with no browser: the device flow ---------------------------------------
+# Same server, same profile, but the client advertises only crtext: it is shown a page
+# and a code instead of a URL to open, and the tunnel comes up once someone approves
+# the code at the IdP -- here from another "device" (a second HTTP session).
+device_attempt() { # <log> -> prints the verification link the client was shown
+    sed -e '/^setenv IV_SSO/d' "$W/client-webauth.ovpn" > "$W/client-device.ovpn"
+    printf '\nsetenv IV_SSO crtext\n' >> "$W/client-device.ovpn"
+    openvpn --config "$W/client-device.ovpn" --dev null --verb 4 --log "$1" \
+            --connect-retry-max 1 --tls-exit &
+    echo $! > "$W/vpn.pid"
+    for _ in $(seq 1 30); do
+        grep -q 'CR_TEXT:' "$1" 2>/dev/null && break
+        sleep 1
+    done
+    grep -o 'CR_TEXT:[^:]*:.*' "$1" | head -1 | grep -o 'https://[^ ]*user_code=[A-Z0-9-]*'
+}
+
+echo ">>> case device: a client without a browser signs in with a device code"
+vm "php /home/vagrant/os-sso/test/vagrant/set_vpn_settings.php device_flow=1" >/dev/null
+LINK=$(device_attempt "$W/vpn-device.log")
+case "$LINK" in
+    https://*user_code=*) ok "the client is shown a page and a code" ;;
+    *) ko "no device code in the client's log ($(grep -c AUTH_FAILED "$W/vpn-device.log") AUTH_FAILED lines)" ;;
+esac
+if [ -n "$LINK" ]; then
+    STATUS=$(python3 lib/kc_device.py "$LINK" "$IDP_USER" "$IDP_PASS" 2>"$W/device.err")
+    [ "$STATUS" = "200" ] && ok "the code is approved at the IdP from another device" \
+        || ko "approval returned $STATUS ($(cat "$W/device.err"))"
+    for _ in $(seq 1 30); do
+        grep -q 'Initialization Sequence Completed' "$W/vpn-device.log" 2>/dev/null && break
+        sleep 1
+    done
+    grep -q 'Initialization Sequence Completed' "$W/vpn-device.log" \
+        && ok "the tunnel comes up without the client opening anything" \
+        || ko "the tunnel never came up after the approval"
+fi
+kill "$(cat "$W/vpn.pid")" 2>/dev/null; rm -f "$W/vpn.pid"
+
+echo ">>> case device: a code refused at the IdP refuses the tunnel at once"
+LINK=$(device_attempt "$W/vpn-deny.log")
+if [ -n "$LINK" ]; then
+    python3 lib/kc_device.py "$LINK" "$IDP_USER" "$IDP_PASS" deny >/dev/null 2>&1
+    for _ in $(seq 1 30); do
+        grep -q 'AUTH_FAILED' "$W/vpn-deny.log" 2>/dev/null && break
+        sleep 1
+    done
+    grep -q 'AUTH_FAILED' "$W/vpn-deny.log" && ok "the client is told AUTH_FAILED" \
+        || ko "no AUTH_FAILED after the refusal"
+else
+    ko "no device code the second time"
+fi
+kill "$(cat "$W/vpn.pid")" 2>/dev/null; rm -f "$W/vpn.pid"
+
+echo ">>> case device: without the profile setting, a crtext-only client is refused"
+vm "php /home/vagrant/os-sso/test/vagrant/set_vpn_settings.php device_flow=0" >/dev/null
+LINK=$(device_attempt "$W/vpn-off.log")
+[ -z "$LINK" ] && grep -q 'AUTH_FAILED' "$W/vpn-off.log" && ok "refused, no device code" \
+    || ko "a crtext-only client got through without the setting ($LINK)"
+kill "$(cat "$W/vpn.pid")" 2>/dev/null; rm -f "$W/vpn.pid"
+
 echo ""
 echo ">>> RESULT: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
