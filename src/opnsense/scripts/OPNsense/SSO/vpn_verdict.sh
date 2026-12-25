@@ -81,6 +81,14 @@ fi
 # The login has to be completed at the provider the profile sent the client to: the
 # WEB_AUTH url's provider= is the client's to change. A session file written before
 # the hook recorded it has nothing to compare, and is gone within the web-auth timeout.
+# A refusal (the device flow's, when the user said no or never answered) needs none of
+# the checks below, which only stand between a login and a tunnel: write it and stop.
+if [ "$VERDICT" = "0" ]; then
+    printf '0' > "$CONTROL"
+    echo "denied"
+    exit 0
+fi
+
 if [ -n "$PROVIDER_SUM" ] && [ "$PROVIDER_SUM" != "$AUTH_PROVIDER" ]; then
     printf '0' > "$CONTROL"
     logger -t os-sso -p auth.warning \
