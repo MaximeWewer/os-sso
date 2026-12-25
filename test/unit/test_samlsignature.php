@@ -316,3 +316,41 @@ throws(
     'more than one element',
     'and a second element carrying the signed id is refused'
 );
+
+T::group('SamlProtocol: a redirected LogoutRequest is accepted once');
+
+if (!stateDirUsable()) {
+    T::skip('LogoutRequest replay', 'state directory unavailable');
+    return;
+}
+$onceProtocol = new SamlProtocol([
+    'provider_name' => 'kc',
+    'base_url' => 'https://fw.example',
+    'sp_entity_id' => 'https://fw.example/api/sso/saml/metadata?provider=kc',
+    'acs_url' => 'https://fw.example/api/sso/saml/acs?provider=kc',
+    'idp_entity_id' => 'https://idp.example',
+    'idp_sso_url' => 'https://idp.example/sso',
+    'idp_x509' => $wrapCert,
+]);
+$savedGet = $_GET;
+$savedServer = $_SERVER;
+$_SERVER['HTTP_HOST'] = 'fw.example';
+$_SERVER['HTTPS'] = 'on';
+$_SERVER['REQUEST_URI'] = '/api/sso/saml/slo';
+$redirected = function (string $id) use ($ns, $wrapPem): array {
+    $xml = "<samlp:LogoutRequest {$ns} ID='{$id}' Version='2.0' IssueInstant='" . gmdate('Y-m-d\TH:i:s\Z') . "'>"
+        . "<saml:Issuer>https://idp.example</saml:Issuer><saml:NameID>alice</saml:NameID></samlp:LogoutRequest>";
+    $get = ['SAMLRequest' => base64_encode(gzdeflate($xml)), 'SigAlg' => 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha256'];
+    openssl_sign(http_build_query($get), $signature, $wrapPem, OPENSSL_ALGO_SHA256);
+    return $get + ['Signature' => base64_encode($signature)];
+};
+$id = '_lr' . bin2hex(random_bytes(8));
+$_GET = $redirected($id);
+$out = nothrow(fn() => $onceProtocol->processSlo(''), 'signed by the IdP, the first time');
+eq('alice', $out['subject']['name_id'] ?? null, 'it names who to log out');
+$_GET = $redirected($id);
+throws(fn() => $onceProtocol->processSlo(''), 'replay detected', 'the same one again is refused');
+$_GET = ['SAMLResponse' => base64_encode(gzdeflate('<samlp:LogoutResponse/>'))] + $redirected('_other');
+throws(fn() => $onceProtocol->processSlo(''), 'in one message', 'and so is a response slipped in beside a request');
+$_GET = $savedGet;
+$_SERVER = $savedServer;

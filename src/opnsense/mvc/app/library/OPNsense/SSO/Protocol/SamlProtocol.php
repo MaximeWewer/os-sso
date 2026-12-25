@@ -565,7 +565,7 @@ final class SamlProtocol implements ProtocolInterface
         $this->assertPostSloSigned($root, $xml);
         if ($type === 'SAMLRequest') {
             // A genuine LogoutRequest captured once must not end the sessions again.
-            $this->guardAssertionReplay('logout|' . (string) self::parse($xml)->documentElement?->getAttribute('ID'));
+            $this->guardLogoutReplay($xml);
         }
 
         // php-saml reads the message off $_GET whatever the binding; give it the one we
@@ -711,6 +711,11 @@ final class SamlProtocol implements ProtocolInterface
      */
     public function processSlo(string $requestId, bool $querySigned = true): array
     {
+        if (isset($_GET['SAMLRequest'], $_GET['SAMLResponse'])) {
+            // The toolkit reads the response and leaves the request alone: with both, the
+            // check below would be answered by one and the logout done by the other.
+            throw new \RuntimeException('SAML SLO: a request and a response in one message');
+        }
         if ($requestId === '' && !isset($_GET['SAMLRequest'])) {
             throw new \RuntimeException('SAML SLO: a LogoutResponse this session never asked for');
         }
@@ -724,6 +729,10 @@ final class SamlProtocol implements ProtocolInterface
             throw new \RuntimeException(
                 'SAML SLO failed: ' . implode(', ', $errors) . ' (' . $auth->getLastErrorReason() . ')'
             );
+        }
+        if ($querySigned && isset($_GET['SAMLRequest'])) {
+            // Only once it is known to be the IdP's: a forged one must not use up an ID.
+            $this->guardLogoutReplay((string) $auth->getLastRequestXML());
         }
         return [
             'redirect' => (string) $url,
@@ -907,6 +916,20 @@ final class SamlProtocol implements ProtocolInterface
         fwrite($fp, json_encode(["ts" => $now, "exp" => min($expires, $now + self::REPLAY_MAX)]));
         fclose($fp);
         @chmod($file, 0600);
+    }
+
+    /**
+     * A genuine LogoutRequest captured once must not end the sessions again. One with no
+     * NotOnOrAfter never expires, so its marker is kept as long as any is.
+     */
+    private function guardLogoutReplay(string $xml): void
+    {
+        $request = self::parse($xml)->documentElement;
+        $until = strtotime((string) $request?->getAttribute('NotOnOrAfter'));
+        $this->guardAssertionReplay(
+            'logout|' . (string) $request?->getAttribute('ID'),
+            $until !== false ? $until : time() + self::REPLAY_MAX
+        );
     }
 
     /** When a replay marker may go: its recorded expiry, else the old fixed window. */
