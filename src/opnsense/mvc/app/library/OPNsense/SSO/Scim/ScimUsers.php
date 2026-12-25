@@ -328,8 +328,10 @@ final class ScimUsers
     }
 
     /**
-     * The groups this account is in, as SCIM expects them on a User: read-only, and
-     * only the ones os-sso would manage. Membership is changed through /Groups.
+     * The groups this account is in, as SCIM expects them on a User: read-only, and all
+     * of them, the ACL-bearing ones SCIM may not change included -- /Groups lists those
+     * too. Only for an account of the asking provider. Membership is changed through
+     * /Groups.
      *
      * @return array<int,array<string,string>>
      */

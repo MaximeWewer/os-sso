@@ -58,7 +58,8 @@ membership; POST, PUT and DELETE for a provider allowed to create groups, below)
 - Filters take `eq` on `userName`, `externalId`, `id`, `displayName`, `emails` and
   `active`, combined with `and`, `or` and parentheses.
 - Resources carry `meta.created` / `meta.lastModified` (os-sso keeps its own timestamps -
-  config.xml has none), the groups the account is in, and a weak **ETag** that `If-Match`
+  config.xml has none), the groups the account is in (read-only, the
+  ones SCIM may not change included), and a weak **ETag** that `If-Match`
   is honoured against, so a conditional write that lost a race gets **412** instead of
   overwriting a change it never saw.
 
