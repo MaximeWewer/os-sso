@@ -109,6 +109,7 @@ and an event must not be lost because core logged something a moment before it.
 | `scim_auth_refused` | warning | `provider`, `reason` (`invalid_token`, `untrusted_source`, `no_source_allowlist`), `ip` | a SCIM request was not let in |
 | `account_linked`, `account_unlinked` | warning | `user`, `provider`, `subject`, `replaced`, `by` | an administrator linked an account to an IdP subject, or removed the link |
 | `provider_added`, `provider_changed`, `provider_deleted` | warning | `provider`, `type`, `fields`, `by` | an SSO server was changed through `/api/sso/servers` ([API](configuration.md#through-the-api)) |
+| `vpn_profile_added`, `vpn_profile_changed`, `vpn_profile_deleted` | warning | `profile`, `enabled`, `provider`, `host`, `fields`, `by` | an OpenVPN web-auth profile was changed; `fields` names what in it |
 | `rate_limited` | warning | `action`, `ip`, `requests`, `window` | a source went over a pre-authentication ceiling; once a window, and its refused requests leave no line of their own |
 | `provider_issuer_changed` | warning | `provider`, `old`, `new`, `links` | a server with `links` accounts bound to it now names another IdP - edited, or deleted and added again under its name (from the scheduled sweeper). If that is not the same directory moved, remove the links in *SSO Account Links* |
 | `credential_expiring` | warning | `provider`, `credential`, `subject`, `expires`, `days_left` | a certificate or client secret ends within 30 days (once a day each, from the scheduled sweeper) - see [Expiring credentials](#expiring-credentials) |

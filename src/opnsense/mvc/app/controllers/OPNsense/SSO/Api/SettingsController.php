@@ -11,6 +11,7 @@ namespace OPNsense\SSO\Api;
 
 use OPNsense\Base\ApiMutableModelControllerBase;
 use OPNsense\Core\Backend;
+use OPNsense\SSO\VpnProfileAudit;
 
 /**
  * Settings API for the OpenVPN web-auth profiles. The CRUD actions are the base class's
@@ -41,25 +42,34 @@ class SettingsController extends ApiMutableModelControllerBase
     /** POST /api/sso/settings/addProfile */
     public function addProfileAction()
     {
-        return $this->addBase('profile', 'vpn.profiles.profile');
+        return $this->audited(fn() => $this->addBase('profile', 'vpn.profiles.profile'));
     }
 
     /** POST /api/sso/settings/setProfile/$uuid */
     public function setProfileAction($uuid)
     {
-        return $this->setBase('profile', 'vpn.profiles.profile', $uuid);
+        return $this->audited(fn() => $this->setBase('profile', 'vpn.profiles.profile', $uuid));
     }
 
     /** POST /api/sso/settings/delProfile/$uuid */
     public function delProfileAction($uuid)
     {
-        return $this->delBase('vpn.profiles.profile', $uuid);
+        return $this->audited(fn() => $this->delBase('vpn.profiles.profile', $uuid));
     }
 
     /** POST /api/sso/settings/toggleProfile/$uuid */
     public function toggleProfileAction($uuid, $enabled = null)
     {
-        return $this->toggleBase('vpn.profiles.profile', $uuid, $enabled);
+        return $this->audited(fn() => $this->toggleBase('vpn.profiles.profile', $uuid, $enabled));
+    }
+
+    /** Run one of the grid helpers, and log what it changed in the saved profiles. */
+    private function audited(callable $action): array
+    {
+        $before = VpnProfileAudit::snapshot();
+        $result = $action();
+        VpnProfileAudit::report($before, VpnProfileAudit::snapshot(), (string)($this->getUserName() ?? ''));
+        return $result;
     }
 
     /** POST /api/sso/settings/reconfigure -- apply profiles and their OpenVPN wiring. */
