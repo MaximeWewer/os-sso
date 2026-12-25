@@ -23,7 +23,7 @@ class M1_0_7 extends BaseModelMigration
     public function run($model)
     {
         foreach ((new LocalAccountWriter())->sharedUids() as $uid => $names) {
-            syslog(LOG_WARNING, sprintf(
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                 'os-sso: uid %s is shared by the local accounts %s, which therefore share their group '
                 . 'memberships; SSO logins and SCIM refuse them until each has a uid of its own '
                 . '(see System > Access > SSO Diagnostics)',

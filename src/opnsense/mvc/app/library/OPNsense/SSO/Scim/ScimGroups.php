@@ -90,7 +90,7 @@ final class ScimGroups
             $group->addChild('gid', (string)$this->nextGid($cnf));
             $this->own($group, $display);
             $this->replaceMembers($group, $this->uidsFrom($body['members'] ?? []));
-            syslog(LOG_NOTICE, sprintf('os-sso scim: %s created group %s', $this->provider, $name));
+            \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso scim: %s created group %s', $this->provider, $name));
             AuditLog::event('scim_group_created', ['provider' => $this->provider, 'group' => $name]);
             $this->persist($name);
             return $this->toResource($group);
@@ -130,7 +130,7 @@ final class ScimGroups
             $this->disown($group);
             $dom = dom_import_simplexml($group);
             $dom->parentNode->removeChild($dom);
-            syslog(LOG_NOTICE, sprintf('os-sso scim: %s deleted group %s', $this->provider, $name));
+            \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso scim: %s deleted group %s', $this->provider, $name));
             AuditLog::event('scim_group_deleted', ['provider' => $this->provider, 'group' => $name]);
             $this->persist($name);
         });
@@ -329,7 +329,7 @@ final class ScimGroups
         }
         $members[] = $uid;
         $this->setMembers($group, $members);
-        syslog(LOG_NOTICE, sprintf('os-sso scim: added uid %s to group %s', $uid, (string)$group->name));
+        \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso scim: added uid %s to group %s', $uid, (string)$group->name));
         AuditLog::event('scim_member_added', [
             'provider' => $this->provider,
             'group' => (string)$group->name,
@@ -348,7 +348,7 @@ final class ScimGroups
             return false;
         }
         $this->setMembers($group, array_values(array_diff($members, [$uid])));
-        syslog(LOG_NOTICE, sprintf('os-sso scim: removed uid %s from group %s', $uid, (string)$group->name));
+        \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso scim: removed uid %s from group %s', $uid, (string)$group->name));
         AuditLog::event('scim_member_removed', [
             'provider' => $this->provider,
             'group' => (string)$group->name,

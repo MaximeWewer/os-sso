@@ -777,10 +777,10 @@ final class OidcProtocol implements ProtocolInterface
         try {
             $groups = $this->fetchOverageGroups($disco, $endpoint);
         } catch (\Throwable $e) {
-            syslog(LOG_WARNING, 'os-sso oidc: cannot resolve the group overage claim: ' . $e->getMessage());
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, 'os-sso oidc: cannot resolve the group overage claim: ' . $e->getMessage());
             return $claims;
         }
-        syslog(LOG_NOTICE, sprintf(
+        \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf(
             'os-sso oidc: resolved %d group(s) from the Entra overage claim',
             count($groups)
         ));
@@ -818,7 +818,7 @@ final class OidcProtocol implements ProtocolInterface
         $host = strtolower((string)(parse_url($endpoint, PHP_URL_HOST) ?? ''));
         if (stripos($endpoint, 'https://') !== 0 || !in_array($host, self::GRAPH_HOSTS, true)) {
             if ($endpoint !== '') {
-                syslog(LOG_WARNING, sprintf(
+                \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                     'os-sso oidc: refusing an overage endpoint outside Microsoft Graph (%s)',
                     preg_replace('/[^\x20-\x7e]/', '', $endpoint)
                 ));
@@ -880,7 +880,7 @@ final class OidcProtocol implements ProtocolInterface
                 : '';
         }
         if ($url !== '') {
-            syslog(LOG_WARNING, sprintf(
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                 'os-sso oidc: stopped following the group overage after %d pages',
                 self::MAX_OVERAGE_PAGES
             ));
@@ -1349,7 +1349,7 @@ final class OidcProtocol implements ProtocolInterface
             }
             if (!$this->assertIssuerMatches($doc)) {
                 // Once per fetch, not per login: the cached path below re-checks quietly.
-                syslog(LOG_WARNING, sprintf(
+                \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                     "os-sso oidc: configured issuer '%s' differs from the discovered '%s' only by "
                     . "a trailing slash; set the issuer to exactly '%s'",
                     $this->issuer,
@@ -1500,7 +1500,7 @@ final class OidcProtocol implements ProtocolInterface
         try {
             $f = $this->cacheFile($key);
         } catch (\RuntimeException $e) {
-            syslog(LOG_WARNING, 'os-sso oidc: cache disabled: ' . $e->getMessage());
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, 'os-sso oidc: cache disabled: ' . $e->getMessage());
             return;
         }
         @file_put_contents($f, json_encode($data), LOCK_EX);
@@ -1610,7 +1610,7 @@ final class OidcProtocol implements ProtocolInterface
         try {
             $resp = $this->userInfoRequest((string)$disco['userinfo_endpoint'], $accessToken, $tokenType);
         } catch (\Throwable $e) {
-            syslog(LOG_WARNING, 'os-sso oidc: the userinfo request failed: ' . $e->getMessage());
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, 'os-sso oidc: the userinfo request failed: ' . $e->getMessage());
             return [];
         }
         $json = json_decode($resp, true);
@@ -1620,7 +1620,7 @@ final class OidcProtocol implements ProtocolInterface
         try {
             return $this->decodeSignedUserInfo($disco, trim($resp));
         } catch (\Throwable $e) {
-            syslog(LOG_WARNING, 'os-sso oidc: unusable userinfo response: ' . $e->getMessage());
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, 'os-sso oidc: unusable userinfo response: ' . $e->getMessage());
             return [];
         }
     }

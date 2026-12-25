@@ -763,7 +763,7 @@ final class SamlProtocol implements ProtocolInterface
         } catch (\Throwable $e) {
             // An encrypted NameID with no key, or a shape we cannot read: the local
             // logout below still happens, we just cannot widen it.
-            syslog(LOG_NOTICE, 'os-sso saml: cannot read the logout subject: ' . $e->getMessage());
+            \OPNsense\SSO\Syslog::write(LOG_NOTICE, 'os-sso saml: cannot read the logout subject: ' . $e->getMessage());
             return $empty;
         }
         return [

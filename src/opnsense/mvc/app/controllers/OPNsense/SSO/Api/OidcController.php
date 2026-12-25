@@ -341,7 +341,7 @@ class OidcController extends ApiControllerBase
             );
         } catch (\Throwable $e) {
             // A provider with no client key simply has no JWKS to publish.
-            syslog(LOG_NOTICE, 'os-sso oidc jwks: ' . $e->getMessage());
+            \OPNsense\SSO\Syslog::write(LOG_NOTICE, 'os-sso oidc jwks: ' . $e->getMessage());
             $this->response->setStatusCode(404, 'Not Found');
             return '';
         }
@@ -363,7 +363,7 @@ class OidcController extends ApiControllerBase
             RateLimiter::hit('oidc-request', $this->clientIp(), 120);
             $jwt = RequestObjectStore::get((string)$this->request->get('id'));
         } catch (\Throwable $e) {
-            syslog(LOG_NOTICE, 'os-sso oidc request object: ' . $e->getMessage());
+            \OPNsense\SSO\Syslog::write(LOG_NOTICE, 'os-sso oidc request object: ' . $e->getMessage());
             $jwt = null;
         }
         if ($jwt === null) {
@@ -402,13 +402,13 @@ class OidcController extends ApiControllerBase
                 $subject['sub'],
                 $subject['sid']
             );
-            syslog(LOG_NOTICE, sprintf(
+            \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf(
                 'os-sso oidc: back-channel logout from %s ended %d session(s)',
                 (string)$provider,
                 $ended
             ));
         } catch (\Throwable $e) {
-            syslog(LOG_ERR, 'os-sso oidc backchannel: ' . $e->getMessage());
+            \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso oidc backchannel: ' . $e->getMessage());
             $this->response->setStatusCode(400, 'Bad Request');
             return '';
         }
@@ -441,13 +441,13 @@ class OidcController extends ApiControllerBase
             );
             $sid = $protocol->frontChannelSid($_GET);
             $ended = SessionRegistry::destroyForSubject($protocol->getIssuer(), '', $sid);
-            syslog(LOG_NOTICE, sprintf(
+            \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf(
                 'os-sso oidc: front-channel logout from %s ended %d session(s)',
                 (string)$provider,
                 $ended
             ));
         } catch (\Throwable $e) {
-            syslog(LOG_ERR, 'os-sso oidc frontchannel: ' . $e->getMessage());
+            \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso oidc frontchannel: ' . $e->getMessage());
             $this->response->setStatusCode(400, 'Bad Request');
             return '';
         }
@@ -480,7 +480,7 @@ class OidcController extends ApiControllerBase
                 );
             }
         } catch (\Throwable $e) {
-            syslog(LOG_ERR, 'os-sso oidc logout: ' . $e->getMessage());
+            \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso oidc logout: ' . $e->getMessage());
         }
 
         SessionEstablisher::destroyCurrent();
@@ -555,7 +555,7 @@ class OidcController extends ApiControllerBase
         }
         $token = $protocol->getLastRefreshToken();
         if ($token === '') {
-            syslog(LOG_WARNING, sprintf(
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                 "os-sso: '%s' revalidates its sessions but the IdP issued no refresh token "
                     . '(offline_access scope?): this session will not be revalidated',
                 $provider
@@ -641,7 +641,7 @@ class OidcController extends ApiControllerBase
     {
         // Detail goes to the log only; the unauthenticated caller gets a generic
         // message (avoid reflecting internal error text).
-        syslog(LOG_ERR, 'os-sso oidc: ' . $e->getMessage());
+        \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso oidc: ' . $e->getMessage());
         AuditLog::event('login_failure', [
             'protocol' => 'oidc',
             'provider' => (string)($this->request->get('provider') ?? ''),

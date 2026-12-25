@@ -143,7 +143,7 @@ final class GroupMapper
                 $targets[$groupName] === 'idp'
                 && !Privilege::acceptsImplicitDirectoryMembership($group)
             ) {
-                syslog(LOG_WARNING, sprintf(
+                \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                     "os-sso: ignoring unmapped IdP group '%s' -> ACL-bearing OPNsense group '%s' " .
                     "(configure an explicit mapping or default group to allow)",
                     $groupName,
@@ -227,7 +227,7 @@ final class GroupMapper
             if ($origin === 'idp' || isset($existing[$name])) {
                 continue;
             }
-            syslog(LOG_WARNING, sprintf(
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                 "os-sso: %s group '%s' does not exist on this firewall, nothing was granted for it " .
                 "(groups are never created automatically -- add it under System > Access > Groups)",
                 $origin === 'explicit' ? 'mapped' : 'default',
@@ -261,7 +261,7 @@ final class GroupMapper
                 continue;
             }
             if (Privilege::isPrivilegedGroup($group) && $this->isLastEnabledMember($group, $uid)) {
-                syslog(LOG_WARNING, sprintf(
+                \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                     "os-sso: keeping uid %s in privileged group '%s' (would remove its last member)",
                     $uid,
                     (string)$group->name
@@ -315,7 +315,7 @@ final class GroupMapper
         $members[] = $uid;
         GroupMembers::set($group, $members);
 
-        syslog(LOG_NOTICE, sprintf(
+        \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf(
             "os-sso: linked uid %s to group %s",
             $uid,
             (string)$group->name
@@ -331,7 +331,7 @@ final class GroupMapper
             return false; // not a member
         }
         GroupMembers::set($group, array_values(array_diff($members, [$uid])));
-        syslog(LOG_NOTICE, sprintf(
+        \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf(
             "os-sso: removed uid %s from group %s (reconcile)",
             $uid,
             (string)$group->name

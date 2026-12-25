@@ -26,7 +26,7 @@ try {
         exit((new VpnDeviceFlow())->poll($argv[2]) ? 0 : 1);
     }
 } catch (\Throwable $e) {
-    syslog(LOG_WARNING, 'os-sso vpn device flow: ' . $e->getMessage());
+    \OPNsense\SSO\Syslog::write(LOG_WARNING, 'os-sso vpn device flow: ' . $e->getMessage());
     fwrite(STDERR, 'os-sso vpn device flow: ' . $e->getMessage() . "\n");
     exit(1);
 }

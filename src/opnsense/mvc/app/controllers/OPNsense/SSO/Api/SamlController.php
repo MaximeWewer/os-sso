@@ -497,7 +497,7 @@ class SamlController extends ApiControllerBase
             $ended += SessionRegistry::destroyForSubject($issuer, $nameId, (string)$index);
         }
         if ($ended > 0) {
-            syslog(LOG_NOTICE, sprintf('os-sso saml: single logout ended %d session(s)', $ended));
+            \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso saml: single logout ended %d session(s)', $ended));
         }
     }
 
@@ -714,7 +714,7 @@ class SamlController extends ApiControllerBase
     {
         // Detail goes to the log only; the unauthenticated caller gets a generic
         // message (avoid reflecting internal error text).
-        syslog(LOG_ERR, 'os-sso saml: ' . $e->getMessage());
+        \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso saml: ' . $e->getMessage());
         AuditLog::event('login_failure', [
             'protocol' => 'saml',
             'provider' => (string)($this->request->get('provider') ?? ''),

@@ -64,7 +64,7 @@ final class SessionSweeperJob
             (new Backend())->configdRun('cron restart');
             return true;
         } catch (\Throwable $e) {
-            syslog(LOG_WARNING, 'os-sso: could not schedule the session sweeper: ' . $e->getMessage());
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, 'os-sso: could not schedule the session sweeper: ' . $e->getMessage());
             return false;
         }
     }

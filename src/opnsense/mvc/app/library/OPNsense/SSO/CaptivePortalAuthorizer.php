@@ -119,7 +119,7 @@ final class CaptivePortalAuthorizer
             );
         }
 
-        syslog(LOG_NOTICE, sprintf("os-sso cp: authorized '%s' in zone %s from %s", $username, $zoneId, $ip));
+        \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf("os-sso cp: authorized '%s' in zone %s from %s", $username, $zoneId, $ip));
         AuditLog::event('login_success', [
             'service' => 'portal',
             'provider' => $providerName,
@@ -275,14 +275,14 @@ final class CaptivePortalAuthorizer
         if ($session === '') {
             // "already AUTHORIZED": the address was on the network before this login, so
             // there is no session of ours to end and something else granted it.
-            syslog(LOG_WARNING, sprintf(
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                 "os-sso cp: could not record the grant for '%s' and it had no session of its own to end",
                 (string)$cpRes['username']
             ));
             return;
         }
         (new Backend())->configdpRun('captiveportal disconnect', [$session, 'os-sso: grant not recordable']);
-        syslog(LOG_WARNING, sprintf(
+        \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
             "os-sso cp: disconnected '%s' again -- the grant could not be recorded",
             (string)$cpRes['username']
         ));

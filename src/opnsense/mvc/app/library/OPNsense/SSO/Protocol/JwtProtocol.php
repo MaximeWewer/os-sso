@@ -280,7 +280,7 @@ final class JwtProtocol
         try {
             $f = $this->cacheFile($key);
         } catch (\RuntimeException $e) {
-            syslog(LOG_WARNING, 'os-sso jwt: cache disabled: ' . $e->getMessage());
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, 'os-sso jwt: cache disabled: ' . $e->getMessage());
             return;
         }
         @file_put_contents($f, json_encode($data), LOCK_EX);

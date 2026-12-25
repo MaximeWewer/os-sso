@@ -81,7 +81,7 @@ final class RateLimiter
             )) : [];
 
             if (count($hits) >= $limit) {
-                syslog(LOG_WARNING, sprintf(
+                \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                     'os-sso: rate limit reached for %s from %s (%d requests in %ds)',
                     $action,
                     preg_replace('/[^0-9a-fA-F.:]/', '', $clientIp),
@@ -146,7 +146,7 @@ final class RateLimiter
             return;
         }
         $warned = true;
-        syslog(LOG_WARNING, sprintf(
+        \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
             'os-sso: the rate limit on %s is NOT being applied -- %s',
             $action,
             $why

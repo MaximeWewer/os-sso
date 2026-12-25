@@ -207,7 +207,7 @@ class JwtController extends ApiControllerBase
 
     private function fail(\Throwable $e): string
     {
-        syslog(LOG_ERR, 'os-sso jwt: ' . $e->getMessage());
+        \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso jwt: ' . $e->getMessage());
         AuditLog::event('login_failure', [
             'protocol' => 'jwt',
             'provider' => (string)($this->request->get('provider') ?? ''),

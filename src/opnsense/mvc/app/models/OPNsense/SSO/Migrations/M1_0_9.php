@@ -34,7 +34,7 @@ class M1_0_9 extends BaseModelMigration
         AccountStamps::claimLegacy();
         foreach (Config::getInstance()->object()->system->user ?? [] as $user) {
             if (AccountStamps::value($user, 'sso_owned') !== '' && $writer->hasUsableLocalPassword($user)) {
-                syslog(LOG_WARNING, sprintf(
+                \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                     "os-sso: account '%s' is recorded as created by SSO but has a local password; if it was "
                     . 'created by hand after an SSO account was deleted, it may have inherited that account\'s '
                     . 'IdP binding: check it in System > Access > Users and System > Access > SSO Diagnostics',

@@ -587,7 +587,7 @@ final class ScimUsers
                 fn(array $entry) => (string)($entry['username'] ?? '') === $username,
                 'scim_deactivated'
             );
-            syslog(LOG_NOTICE, sprintf(
+            \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf(
                 'os-sso scim: deactivated %s, ended %d session(s)',
                 $username,
                 $ended

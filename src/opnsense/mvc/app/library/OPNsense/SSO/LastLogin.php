@@ -45,7 +45,7 @@ final class LastLogin
                 return $all;
             });
         } catch (\Throwable $e) {
-            syslog(LOG_WARNING, 'os-sso: could not record the last login: ' . $e->getMessage());
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, 'os-sso: could not record the last login: ' . $e->getMessage());
         }
     }
 

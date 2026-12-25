@@ -190,7 +190,7 @@ class DiagnosticsController extends ApiControllerBase
         }
         $ended = (int)$end();
         if ($ended > 0) {
-            syslog(LOG_NOTICE, sprintf(
+            \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf(
                 'os-sso: %d SSO session(s) ended from the diagnostics page by %s',
                 $ended,
                 (string)($this->session->get('Username') ?? 'an administrator')

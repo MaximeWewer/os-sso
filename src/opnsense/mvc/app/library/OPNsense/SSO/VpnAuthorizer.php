@@ -54,7 +54,7 @@ final class VpnAuthorizer
         if (($parts[0] ?? '') !== 'ok') {
             throw new \RuntimeException('VPN authorization failed: ' . $out);
         }
-        syslog(LOG_NOTICE, sprintf("os-sso vpn: authorized tunnel for '%s' from %s", $username, $ip));
+        \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf("os-sso vpn: authorized tunnel for '%s' from %s", $username, $ip));
         AuditLog::event('login_success', [
             'service' => 'vpn',
             'provider' => $provider,

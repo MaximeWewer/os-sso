@@ -55,7 +55,7 @@ final class SiteUrl
             return $scheme . '://' . $host;
         }
         if ($host !== '') {
-            syslog(LOG_WARNING, sprintf(
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                 'os-sso: ignoring unrecognised Host "%s" while building the base URL; ' .
                 'set the provider Base URL to the firewall public URL',
                 preg_replace('/[^\x20-\x7e]/', '', $host)

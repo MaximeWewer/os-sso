@@ -87,7 +87,7 @@ final class SessionRevalidator
         }
 
         foreach ($failures as $provider => [$count, $error]) {
-            syslog(LOG_WARNING, sprintf(
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                 "os-sso: could not revalidate %d session(s) with '%s': %s",
                 $count,
                 $provider,
@@ -153,7 +153,7 @@ final class SessionRevalidator
         if (!$kept) {
             // The session ended meanwhile, or its record cannot be written: with a
             // rotated token, the next sweep would read as a refusal. Say which.
-            syslog(LOG_WARNING, sprintf(
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                 "os-sso: revalidated a session of '%s' but could not keep its new refresh token",
                 (string)($entry['username'] ?? '')
             ));
@@ -177,7 +177,7 @@ final class SessionRevalidator
             // No login is started from here: the redirect URI does not matter.
             return [$auth, OidcProtocol::forServer($provider, $auth, '')];
         } catch (\Throwable $e) {
-            syslog(LOG_WARNING, sprintf("os-sso: cannot revalidate with '%s': %s", $provider, $e->getMessage()));
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf("os-sso: cannot revalidate with '%s': %s", $provider, $e->getMessage()));
             return null;
         }
     }

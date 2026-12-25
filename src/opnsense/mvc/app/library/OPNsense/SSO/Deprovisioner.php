@@ -69,7 +69,7 @@ final class Deprovisioner
                 // An account with a password of its own is somebody's local login as
                 // well, whatever binding it picked up: not the IdP's to switch off.
                 if ((new LocalAccountWriter())->hasUsableLocalPassword($node)) {
-                    syslog(LOG_WARNING, sprintf(
+                    \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                         "os-sso: NOT deprovisioning '%s' refused by %s -- it has a local password",
                         $username,
                         $identity->authServer
@@ -82,7 +82,7 @@ final class Deprovisioner
                     return false;
                 }
                 if (Privilege::isPrivilegedAccount($node)) {
-                    syslog(LOG_WARNING, sprintf(
+                    \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                         "os-sso: NOT deprovisioning privileged account '%s' refused by %s -- " .
                         "disable it by hand if that is what you want",
                         $username,
@@ -106,7 +106,7 @@ final class Deprovisioner
                     fn(array $entry) => (string)($entry['username'] ?? '') === $username,
                     'deprovisioned'
                 );
-                syslog(LOG_WARNING, sprintf(
+                \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                     "os-sso: disabled local account '%s' (refused by %s), ended %d session(s)",
                     $username,
                     $identity->authServer,
@@ -122,7 +122,7 @@ final class Deprovisioner
         } catch (\Throwable $e) {
             // Never let deprovisioning turn a clean refusal into a 500: the login is
             // being denied either way.
-            syslog(LOG_ERR, 'os-sso: deprovisioning failed: ' . $e->getMessage());
+            \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso: deprovisioning failed: ' . $e->getMessage());
             return false;
         }
     }
@@ -174,7 +174,7 @@ final class Deprovisioner
         }
         $accounts->setDisabled($node, false);
         $accounts->setField($node, self::DEPROVISIONED_FIELD, '');
-        syslog(LOG_NOTICE, sprintf(
+        \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf(
             "os-sso: re-enabled local account '%s' (deprovisioned earlier, the IdP allows it again)",
             (string)$node->name
         ));

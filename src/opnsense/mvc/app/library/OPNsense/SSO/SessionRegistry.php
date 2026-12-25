@@ -183,11 +183,11 @@ final class SessionRegistry
         try {
             $file = StateDir::path('sessions') . '/' . $handle . '.json';
         } catch (\RuntimeException $e) {
-            syslog(LOG_WARNING, 'os-sso: cannot record the session: ' . $e->getMessage());
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, 'os-sso: cannot record the session: ' . $e->getMessage());
             return false;
         }
         if (@file_put_contents($file, json_encode($entry), LOCK_EX) === false) {
-            syslog(LOG_WARNING, 'os-sso: cannot write the session record ' . $file);
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, 'os-sso: cannot write the session record ' . $file);
             return false;
         }
         @chmod($file, 0600);
@@ -293,7 +293,7 @@ final class SessionRegistry
                 if ($names !== [] && $killed === 0) {
                     // Reported, not retried: the tunnel may simply be gone already. But a
                     // revocation that reached nothing must not read as one that worked.
-                    syslog(LOG_WARNING, sprintf(
+                    \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                         "os-sso: revoking the VPN session of '%s' killed no tunnel (looked for %s)",
                         (string)($entry['username'] ?? ''),
                         implode(', ', array_map(fn($n) => "'" . trim($n) . "'", $names))
@@ -453,7 +453,7 @@ final class SessionRegistry
         } catch (\RuntimeException $e) {
             // Say so: everything here degrades to "no sessions known", which reads
             // exactly like "nothing to expire" in the sweeper's output.
-            syslog(LOG_WARNING, 'os-sso: the session registry is unreachable: ' . $e->getMessage());
+            \OPNsense\SSO\Syslog::write(LOG_WARNING, 'os-sso: the session registry is unreachable: ' . $e->getMessage());
             return [];
         }
         $out = [];

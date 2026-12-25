@@ -162,7 +162,7 @@ final class InactiveAccounts
                 fn(array $entry) => (string)($entry['username'] ?? '') === $row['user'],
                 'inactive'
             );
-            syslog(LOG_NOTICE, sprintf(
+            \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf(
                 "os-sso: disabled local account '%s': no SSO login since %s (limit %d days)",
                 $row['user'],
                 $row['last_login'],

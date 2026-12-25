@@ -33,7 +33,7 @@ use OPNsense\SSO\SessionRevalidator;
 // then end what is past its time.
 $asked = SessionRevalidator::run();
 if ($asked['revoked'] > 0) {
-    syslog(LOG_NOTICE, sprintf('os-sso: ended %d SSO session(s) the IdP no longer stands behind', $asked['revoked']));
+    \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso: ended %d SSO session(s) the IdP no longer stands behind', $asked['revoked']));
 }
 echo sprintf(
     "revalidated %d session(s): %d revoked, %d not reachable\n",
@@ -45,14 +45,14 @@ echo sprintf(
 // Elevated groups held past their step-up's time.
 $lowered = Elevation::expire();
 if ($lowered > 0) {
-    syslog(LOG_NOTICE, sprintf('os-sso: ended %d elevation(s) past their time', $lowered));
+    \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso: ended %d elevation(s) past their time', $lowered));
 }
 echo sprintf("ended %d elevation(s)\n", $lowered);
 
 // API keys a token exchange handed out, past their time.
 $deleted = ApiKeyRecords::expire();
 if ($deleted > 0) {
-    syslog(LOG_NOTICE, sprintf('os-sso: deleted %d exchanged API key(s) past their time', $deleted));
+    \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso: deleted %d exchanged API key(s) past their time', $deleted));
 }
 echo sprintf("deleted %d API key(s)\n", $deleted);
 
@@ -61,12 +61,12 @@ try {
     $idle = InactiveAccounts::sweep();
     echo sprintf("disabled %d inactive account(s)\n", $idle);
 } catch (\Throwable $e) {
-    syslog(LOG_ERR, 'os-sso: inactive account sweep failed: ' . $e->getMessage());
+    \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso: inactive account sweep failed: ' . $e->getMessage());
 }
 
 $killed = SessionRegistry::sweep();
 if ($killed > 0) {
-    syslog(LOG_NOTICE, sprintf('os-sso: ended %d expired SSO session(s)', $killed));
+    \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso: ended %d expired SSO session(s)', $killed));
 }
 echo sprintf("expired %d session(s)\n", $killed);
 
@@ -76,5 +76,5 @@ try {
     $warned = CredentialExpiry::report();
     echo sprintf("reported %d expiring credential(s)\n", $warned);
 } catch (\Throwable $e) {
-    syslog(LOG_ERR, 'os-sso: credential expiry check failed: ' . $e->getMessage());
+    \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso: credential expiry check failed: ' . $e->getMessage());
 }

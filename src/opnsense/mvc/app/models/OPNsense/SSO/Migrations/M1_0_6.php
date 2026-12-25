@@ -30,7 +30,7 @@ class M1_0_6 extends BaseModelMigration
         $backups = glob(self::BACKUPS) ?: [];
         rsort($backups); // config-<unix time>.xml: newest first
         foreach (AccountStamps::recover($backups) as $name) {
-            syslog(LOG_NOTICE, sprintf(
+            \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf(
                 "os-sso: restored the SSO binding of '%s' from a configuration backup (lost to issue #13)",
                 $name
             ));

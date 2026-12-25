@@ -58,6 +58,12 @@ Event names are stable; values are bare when they are a plain token and quoted
 otherwise, and control characters are stripped, so an IdP claim cannot forge a second
 line. Empty fields are left out.
 
+The plain `os-sso …` lines meant for troubleshooting go to the **system** log
+(**System ▸ Log Files ▸ General**) under the program `os-sso`, whichever process wrote
+them. os-sso hands its lines to syslog-ng itself rather than through `syslog(3)`: on
+OPNsense, lines a process writes through libc right after one another can be dropped,
+and an event must not be lost because core logged something a moment before it.
+
 | Event | Level | Fields | When |
 |---|---|---|---|
 | `login_success` | notice | `service` (`webgui`, `vpn`, `portal`), `provider`, `user`, `ip`, `zone` | an SSO login opened a door |
