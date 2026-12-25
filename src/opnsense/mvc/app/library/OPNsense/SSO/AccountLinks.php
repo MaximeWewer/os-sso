@@ -115,7 +115,7 @@ final class AccountLinks
     /**
      * Every binding on every account, for the page that manages them.
      *
-     * @return array<int,array{user:string,uid:string,provider:string,subject:string,privileged:bool,disabled:bool}>
+     * @return array<int,array{user:string,uid:string,provider:string,subject:string,privileged:bool,disabled:bool,last_login:int}>
      */
     public function all(): array
     {
@@ -130,6 +130,7 @@ final class AccountLinks
                     'subject' => $subject,
                     'privileged' => $this->accounts->isPrivileged($node),
                     'disabled' => !empty((string)($node->disabled ?? '')),
+                    'last_login' => LastLogin::of($node) ?? 0,
                 ];
             }
         }

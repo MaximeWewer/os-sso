@@ -56,6 +56,7 @@ class DiagnosticsController extends ApiControllerBase
                 'required_groups' => implode(', ', (array)$auth->ssoRequiredGroups),
                 'default_groups' => implode(', ', (array)$auth->ssoDefaultGroups),
                 'session_lifetime' => (int)($auth->ssoSessionLifetime ?? 0),
+                'inactive_days' => (int)trim((string)($server->sso_inactive_days ?? '')),
                 'scim' => !empty($auth->ssoScimEnabled),
                 'urls' => $this->urlsFor($type, $base, $name, !empty($auth->ssoScimEnabled)),
                 // Dated certificates and secrets, soonest first.

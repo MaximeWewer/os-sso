@@ -47,12 +47,14 @@
                     return '<tr><td>' + escapeHtml(link.user) + badges + '</td>'
                         + '<td>' + escapeHtml(link.provider) + '</td>'
                         + '<td><code>' + escapeHtml(link.subject) + '</code></td>'
+                        + '<td>' + (link.last_login ? escapeHtml(new Date(link.last_login * 1000).toLocaleString())
+                            : '<span class="text-muted">-</span>') + '</td>'
                         + '<td><button class="btn btn-default btn-xs unlink" data-user="' + escapeHtml(link.user)
                         + '" data-provider="' + escapeHtml(link.provider) + '"><i class="fa fa-chain-broken"></i> '
                         + {{ lang._("Unlink")|json_encode }} + '</button></td></tr>';
                 });
                 $('#links-body').html(rows.length ? rows.join('')
-                    : '<tr><td colspan="4" class="text-muted">' + {{ lang._("No account is linked to an IdP identity yet.")|json_encode }} + '</td></tr>');
+                    : '<tr><td colspan="5" class="text-muted">' + {{ lang._("No account is linked to an IdP identity yet.")|json_encode }} + '</td></tr>');
             });
         }
 
@@ -108,6 +110,7 @@
                     <th>{{ lang._('Account') }}</th>
                     <th>{{ lang._('Provider') }}</th>
                     <th>{{ lang._('IdP subject') }}</th>
+                    <th>{{ lang._('Last SSO login') }}</th>
                     <th></th>
                 </tr>
             </thead>

@@ -61,6 +61,9 @@
             if (provider.create_users) { out.push({{ lang._("auto-creates users")|json_encode }}); }
             if (provider.group_sync) { out.push({{ lang._("strict group sync")|json_encode }}); }
             if (provider.deprovision) { out.push({{ lang._("deprovisions on refusal")|json_encode }}); }
+            if (provider.inactive_days > 0) {
+                out.push({{ lang._("disables accounts unused for")|json_encode }} + ' ' + provider.inactive_days + ' ' + {{ lang._("days")|json_encode }});
+            }
             if (provider.scim) { out.push('<span class="text-success">' + {{ lang._("SCIM provisioning")|json_encode }} + '</span>'); }
             out.push(provider.session_lifetime > 0
                 ? {{ lang._("session lifetime:")|json_encode }} + ' ' + provider.session_lifetime + 's'
