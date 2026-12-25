@@ -153,18 +153,18 @@ device_attempt() { # <log> -> prints the verification link the client was shown
         grep -q 'CR_TEXT:' "$1" 2>/dev/null && break
         sleep 1
     done
-    grep -o 'CR_TEXT:[^:]*:.*' "$1" | head -1 | grep -o 'https://[^ ]*user_code=[A-Z0-9-]*'
+    grep -o 'CR_TEXT:[^:]*:.*' "$1" | head -1 | grep -oE 'https://[^ ]*[?&](user_code|code)=[A-Za-z0-9-]+'
 }
 
 echo ">>> case device: a client without a browser signs in with a device code"
 vm "php /home/vagrant/os-sso/test/vagrant/set_vpn_settings.php device_flow=1" >/dev/null
 LINK=$(device_attempt "$W/vpn-device.log")
 case "$LINK" in
-    https://*user_code=*) ok "the client is shown a page and a code" ;;
+    https://*code=*) ok "the client is shown a page and a code" ;;
     *) ko "no device code in the client's log ($(grep -c AUTH_FAILED "$W/vpn-device.log") AUTH_FAILED lines)" ;;
 esac
 if [ -n "$LINK" ]; then
-    STATUS=$(python3 lib/kc_device.py "$LINK" "$IDP_USER" "$IDP_PASS" 2>"$W/device.err")
+    STATUS=$(python3 lib/kc_device.py "$LINK" "$IDP_USER" "$IDP_PASS" --idp "$IDP" 2>"$W/device.err")
     [ "$STATUS" = "200" ] && ok "the code is approved at the IdP from another device" \
         || ko "approval returned $STATUS ($(cat "$W/device.err"))"
     for _ in $(seq 1 30); do
@@ -178,8 +178,17 @@ fi
 kill "$(cat "$W/vpn.pid")" 2>/dev/null; rm -f "$W/vpn.pid"
 
 echo ">>> case device: a code refused at the IdP refuses the tunnel at once"
-LINK=$(device_attempt "$W/vpn-deny.log")
-if [ -n "$LINK" ]; then
+if [ "$IDP" != keycloak ]; then
+    # The Authentik lab authorizes through implicit consent: there is no screen on which
+    # to say no, so a refusal cannot be played there.
+    echo "  SKIP refusal: $IDP's lab flow has no consent screen to refuse on"
+    LINK=skip
+else
+    LINK=$(device_attempt "$W/vpn-deny.log")
+fi
+if [ "$LINK" = skip ]; then
+    :
+elif [ -n "$LINK" ]; then
     python3 lib/kc_device.py "$LINK" "$IDP_USER" "$IDP_PASS" deny >/dev/null 2>&1
     for _ in $(seq 1 30); do
         grep -q 'AUTH_FAILED' "$W/vpn-deny.log" 2>/dev/null && break
