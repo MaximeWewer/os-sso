@@ -125,7 +125,9 @@ class OidcController extends ApiControllerBase
 
             $protocol = $this->protocolFor($provider, $auth, $stepUp);
             $returnUrl = (string)($this->request->get('url') ?? '/');
-            $url = $protocol->startLogin($returnUrl);
+            // Set by the e-mail box of the sign-in page (DiscoveryController); a plain
+            // address only, anything else is dropped rather than sent to the IdP.
+            $url = $protocol->startLogin($returnUrl, (string)($this->request->get('login_hint') ?? ''));
 
             // Validated here, at the door: the portal page filters it too, but a
             // crafted login link never goes through the portal page.

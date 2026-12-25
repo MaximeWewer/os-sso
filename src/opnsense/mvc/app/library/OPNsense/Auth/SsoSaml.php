@@ -499,6 +499,17 @@ class SsoSaml extends Local implements IAuthConnector
                     . 'not accept as a group name ("VPN Users") is kept for SCIM and becomes VPN_Users here.'),
                 'type' => 'checkbox',
             ],
+            'sso_email_domains' => [
+                'name' => gettext('E-mail domains'),
+                'help' => gettext('Optional, comma separated (corp.example, example.org). When any provider '
+                    . 'lists domains, the WebGUI and captive-portal sign-in pages show an e-mail box, and '
+                    . 'the domain of the address typed there - or a subdomain of it - picks this provider; '
+                    . 'an OpenID Connect IdP also receives the address as login_hint. Only routes the '
+                    . 'browser: who may sign in is still decided below. Works with a hidden login button. '
+                    . 'A domain listed by two providers goes to one of them only (SSO Diagnostics says so).'),
+                'type' => 'text',
+                'validate' => fn($v) => \OPNsense\SSO\HomeRealm::validateDomains($v),
+            ],
             'sso_button_label' => [
                 'name' => gettext('Login button label'),
                 'help' => gettext('Text shown on the login-page button (defaults to the server name).'),

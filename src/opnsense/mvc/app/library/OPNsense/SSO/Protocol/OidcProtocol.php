@@ -209,7 +209,12 @@ final class OidcProtocol implements ProtocolInterface
         JWT::$leeway = self::LEEWAY;
     }
 
-    public function startLogin(string $returnUrl): string
+    /**
+     * @param string $loginHint the address the person typed on the sign-in page, so the
+     *        IdP can skip asking for it again (OIDC Core 3.1.2.1); only a plain address
+     *        is passed on
+     */
+    public function startLogin(string $returnUrl, string $loginHint = ''): string
     {
         $disco = $this->discover();
 
@@ -242,6 +247,10 @@ final class OidcProtocol implements ProtocolInterface
             $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
             $params['code_challenge'] = $challenge;
             $params['code_challenge_method'] = 'S256';
+        }
+        $loginHint = \OPNsense\SSO\HomeRealm::loginHint($loginHint);
+        if ($loginHint !== '') {
+            $params['login_hint'] = $loginHint;
         }
         if ($this->maxAge > 0) {
             // Ask the IdP to re-authenticate anyone whose session there is older than
