@@ -10,6 +10,7 @@ namespace OPNsense\SSO\Api;
 use OPNsense\Auth\AuthenticationFactory;
 use OPNsense\Base\ApiControllerBase;
 use OPNsense\SSO\AuditLog;
+use OPNsense\SSO\NormalizedIdentity;
 use OPNsense\SSO\AccessPolicy;
 use OPNsense\SSO\IdentityMapper;
 use OPNsense\SSO\GroupMapper;
@@ -39,6 +40,12 @@ use OPNsense\SSO\Protocol\OidcProtocol;
  */
 class OidcController extends ApiControllerBase
 {
+    /**
+     * The identity the IdP vouched for, once verified: a login refused after that point
+     * logs who it was, so an operator can link the account by hand (SSO Account Links).
+     */
+    private ?NormalizedIdentity $verified = null;
+
     public function doAuth()
     {
         return true;
@@ -170,6 +177,7 @@ class OidcController extends ApiControllerBase
             $protocol = $this->protocolFor($provider, $auth);
 
             $identity = $protocol->handleCallback($response);
+            $this->verified = $identity;
             $identity->authServer = (string)$provider;
 
             $cp = (string)($flow['cp'] ?? '');
@@ -615,6 +623,8 @@ class OidcController extends ApiControllerBase
             'protocol' => 'oidc',
             'provider' => (string)($this->request->get('provider') ?? ''),
             'ip' => $this->clientIp(),
+            'user' => $this->verified?->username,
+            'subject' => $this->verified?->subject,
             'reason' => $e->getMessage(),
         ], LOG_WARNING);
         $this->response->setStatusCode(400, 'Bad Request');

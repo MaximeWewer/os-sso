@@ -10,6 +10,7 @@ namespace OPNsense\SSO\Api;
 use OPNsense\Auth\AuthenticationFactory;
 use OPNsense\Base\ApiControllerBase;
 use OPNsense\SSO\AuditLog;
+use OPNsense\SSO\NormalizedIdentity;
 use OPNsense\SSO\AccessPolicy;
 use OPNsense\SSO\IdentityMapper;
 use OPNsense\SSO\GroupMapper;
@@ -40,6 +41,12 @@ use OPNsense\SSO\Protocol\JwtProtocol;
  */
 class JwtController extends ApiControllerBase
 {
+    /**
+     * The identity the IdP vouched for, once verified: a login refused after that point
+     * logs who it was, so an operator can link the account by hand (SSO Account Links).
+     */
+    private ?NormalizedIdentity $verified = null;
+
     public function doAuth()
     {
         return true;
@@ -106,6 +113,7 @@ class JwtController extends ApiControllerBase
                 'groups_claim' => $auth->ssoGroupsClaim,
             ]);
             $identity = $protocol->verify($token);
+            $this->verified = $identity;
             $identity->authServer = (string)$this->request->get('provider');
 
             // Provider-level door policy, before any local account is touched or created.
@@ -215,6 +223,8 @@ class JwtController extends ApiControllerBase
             'protocol' => 'jwt',
             'provider' => (string)($this->request->get('provider') ?? ''),
             'ip' => $this->clientIp(),
+            'user' => $this->verified?->username,
+            'subject' => $this->verified?->subject,
             'reason' => $e->getMessage(),
         ], LOG_WARNING);
         $this->response->setStatusCode(400, 'Bad Request');
