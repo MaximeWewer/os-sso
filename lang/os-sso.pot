@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: os-sso\n"
 "Report-Msgid-Bugs-To: https://github.com/MaximeWewer/os-sso/issues\n"
-"POT-Creation-Date: 2026-12-25 12:55+0100\n"
+"POT-Creation-Date: 2026-12-25 13:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -32,87 +32,87 @@ msgstr ""
 msgid "unknown SSO provider"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:168
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:189
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:170
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:191
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/LinksController.php:61
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SettingsController.php:70
 msgid "POST required"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:240
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:242
 msgid "manual configuration"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:250
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:252
 msgid "metadata document"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:250
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:252
 msgid "metadata document (signature verified)"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:263
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:265
 msgid "static public key"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:271
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:273
 msgid "JWKS endpoint"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:316
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:318
 msgid "Redirect / callback"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:317
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:319
 msgid "Back-channel logout"
 msgstr ""
 
 #. Entra ID only offers this one (no back-channel); register it there.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:319
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:321
 msgid "Front-channel logout"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:320
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:322
 msgid "Post-logout redirect"
 msgstr ""
 
 #. Only of interest with private_key_jwt, but cheap to always show:
 #. it is where the IdP reads our client public key from.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:323
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:325
 msgid "Client JWKS"
 msgstr ""
 
 #. Only with a request object by reference; Keycloak wants it registered.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:325
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:327
 msgid "Request object URI"
 msgstr ""
 
 #. What the login button opens; the way in when the button is hidden,
 #. and the "initiate login URI" an IdP app launcher wants.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:328
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:336
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:330
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:338
 msgid "Login (direct link)"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:333
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:335
 msgid "ACS"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:334
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:336
 msgid "EntityID / metadata"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:335
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:337
 msgid "SLO"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:340
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:342
 msgid "Forward-auth login"
 msgstr ""
 
 #. One base URL for every provider: the bearer token is what says which
 #. one a request belongs to.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:346
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:348
 msgid "SCIM base URL"
 msgstr ""
 
@@ -134,7 +134,7 @@ msgid "Login successful, redirecting..."
 msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:231
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:632
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:626
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:707
 msgid "SSO login failed. See the firewall system log for details."
 msgstr ""
@@ -432,22 +432,22 @@ msgid ""
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:195
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:330
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:332
 msgid "Username claim"
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:196
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:331
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:333
 msgid "Claim mapped to the local username, e.g. preferred_username or email."
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:201
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:336
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:338
 msgid "Groups claim"
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:202
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:337
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:339
 msgid ""
 "Claim listing the user's groups/roles (array, or comma/space separated). Dot "
 "notation reaches a nested claim, which is where most IdPs actually put them "
@@ -456,13 +456,13 @@ msgid ""
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:211
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:346
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:348
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:325
 msgid "Maximum session lifetime (s)"
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:212
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:347
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:349
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:326
 msgid ""
 "End the access this long after login whatever the user is doing, unlike the "
@@ -475,19 +475,19 @@ msgid ""
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:221
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:356
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:358
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:335
 msgid "Maximum session lifetime must be a number of seconds (0 = disabled)."
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:224
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:389
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:403
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:368
 msgid "Automatic user creation"
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:225
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:390
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:404
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:369
 msgid ""
 "Discouraged on a firewall. Persists new users to config.xml with no local "
@@ -495,13 +495,13 @@ msgid ""
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:230
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:395
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:409
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:374
 msgid "Strict account binding"
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:231
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:396
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:410
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:375
 msgid ""
 "Only let this provider bind to a local account that no OTHER provider has "
@@ -515,13 +515,13 @@ msgid ""
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:242
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:407
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:421
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:386
 msgid "Required groups"
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:243
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:408
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:422
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:387
 msgid ""
 "Access gate: comma separated IdP group names, at least one of which the user "
@@ -532,13 +532,13 @@ msgid ""
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:250
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:415
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:429
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:394
 msgid "Deprovision on refused login"
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:251
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:416
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:430
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:395
 msgid ""
 "When a login is refused by the required groups above, also disable the local "
@@ -550,25 +550,25 @@ msgid ""
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:259
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:424
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:438
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:403
 msgid "Default groups"
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:260
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:425
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:439
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:404
 msgid "Comma separated OPNsense groups granted to mapped users."
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:264
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:429
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:443
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:408
 msgid "Group mapping"
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:265
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:430
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:444
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:409
 msgid ""
 "Optional explicit IdP-group to OPNsense-group map, comma separated as "
@@ -578,13 +578,13 @@ msgid ""
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:272
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:437
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:451
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:416
 msgid "Strict group sync"
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:273
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:438
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:452
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:417
 msgid ""
 "Reconcile group membership on every login: remove the user from groups os-"
@@ -595,13 +595,13 @@ msgid ""
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:281
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:446
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:460
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:425
 msgid "Enable SCIM provisioning"
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:282
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:447
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:461
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:426
 msgid ""
 "Let this IdP push account lifecycle to the firewall over SCIM 2.0, instead "
@@ -612,13 +612,13 @@ msgid ""
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:289
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:454
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:468
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:433
 msgid "SCIM bearer token"
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:290
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:455
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:469
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:434
 msgid ""
 "Shared secret the IdP presents as \"Authorization: Bearer ...\". It is the "
@@ -627,19 +627,19 @@ msgid ""
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:295
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:460
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:474
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:439
 msgid "The SCIM token should be at least 32 characters."
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:298
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:463
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:477
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:442
 msgid "SCIM source IPs/CIDRs"
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:299
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:464
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:478
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:443
 msgid ""
 "Comma separated addresses the IdP connects from. REQUIRED when SCIM is "
@@ -649,13 +649,13 @@ msgid ""
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:306
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:471
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:485
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:450
 msgid "SCIM may create groups"
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:307
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:472
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:486
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:451
 msgid ""
 "Let this IdP create groups over SCIM (Entra group provisioning, Okta Push "
@@ -667,19 +667,19 @@ msgid ""
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:315
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:480
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:494
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:459
 msgid "Login button label"
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:316
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:481
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:495
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:460
 msgid "Text shown on the login-page button (defaults to the server name)."
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:320
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:485
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:499
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:464
 msgid "Hide login button"
 msgstr ""
@@ -693,7 +693,7 @@ msgid ""
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:327
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:503
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:517
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:482
 msgid "Default landing URL"
 msgstr ""
@@ -705,46 +705,46 @@ msgid ""
 msgstr ""
 
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoJwt.php:333
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:510
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:524
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:489
 msgid "Landing URL must be a same-site path starting with \"/\"."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:73
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:74
 #: src/opnsense/mvc/app/models/OPNsense/SSO/Settings.xml:45
 msgid "OpenID Connect"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:139
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:141
 msgid "Set the redirect/callback URL at the IdP to"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:144
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:146
 msgid "Issuer URL"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:145
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:147
 msgid ""
 "OIDC issuer base URL (the part before /.well-known/openid-configuration)."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:150
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:152
 msgid "Issuer must be a valid https URL."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:153
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:155
 msgid "Client ID"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:155
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:157
 msgid "Client ID is required."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:158
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:160
 msgid "Client Secret"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:159
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:161
 msgid ""
 "Secret of the confidential client created at the IdP. Public clients are not "
 "supported. Leave empty only when the client authentication method below is "
@@ -752,57 +752,57 @@ msgid ""
 "a method that does need one refuses the login at run time if it is missing."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:166
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:168
 msgid "Scopes"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:167
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:169
 msgid "Comma separated. \"openid\" is required."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:172
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:174
 msgid "Use PKCE (S256)"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:173
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:175
 msgid ""
 "Proof Key for Code Exchange. Recommended; keep enabled unless the IdP does "
 "not support it."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:179
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:181
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:259
 msgid "Maximum authentication age (s)"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:180
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:182
 msgid ""
 "Send max_age so the IdP re-authenticates anyone whose session there is older "
 "than this, and refuse the login if the returned auth_time says otherwise. 0 "
 "disables it (the IdP session is then accepted whatever its age)."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:186
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:188
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:267
 msgid "Maximum authentication age must be a number of seconds (0 = disabled)."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:189
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:191
 msgid "Use form_post response mode"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:190
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:192
 msgid ""
 "Ask the IdP to POST the authorization response instead of putting the code "
 "in the callback URL, keeping it out of browser history, Referer headers and "
 "proxy logs. Enable only if the IdP supports response_mode=form_post."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:196
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:198
 msgid "Pushed authorization requests (PAR)"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:197
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:199
 msgid ""
 "Send the authorization request to the IdP over the back channel and put only "
 "an opaque reference in the browser URL (RFC 9126). Nothing in between - "
@@ -812,11 +812,11 @@ msgid ""
 "automatically, whatever this box says, when the IdP declares it requires PAR."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:206
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:208
 msgid "Signed request object (JAR)"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:207
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:209
 msgid ""
 "Send the authorization request as a JWT signed with the client private key "
 "below (RFC 9101), so the IdP knows it is untouched and comes from this "
@@ -825,11 +825,11 @@ msgid ""
 "diagnostics page. Combines with PAR."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:214
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:216
 msgid "Request object by reference"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:215
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:217
 msgid ""
 "With a signed request object and without PAR: put only a link to it in the "
 "browser URL (request_uri, RFC 9101) and let the IdP fetch it from the "
@@ -838,11 +838,11 @@ msgid ""
 "registered: it is listed on the diagnostics page."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:222
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:224
 msgid "Signed authorization response (JARM)"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:223
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:225
 msgid ""
 "Ask the IdP to return the code in a JWT it signs (JWT Secured Authorization "
 "Response Mode), verified with its keys before anything in it is used: the "
@@ -851,11 +851,11 @@ msgid ""
 "response is refused."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:230
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:232
 msgid "DPoP-bound access token"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:231
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:233
 msgid ""
 "Bind the access token to a key the firewall holds (DPoP, RFC 9449), so the "
 "token alone is useless to anyone who intercepts it. The key is generated per "
@@ -863,11 +863,11 @@ msgid ""
 "supports DPoP."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:237
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:239
 msgid "Required authentication context (acr)"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:238
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:240
 msgid ""
 "Comma separated authentication context class references, in preference order "
 "- typically the one your IdP uses for MFA. They are sent as acr_values AND "
@@ -877,11 +877,11 @@ msgid ""
 "Empty accepts whatever context the IdP used."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:247
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:249
 msgid "Extra authorization parameters"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:248
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:250
 msgid ""
 "Optional \"key=value\" pairs, comma separated, appended to the authorization "
 "request (e.g. \"prompt=login, ui_locales=fr\"). Parameters that carry the "
@@ -890,11 +890,11 @@ msgid ""
 "verify what comes back."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:255
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:257
 msgid "Requested claims"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:256
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:258
 msgid ""
 "Optional OIDC \"claims\" request parameter, as JSON: the individual claims "
 "to return in the ID token and/or from userinfo, e.g. {\"id_token\": "
@@ -903,17 +903,17 @@ msgid ""
 "accepted."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:263
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:265
 msgid ""
 "Requested claims must be a JSON object with only \"id_token\" and/or "
 "\"userinfo\" objects."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:267
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:269
 msgid "Client authentication method"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:268
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:270
 msgid ""
 "How this firewall proves it is the client when it calls the token endpoint. "
 "\"auto\" picks client_secret_basic or client_secret_post from the IdP "
@@ -925,26 +925,26 @@ msgid ""
 "the credential)."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:279
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:281
 msgid "Client authentication method must be \"auto\" or one of: "
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:283
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:285
 msgid "Assertion signing algorithm"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:284
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:286
 msgid ""
 "Algorithm signing the client assertion. private_key_jwt: RS256, RS384, "
 "RS512, ES256 or ES384, matching the private key type. client_secret_jwt: "
 "HS256, HS384 or HS512. Ignored by the other methods."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:291
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:293
 msgid "Client private key (PEM)"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:292
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:294
 msgid ""
 "Private key signing the assertion for private_key_jwt. Register its public "
 "half at the IdP - either paste it there, or point the IdP JWKS URL at "
@@ -952,41 +952,41 @@ msgid ""
 "serves the public key derived from this one (never the private part)."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:299
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:301
 msgid "Client key ID (kid)"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:300
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:302
 msgid ""
 "Optional. Goes in the assertion header so an IdP holding several of our "
 "public keys knows which one to verify with - which is what makes a key "
 "rollover possible without an outage."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:306
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:308
 msgid "Mutual-TLS client certificate (PEM)"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:307
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:309
 msgid ""
 "Certificate presented to the token endpoint for tls_client_auth or "
 "self_signed_tls_client_auth. RFC 8705: when the IdP publishes "
 "mtls_endpoint_aliases, the aliased token endpoint is used automatically."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:313
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:315
 msgid "Mutual-TLS private key (PEM)"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:314
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:316
 msgid "Private key of the certificate above."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:318
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:320
 msgid "Follow Entra ID group overage"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:319
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:321
 msgid ""
 "Entra ID stops sending the groups claim once a user is in more than about "
 "200 groups, replacing it with a pointer to Microsoft Graph. Enable this to "
@@ -999,12 +999,31 @@ msgid ""
 "are ever called."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:359
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:361
+msgid "Revalidate sessions every (minutes)"
+msgstr ""
+
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:362
+msgid ""
+"Ask the IdP again, with the refresh token of the login, whether it still "
+"stands behind each session this provider opened (WebGUI, portal and VPN). A "
+"refused refresh, another subject or the loss of every required group ends "
+"the session; an IdP that cannot be reached ends nothing and is logged. "
+"Checked by the session sweeper, which runs every 10 minutes. Needs a refresh "
+"token: add offline_access to the scopes for Entra ID, Okta or Authentik "
+"(Keycloak issues one by default). Empty = off."
+msgstr ""
+
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:370
+msgid "Revalidation interval must be a whole number of minutes."
+msgstr ""
+
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:373
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:338
 msgid "Portal time by group"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:360
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:374
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:339
 msgid ""
 "Captive portal only. How long a client may stay, and when it may come in, by "
@@ -1016,12 +1035,12 @@ msgid ""
 "no limit of ours (the zone timeouts still apply)."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:370
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:384
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:349
 msgid "Portal duration claim"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:371
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:385
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:350
 msgid ""
 "Captive portal only. A claim or attribute carrying the session duration in "
@@ -1029,12 +1048,12 @@ msgid ""
 "When both this and a group rule apply, the shorter wins."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:377
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:391
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:356
 msgid "Applies to"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:378
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:392
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:357
 msgid ""
 "Where this provider may be used, comma separated: \"webgui\", \"portal\" "
@@ -1046,24 +1065,24 @@ msgid ""
 "directory to the WebGUI."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:386
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:400
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:365
 msgid "Applies to accepts only: "
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:486
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:500
 msgid ""
 "Do not offer this provider on the WebGUI login page. Logins started "
 "elsewhere still work: a link to its login URL (Diagnostics lists it) or the "
 "IdP's app launcher. Unticking webgui in Applies to would refuse those too."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:492
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:506
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:471
 msgid "Base URL"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:493
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:507
 msgid ""
 "Public base URL of this firewall (https://host[:port]) used to build the "
 "OIDC redirect/callback URL registered at the IdP (and the post-logout URL). "
@@ -1072,12 +1091,12 @@ msgid ""
 "reverse proxy or port-forward)."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:500
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:514
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:479
 msgid "Base URL is required and must be a valid https URL."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:504
+#: src/opnsense/mvc/app/library/OPNsense/Auth/SsoOidc.php:518
 #: src/opnsense/mvc/app/library/OPNsense/Auth/SsoSaml.php:483
 msgid ""
 "Same-site relative path where users land after a successful WebGUI login "
@@ -1886,17 +1905,21 @@ msgid "Revocations that found no tunnel"
 msgstr ""
 
 #: src/opnsense/www/js/widgets/Metadata/SSO.xml:15
-msgid "No refused login in the last 24 hours."
+msgid "IdP not reachable to revalidate"
 msgstr ""
 
 #: src/opnsense/www/js/widgets/Metadata/SSO.xml:16
-msgid "Login refused"
+msgid "No refused login in the last 24 hours."
 msgstr ""
 
 #: src/opnsense/www/js/widgets/Metadata/SSO.xml:17
-msgid "Rate limit reached"
+msgid "Login refused"
 msgstr ""
 
 #: src/opnsense/www/js/widgets/Metadata/SSO.xml:18
+msgid "Rate limit reached"
+msgstr ""
+
+#: src/opnsense/www/js/widgets/Metadata/SSO.xml:19
 msgid "SCIM request refused"
 msgstr ""

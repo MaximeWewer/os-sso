@@ -23,6 +23,20 @@ require_once 'config.inc';
 require_once 'util.inc';
 
 use OPNsense\SSO\SessionRegistry;
+use OPNsense\SSO\SessionRevalidator;
+
+// First ask the IdPs that revalidate whether they still stand behind their sessions,
+// then end what is past its time.
+$asked = SessionRevalidator::run();
+if ($asked['revoked'] > 0) {
+    syslog(LOG_NOTICE, sprintf('os-sso: ended %d SSO session(s) the IdP no longer stands behind', $asked['revoked']));
+}
+echo sprintf(
+    "revalidated %d session(s): %d revoked, %d not reachable\n",
+    $asked['asked'],
+    $asked['revoked'],
+    $asked['failed']
+);
 
 $killed = SessionRegistry::sweep();
 if ($killed > 0) {

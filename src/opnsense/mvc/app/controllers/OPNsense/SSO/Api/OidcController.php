@@ -213,7 +213,7 @@ class OidcController extends ApiControllerBase
                     'sub' => $identity->subject,
                     'sid' => $protocol->getLastSessionId(),
                     'lifetime' => (int)$auth->ssoSessionLifetime,
-                ]);
+                ] + $this->revalidation($auth, $protocol, (string)$provider));
                 session_write_close();
                 // This page bounces off-site; our own URL holds the code and state.
                 $this->html("'self'", false, ['Referrer-Policy' => 'no-referrer']);
@@ -251,7 +251,7 @@ class OidcController extends ApiControllerBase
                     'sid' => $protocol->getLastSessionId(),
                     'vpn_cn' => $commonName,
                     'lifetime' => (int)$auth->ssoSessionLifetime,
-                ]);
+                ] + $this->revalidation($auth, $protocol, (string)$provider));
                 session_write_close();
                 $this->html();
                 return VpnAuthorizer::donePage($username);
@@ -262,7 +262,7 @@ class OidcController extends ApiControllerBase
                 'sub' => $identity->subject,
                 'sid' => $protocol->getLastSessionId(),
                 'lifetime' => (int)$auth->ssoSessionLifetime,
-            ]);
+            ] + $this->revalidation($auth, $protocol, (string)$provider));
             // Keep what RP-initiated logout (SLO) needs, in the fresh session.
             $_SESSION['sso_logout'] = [
                 'type' => 'oidc',
@@ -518,6 +518,28 @@ class OidcController extends ApiControllerBase
         }
         unset($_SESSION['sso_oidc_flows'][$state]);
         return (time() - (int)($flow['ts'] ?? 0)) > self::FLOW_TTL ? null : $flow;
+    }
+
+    /**
+     * What the session record needs for the sweeper to revalidate it with the IdP:
+     * nothing unless the provider asks for it, so no refresh token sits on disk for one
+     * that does not.
+     */
+    private function revalidation($auth, OidcProtocol $protocol, string $provider): array
+    {
+        if ((int)($auth->ssoRevalidateMinutes ?? 0) <= 0) {
+            return [];
+        }
+        $token = $protocol->getLastRefreshToken();
+        if ($token === '') {
+            syslog(LOG_WARNING, sprintf(
+                "os-sso: '%s' revalidates its sessions but the IdP issued no refresh token "
+                    . '(offline_access scope?): this session will not be revalidated',
+                $provider
+            ));
+            return [];
+        }
+        return ['refresh_token' => $token, 'dpop_key' => $protocol->getLastDpopKey()];
     }
 
     private function protocolFor($provider, $auth = null): OidcProtocol

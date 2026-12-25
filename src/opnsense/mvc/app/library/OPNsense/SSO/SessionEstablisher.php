@@ -77,6 +77,8 @@ final class SessionEstablisher
             'sub' => (string)($idpSession['sub'] ?? ''),
             'sid' => (string)($idpSession['sid'] ?? ''),
             'lifetime' => (int)($idpSession['lifetime'] ?? 0),
+            'refresh_token' => (string)($idpSession['refresh_token'] ?? ''),
+            'dpop_key' => (string)($idpSession['dpop_key'] ?? ''),
         ]);
         // A deactivation that ended the account's sessions between the check above and
         // this record could not see this one. Look once more now that it is findable:

@@ -97,7 +97,9 @@ class DiagnosticsController extends ApiControllerBase
     }
 
     /** What the dashboard widget shows as needing a look. */
-    private const ATTENTION_EVENTS = ['login_failure', 'rate_limited', 'scim_auth_refused', 'revocation_missed'];
+    private const ATTENTION_EVENTS = [
+        'login_failure', 'rate_limited', 'scim_auth_refused', 'revocation_missed', 'revalidation_failed',
+    ];
 
     /**
      * GET /api/sso/diagnostics/summary -- the dashboard widget: open sessions per door,

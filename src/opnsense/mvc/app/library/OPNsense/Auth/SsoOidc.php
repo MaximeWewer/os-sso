@@ -44,6 +44,7 @@ class SsoOidc extends Local implements IAuthConnector
     public $ssoJarm = false;
     public $ssoDpop = false;
     public $ssoSessionLifetime = 0;
+    public $ssoRevalidateMinutes = 0;
     public $ssoPortalPolicy = null;
     public $ssoPortalTimeoutClaim = null;
     public $ssoScimEnabled = false;
@@ -123,6 +124,7 @@ class SsoOidc extends Local implements IAuthConnector
         if (isset($config['sso_session_lifetime']) && $config['sso_session_lifetime'] !== '') {
             $this->ssoSessionLifetime = (int)$config['sso_session_lifetime'];
         }
+        $this->ssoRevalidateMinutes = max(0, (int)($config['sso_revalidate_minutes'] ?? 0));
         $this->ssoGroupSync = !empty($config['sso_group_sync']);
         $this->ssoHideButton = !empty($config['sso_hide_button']);
         if (!empty($config['sso_scopes'])) {
@@ -354,6 +356,18 @@ class SsoOidc extends Local implements IAuthConnector
                 'default' => '0',
                 'validate' => fn($v) => ($v === '' || ctype_digit((string)$v))
                     ? [] : [gettext('Maximum session lifetime must be a number of seconds (0 = disabled).')],
+            ],
+            'sso_revalidate_minutes' => [
+                'name' => gettext('Revalidate sessions every (minutes)'),
+                'help' => gettext('Ask the IdP again, with the refresh token of the login, whether it still '
+                    . 'stands behind each session this provider opened (WebGUI, portal and VPN). A refused '
+                    . 'refresh, another subject or the loss of every required group ends the session; an IdP '
+                    . 'that cannot be reached ends nothing and is logged. Checked by the session sweeper, '
+                    . 'which runs every 10 minutes. Needs a refresh token: add offline_access to the scopes '
+                    . 'for Entra ID, Okta or Authentik (Keycloak issues one by default). Empty = off.'),
+                'type' => 'text',
+                'validate' => fn($v) => trim((string)$v) === '' || ctype_digit(trim((string)$v))
+                    ? [] : [gettext('Revalidation interval must be a whole number of minutes.')],
             ],
             'sso_portal_policy' => [
                 'name' => gettext('Portal time by group'),

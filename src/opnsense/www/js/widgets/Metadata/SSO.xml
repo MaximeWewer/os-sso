@@ -12,6 +12,7 @@
             <portal>Portal clients</portal>
             <failures>Refused in the last 24 h</failures>
             <revocation_missed>Revocations that found no tunnel</revocation_missed>
+            <revalidation_failed>IdP not reachable to revalidate</revalidation_failed>
             <nofailures>No refused login in the last 24 hours.</nofailures>
             <login_failure>Login refused</login_failure>
             <rate_limited>Rate limit reached</rate_limited>

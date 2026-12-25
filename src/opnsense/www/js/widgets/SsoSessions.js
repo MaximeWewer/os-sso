@@ -68,6 +68,9 @@ export default class SsoSessions extends BaseTableWidget {
         if (c.revocation_missed) {
             rows.push([this.translations.revocation_missed, `<span class="text-danger">${c.revocation_missed}</span>`]);
         }
+        if (c.revalidation_failed) {
+            rows.push([this.translations.revalidation_failed, `<span class="text-warning">${c.revalidation_failed}</span>`]);
+        }
         super.updateTable('ssoSessionsCounts', rows);
 
         const recent = (data.recent || []).slice(0, 5);
