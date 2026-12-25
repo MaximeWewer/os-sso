@@ -34,6 +34,11 @@ Features:
   * Token exchange: a workload's signed JWT traded for a short-lived
     OPNsense API key.
   * Structured audit log, dashboard widget, presets for common IdPs.
+  * Warnings before a certificate or client secret expires.
+  * Unused SSO-created accounts disabled after N days without a login.
+  * One e-mail box routing each domain to its IdP (home realm discovery).
+  * API to manage the SSO servers (core has none for System > Access >
+    Servers), with secrets never read back.
   * SCIM 2.0 provisioning: the IdP pushes account creations, updates and
     deactivations, so a revoked user is disabled - and their open sessions
     ended - when the directory says so, rather than at their next login

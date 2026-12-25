@@ -58,6 +58,18 @@ break-glass path.
   one structured log, and a dashboard widget for open sessions and recent alerts. Presets
   fill the form for Keycloak, Authentik, Entra ID, Google and Okta.
   → [docs](docs/diagnostics.md#audit-log)
+- **Sign in with an e-mail address** - with several IdPs, one e-mail box on the WebGUI and
+  portal sign-in pages routes the address's domain to its provider, and hands it to an
+  OIDC IdP as `login_hint`. → [docs](docs/services.md#sign-in-with-an-e-mail-address)
+- **Expiring credentials** - certificates and client secrets that end within a month are
+  shown on the dashboard and SSO Diagnostics and logged once a day, before logins stop.
+  → [docs](docs/diagnostics.md#expiring-credentials)
+- **Unused accounts disabled** - without SCIM, accounts a provider created that nobody
+  has signed in to for N days are disabled, and come back at the next allowed login.
+  → [docs](docs/security.md#unused-accounts)
+- **Servers through the API** - add, change and remove SSO servers from Ansible or
+  Terraform through `/api/sso/servers`, with the page's checks and secrets never read
+  back. → [docs](docs/configuration.md#through-the-api)
 - **HA configuration sync** - exposes the plugin's profiles to OPNsense XMLRPC sync and
   reconfigures OpenVPN on the backup. → [docs](docs/high-availability.md)
 
@@ -132,12 +144,12 @@ three doors. The short version:
 
 ## Development
 
-Unit suite and an eight-suite end-to-end lab (Vagrant OPNsense + Authentik + Keycloak in
+Unit suite and an nine-suite end-to-end lab (Vagrant OPNsense + Authentik + Keycloak in
 Docker), plus the translation template:
 [docs/development.md](docs/development.md), [`test/`](test/).
 
 ```sh
-php test/unit/run.php    # ~1,000 assertions, no setup
+php test/unit/run.php    # ~1,500 assertions, no setup
 ```
 
 ## License

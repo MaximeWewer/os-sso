@@ -4,14 +4,14 @@
 
 Two layers, both under [`test/`](../test/) with their own [README](../test/README.md): a
 dependency-free **unit suite** over the logic that decides security (every case is a
-refusal - the part an end-to-end run never reaches), and **eight end-to-end suites**
+refusal - the part an end-to-end run never reaches), and **nine end-to-end suites**
 against a Vagrant OPNsense VM with Authentik and Keycloak in Docker, driving real browser
 ceremonies and a real OpenVPN client.
 
 ```sh
-php test/unit/run.php                                       # ~1,000 assertions, no setup
+php test/unit/run.php                                       # ~1,500 assertions, no setup
 cd test && vagrant up && (cd idp && ./up.sh)                # bring the lab up
-SSO_GUI_URL=https://192.168.60.10 test/e2e/run-all.sh       # ~175 checks, either IdP
+SSO_GUI_URL=https://192.168.60.10 test/e2e/run-all.sh       # ~250 checks, either IdP
 ```
 
 ## Translations
