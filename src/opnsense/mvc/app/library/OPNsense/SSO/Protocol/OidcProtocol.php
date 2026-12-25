@@ -510,9 +510,11 @@ final class OidcProtocol implements ProtocolInterface
      * @param string $refreshToken the token recorded with the session
      * @param string $dpopKey the DPoP key the login used, '' without DPoP: a refresh
      *        token bound to a key is only honoured with a proof by that key
-     * @return array{refresh_token:string,identity:?NormalizedIdentity} the token to
-     *         keep (rotated, or the same one), and the identity when the IdP sent one
-     *         back (an ID token or a userinfo answer), null when it only renewed tokens.
+     * @return array{refresh_token:string,identity:?NormalizedIdentity,error:string} the
+     *         token to keep (rotated, or the same one), and the identity when the IdP sent
+     *         one back (an ID token or a userinfo answer), null when it only renewed
+     *         tokens. "error" says why there is none when userinfo should have given it:
+     *         that is no answer, not an IdP that still stands behind the session.
      *         The caller compares its subject with the session's (OIDC Core section
      *         12.2): one naming anyone else means the session is not this user's any more
      * @throws OidcErrorResponse when the IdP refuses: "invalid_grant" means the session
@@ -525,10 +527,12 @@ final class OidcProtocol implements ProtocolInterface
             throw new \RuntimeException('OIDC: no refresh token to revalidate with');
         }
         $disco = $this->discover();
+        // The new access token is bound to the same key, so userinfo wants its proof too.
+        $this->dpop = $dpopKey !== '' ? new DPoP($dpopKey) : null;
         $tokens = $this->tokenRequest(
             $disco,
             ['grant_type' => 'refresh_token', 'refresh_token' => $refreshToken],
-            $dpopKey !== '' ? new DPoP($dpopKey) : null
+            $this->dpop
         );
         $kept = is_string($tokens['refresh_token'] ?? null) && $tokens['refresh_token'] !== ''
             ? $tokens['refresh_token'] : $refreshToken;
@@ -544,13 +548,23 @@ final class OidcProtocol implements ProtocolInterface
                 (string)$tokens['access_token'],
                 (string)($tokens['token_type'] ?? '')
             );
-            $claims = $claims === null || $claims === [] ? null : $claims;
+            if ($claims === null || $claims === []) {
+                return [
+                    'refresh_token' => $kept,
+                    'identity' => null,
+                    'error' => 'OIDC: no ID token, and no usable userinfo answer',
+                ];
+            }
             $tokens['access_token'] = ''; // already used, nothing to enrich from
         }
         if ($claims === null) {
-            return ['refresh_token' => $kept, 'identity' => null];
+            return ['refresh_token' => $kept, 'identity' => null, 'error' => ''];
         }
-        return ['refresh_token' => $kept, 'identity' => $this->identityFrom($disco, $claims, $tokens)];
+        return [
+            'refresh_token' => $kept,
+            'identity' => $this->identityFrom($disco, $claims, $tokens),
+            'error' => '',
+        ];
     }
 
     /**

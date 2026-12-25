@@ -96,6 +96,14 @@ eq(['asked' => 1, 'revoked' => 0, 'failed' => 1], SessionRevalidator::run(fn() =
 eq('rt-rotated', array_values(SessionRegistry::refreshable())[0]['refresh']['token'] ?? '', 'the rotated token is kept all the same');
 eq(1, SessionRevalidator::run(fn() => [$auth, $fake], $later + 1301)['failed'], 'and it is asked again on the next sweep');
 
+// No ID token and no userinfo answer: a renewed token alone does not vouch for anybody.
+$events = [];
+$fake = new FakeRefresher(fn() => ['refresh_token' => 'rt-again', 'identity' => null, 'error' => 'no userinfo']);
+eq(['asked' => 1, 'revoked' => 0, 'failed' => 1], SessionRevalidator::run(fn() => [$auth, $fake], $later + 1302), 'an identity the IdP should have given is a failure');
+truthy(str_contains(implode("\n", $events), 'event=revalidation_failed provider=kc'), 'in the audit log');
+eq('rt-again', array_values(SessionRegistry::refreshable())[0]['refresh']['token'] ?? '', 'with the rotated token kept');
+eq(1, SessionRevalidator::run(fn() => [$auth, $fake], $later + 1303)['failed'], 'and asked again on the next sweep');
+
 $cases = [
     'idp_revoked' => fn() => throw new OidcErrorResponse('refused', 'invalid_grant'),
     'idp_access_lost' => fn() => ['refresh_token' => 'rt3', 'identity' => refreshId('sub-alice', ['guests'])],

@@ -151,6 +151,13 @@ final class SessionRevalidator
                 return 'idp_access_lost';
             }
         }
+        if ($identity === null && ($answer['error'] ?? '') !== '') {
+            // The token was renewed but nobody said who for, nor in which groups. Same as
+            // above: keep the token, ask again next run, and say so.
+            self::failure($failures, $provider, (string)$answer['error']);
+            self::keep($id, $answer, $refresh, (int)($refresh['checked'] ?? 0), $entry);
+            return 'failed';
+        }
         self::keep($id, $answer, $refresh, $now, $entry);
         return null;
     }

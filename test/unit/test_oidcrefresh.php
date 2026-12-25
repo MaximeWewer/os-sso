@@ -86,7 +86,7 @@ try {
 T::group('OIDC refresh: without a new ID token');
 
 $answer = [[200, ['access_token' => 'at6', 'refresh_token' => 'rt6']]];
-eq(['refresh_token' => 'rt6', 'identity' => null], $oidc->refresh('rt1', ''), 'no userinfo endpoint: only renewal, no identity');
+eq(['refresh_token' => 'rt6', 'identity' => null, 'error' => ''], $oidc->refresh('rt1', ''), 'no userinfo endpoint: only renewal, no identity');
 
 $discovery->setValue($oidc, $disco + ['userinfo_endpoint' => 'https://idp.example/userinfo']);
 $answer = [
@@ -100,6 +100,35 @@ $answer = [
 ];
 eq('mallory', $oidc->refresh('rt1', '')['identity']->subject ?? null, 'with its subject, whoever it names');
 throws(fn() => $oidc->refresh('', ''), 'no refresh token', 'nothing to refresh with');
+$answer = [[200, ['access_token' => 'at9', 'refresh_token' => 'rt9', 'token_type' => 'Bearer']], [503, 'down']];
+$out = $oidc->refresh('rt1', '');
+eq(['rt9', null], [$out['refresh_token'], $out['identity']], 'userinfo is down: the rotated token, and no identity');
+truthy($out['error'] !== '', 'which is reported as no answer');
+
+T::group('OIDC refresh: with DPoP');
+
+$dpopKey = (new \OPNsense\SSO\DPoP())->privateKeyPem();
+$seen = [];
+OidcProtocol::$transport = function (string $url, ?string $body, array $headers) use (&$seen, &$answer) {
+    $seen[] = implode("\n", $headers);
+    $next = array_shift($answer);
+    return [$next[0], [], json_encode($next[1])];
+};
+$answer = [
+    [200, ['access_token' => 'at10', 'token_type' => 'DPoP']],
+    [200, ['sub' => 'alice', 'groups' => ['staff']]],
+];
+eq(['staff'], $oidc->refresh('rt1', $dpopKey)['identity']->groups ?? null, 'the identity comes from userinfo');
+truthy(str_contains($seen[1], 'Authorization: DPoP at10') && str_contains($seen[1], "\nDPoP: "), 'asked with the bound token and a proof');
+$seen = [];
+$answer = [[200, ['access_token' => 'at11', 'token_type' => 'Bearer']], [200, ['sub' => 'alice', 'groups' => []]]];
+$oidc->refresh('rt1', '');
+truthy(str_contains($seen[1], 'Authorization: Bearer at11'), 'and the next session, without DPoP, does not inherit the key');
+OidcProtocol::$transport = function (string $url, ?string $body, array $headers) use (&$sent, &$answer) {
+    $sent[] = ['url' => $url, 'body' => $body];
+    $next = array_shift($answer);
+    return [$next[0], [], is_string($next[1]) ? $next[1] : json_encode($next[1])];
+};
 
 T::group('OIDC groups: unknown is not none');
 
