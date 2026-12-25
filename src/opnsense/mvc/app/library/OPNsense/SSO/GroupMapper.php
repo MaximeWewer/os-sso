@@ -36,14 +36,28 @@ final class GroupMapper
     /** The stamp recording the groups os-sso last granted (kept in AccountStamps) */
     private const PROVENANCE_FIELD = 'sso_groups';
 
+    /** @var array<string,bool> lower-cased groups only a step-up login grants (Elevation) */
+    private array $elevated;
+
+    /** when this login is a step-up: until when it elevates (unix time), 0 otherwise */
+    private int $elevateUntil;
+
     /**
      * @param array<string,string> $explicitMap optional idp->opnsense name map
      * @param bool $reconcile opt-in strict group sync (deprovision on login)
+     * @param array<string,bool> $elevated groups held only after a step-up (Elevation::groups)
+     * @param int $elevateUntil a step-up login: when its elevation ends; 0 for an ordinary one
      */
-    public function __construct(array $explicitMap = [], bool $reconcile = false)
-    {
+    public function __construct(
+        array $explicitMap = [],
+        bool $reconcile = false,
+        array $elevated = [],
+        int $elevateUntil = 0
+    ) {
         $this->explicitMap = array_change_key_case($explicitMap, CASE_LOWER);
         $this->reconcile = $reconcile;
+        $this->elevated = $elevated;
+        $this->elevateUntil = $elevateUntil;
     }
 
     /**
@@ -104,9 +118,14 @@ final class GroupMapper
         // it as granted would let a later login, once the IdP stops asserting it, take
         // away a membership os-sso never gave.
         $previous = $this->readProvenance($userNode);
+        $live = $this->elevated !== [] ? Elevation::live($userNode, time()) : [];
 
         foreach ($system->group as $group) {
             $groupName = strtolower((string)$group->name);
+            if (isset($this->elevated[$groupName])) {
+                $changed = $this->syncElevated($group, $userNode, $uid, $targets, $previous, $live) || $changed;
+                continue;
+            }
             if (!isset($targets[$groupName])) {
                 continue;
             }
@@ -141,6 +160,41 @@ final class GroupMapper
         $this->warnMissingTargets($system, $targets);
 
         return $changed;
+    }
+
+    /**
+     * A group only a step-up login grants: granted, with its end recorded, when this
+     * login is one and the IdP asserts it; otherwise left as it is while an elevation
+     * holds it, and taken away when an ordinary grant from before the group was marked
+     * elevated is all that holds it. Never part of the provenance stamp, so the strict
+     * sync never sees it -- the sweeper ends an elevation, not a login.
+     */
+    private function syncElevated(
+        \SimpleXMLElement $group,
+        \SimpleXMLElement $userNode,
+        string $uid,
+        array $targets,
+        array $previous,
+        array $live
+    ): bool {
+        $groupName = strtolower((string)$group->name);
+        if (isset($targets[$groupName]) && $this->elevateUntil > 0) {
+            if ($targets[$groupName] === 'idp' && !Privilege::acceptsImplicitDirectoryMembership($group)) {
+                return false; // the 1:1 gate holds for a step-up too
+            }
+            $added = $this->addMember($group, $uid);
+            if (!$added && !isset($live[$groupName]) && !isset($previous[$groupName])) {
+                // Already a member, and not through os-sso: the operator's. Leave it as
+                // it is rather than give it an end. (One os-sso granted before the group
+                // was marked elevated becomes an elevation, and ends like one.)
+                return false;
+            }
+            return Elevation::grant($userNode, $groupName, $this->elevateUntil) || $added;
+        }
+        if (isset($previous[$groupName]) && !isset($live[$groupName])) {
+            return $this->removeMember($group, $uid);
+        }
+        return false;
     }
 
     /**
@@ -194,7 +248,8 @@ final class GroupMapper
         foreach ($system->group as $group) {
             $groupName = strtolower((string)$group->name);
             // Only revoke what os-sso itself previously granted and no longer asserts.
-            if (!isset($previous[$groupName]) || isset($granted[$groupName])) {
+            // An elevated group is the sweeper's to end, not a login's (syncElevated).
+            if (!isset($previous[$groupName]) || isset($granted[$groupName]) || isset($this->elevated[$groupName])) {
                 continue;
             }
             if (Privilege::isPrivilegedGroup($group) && $this->isLastEnabledMember($group, $uid)) {

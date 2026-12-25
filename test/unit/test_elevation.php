@@ -1,0 +1,93 @@
+<?php
+
+/*
+ * Copyright (C) 2026 Maxime Wewer
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * Groups an account holds only for a while after a step-up login, and loses again.
+ */
+
+use OPNsense\SSO\AccountStamps;
+use OPNsense\SSO\AuditLog;
+use OPNsense\SSO\Elevation;
+use OPNsense\SSO\GroupMapper;
+use OPNsense\SSO\NormalizedIdentity;
+use OPNsense\SSO\Test\Tree;
+
+function elevTree(string $adminsMembers = '', array $stamps = []): SimpleXMLElement
+{
+    return Tree::build(
+        [['name' => 'alice', 'uid' => '2100', 'scrambled_password' => '1'] + $stamps],
+        [
+            ['name' => 'admins', 'gid' => '1999', 'priv' => ['page-all'], 'member' => $adminsMembers ?: null],
+            ['name' => 'staff', 'gid' => '2001'],
+        ]
+    );
+}
+
+function elevIdentity(array $groups): NormalizedIdentity
+{
+    $id = new NormalizedIdentity('kc');
+    $id->groups = $groups;
+    return $id;
+}
+
+$map = ['idp-admins' => 'admins', 'idp-staff' => 'staff'];
+$elevated = Elevation::groups('Admins');
+$until = time() + 900;
+
+T::group('Elevation: an ordinary login never grants an elevated group');
+
+eq(['admins' => true], Elevation::groups(' Admins , '), 'the configured groups, lower-cased');
+$root = elevTree();
+$user = Tree::user($root, 'alice');
+(new GroupMapper($map, false, $elevated))->sync($user, elevIdentity(['idp-admins', 'idp-staff']), []);
+eq([], Tree::members($root, 'admins'), 'the elevated group is held back');
+eq(['2100'], Tree::members($root, 'staff'), 'the others are granted as before');
+
+T::group('Elevation: a step-up login grants it, until a set time');
+
+$root = elevTree();
+$user = Tree::user($root, 'alice');
+truthy((new GroupMapper($map, false, $elevated, $until))->sync($user, elevIdentity(['idp-admins']), []), 'it is a change to save');
+eq(['2100'], Tree::members($root, 'admins'), 'the group is granted');
+eq(['admins' => $until], Elevation::live($user, time()), 'with its end recorded on the account');
+(new GroupMapper($map, true, $elevated))->sync($user, elevIdentity(['idp-staff']), []);
+eq(['2100'], Tree::members($root, 'admins'), 'an ordinary login meanwhile leaves it, even with strict sync');
+eq(['admins' => $until], Elevation::live($user, time()), 'and its end');
+falsy(str_contains(AccountStamps::value($user, 'sso_groups'), 'admins'), 'it is never in the strict-sync provenance');
+
+$root = elevTree();
+$user = Tree::user($root, 'alice');
+(new GroupMapper([], false, $elevated, $until))->sync($user, elevIdentity(['admins']), []);
+eq([], Tree::members($root, 'admins'), 'a step-up still refuses a privileged group matched 1:1 by name');
+
+$root = elevTree('2100');
+$user = Tree::user($root, 'alice');
+(new GroupMapper($map, false, $elevated, $until))->sync($user, elevIdentity(['idp-admins']), []);
+eq([], Elevation::live($user, time()), 'a membership the operator gave by hand gets no end');
+(new GroupMapper($map, true, $elevated))->sync($user, elevIdentity([]), []);
+eq(['2100'], Tree::members($root, 'admins'), 'and no login takes it');
+
+$root = elevTree('2100', ['sso_groups' => 'admins']);
+$user = Tree::user($root, 'alice');
+(new GroupMapper($map, false, $elevated))->sync($user, elevIdentity(['idp-admins']), []);
+eq([], Tree::members($root, 'admins'), 'one os-sso granted before the group was marked elevated goes at the next ordinary login');
+
+T::group('Elevation: the sweeper ends it');
+
+$lines = [];
+AuditLog::$sink = function (int $priority, string $line) use (&$lines) {
+    $lines[] = $line;
+};
+$root = elevTree();
+$user = Tree::user($root, 'alice');
+(new GroupMapper($map, false, $elevated, time() + 60))->sync($user, elevIdentity(['idp-admins']), []);
+eq(0, Elevation::expire(), 'not before its end');
+eq(['2100'], Tree::members($root, 'admins'), 'still elevated');
+eq(1, Elevation::expire(time() + 61), 'ended once it has passed');
+$root = \OPNsense\Core\Config::getInstance()->object();
+eq([], Tree::members($root, 'admins'), 'out of the group');
+eq([], Elevation::live(Tree::user($root, 'alice'), 0), 'off the record');
+truthy(str_contains(implode("\n", $lines), 'event=elevation_ended user=alice group=admins'), 'and in the audit log');
+AuditLog::$sink = null;
