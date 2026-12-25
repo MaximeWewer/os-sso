@@ -121,6 +121,39 @@ The token is checked locally by OpenVPN; Keycloak logout, SCIM deactivation and 
 maximum session lifetime can still terminate the recorded tunnel. In an HA pair, use the
 same **Auth Token secret** on both nodes if tokens must survive a failover.
 
+### Clients without a browser (device flow)
+
+A headless client - a server, a router, an SSH session - has nothing to open a
+`WEB_AUTH` URL with. Tick **Device flow for clients without a browser** on the profile
+(OpenID Connect providers only), allow the *OAuth 2.0 Device Authorization Grant* on the
+IdP client (Keycloak: client ▸ *Capability config* ▸ *OAuth 2.0 Device Authorization
+Grant*; the firewall asks as the same confidential client), and start the client with:
+
+```
+setenv IV_SSO crtext
+```
+
+The client then logs, through OpenVPN's challenge text (`CR_TEXT`), a page and a code:
+
+```
+Sign in at https://idp.example.org/device?user_code=WDJB-MJHT on any device and confirm the code WDJB-MJHT.
+```
+
+The user opens it on a phone or a laptop, signs in (MFA and all) and approves; the
+firewall, which polls the IdP in the background, brings the tunnel up - nothing to type
+back on the client. A refusal at the IdP refuses the tunnel at once; no answer before the
+web-auth timeout refuses it then. The OpenVPN 2.6+ CLI shows the text at `--verb 4`, or as
+`>INFOMSG:CR_TEXT` on its management interface for a wrapper to display.
+
+The same checks as a browser login apply - the provider's service scope and required
+groups, the account mapping, **Require the username to match**, the session record that
+revocation and the sweeper act on - except one: the browser-address check, since there is
+no browser on the client's address. What stands in for it is the device code: single use,
+valid for the web-auth timeout at most, and shown only to the client that connected. A
+client that advertises `webauth` keeps the browser path even when the profile offers the
+device flow; one that advertises neither is refused. Refusals are in the audit log as
+`login_failure` with `protocol=oidc-device`.
+
 ### Configuration-save runtime repair
 
 After each configuration event, os-sso first restores its saved OpenVPN directives,

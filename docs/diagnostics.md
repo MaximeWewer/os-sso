@@ -44,7 +44,7 @@ line. Empty fields are left out.
 | Event | Level | Fields | When |
 |---|---|---|---|
 | `login_success` | notice | `service` (`webgui`, `vpn`, `portal`), `provider`, `user`, `ip`, `zone` | an SSO login opened a door |
-| `login_failure` | warning | `protocol`, `provider`, `ip`, `user`, `subject`, `reason` | an OIDC, SAML or JWT login was refused; `user` and `subject` when the assertion itself was valid |
+| `login_failure` | warning | `protocol`, `provider`, `ip`, `user`, `subject`, `reason` | an OIDC, SAML or JWT login, a token exchange (`api-exchange`) or a VPN device flow (`oidc-device`) was refused; `user` and `subject` when the assertion itself was valid |
 | `session_revoked` | notice | `service`, `user`, `provider`, `cause` | a session, portal grant or tunnel was taken back; `cause` is `idp_logout`, `scim_deactivated`, `deprovisioned`, `administrator`, `expired` or `account_disabled`; with revalidation also `idp_revoked`, `idp_subject_changed` or `idp_access_lost` |
 | `revocation_missed` | warning | `service`, `user`, `common_name` | a VPN revocation found no tunnel to kill |
 | `elevation_granted` | warning | `user`, `provider`, `groups`, `until` | a step-up login granted elevated groups |
