@@ -50,7 +50,8 @@ final class SessionRegistry
     /**
      * Remember the session just established. Call with the native session active.
      *
-     * @param array $meta provider, issuer, sub, sid (IdP session id), lifetime (s)
+     * @param array $meta provider, issuer, sub, sid (IdP session id), lifetime (s), and
+     *        refresh_token + dpop_key when the provider revalidates its sessions
      */
     public static function record(array $meta): void
     {
@@ -69,7 +70,7 @@ final class SessionRegistry
             'sid' => (string)($meta['sid'] ?? ''),
             'started' => time(),
             'expires_at' => $lifetime > 0 ? time() + $lifetime : 0,
-        ]);
+        ] + self::refreshOf($meta));
     }
 
     /**
@@ -114,7 +115,58 @@ final class SessionRegistry
             'vpn_cn' => (string)($meta['vpn_cn'] ?? ''),
             'started' => time(),
             'expires_at' => time() + ($lifetime > 0 ? min($lifetime, self::GRANT_TTL) : self::GRANT_TTL),
-        ]);
+        ] + self::refreshOf($meta));
+    }
+
+    /**
+     * What a revalidation needs, kept with the record: the refresh token, the DPoP key
+     * it may be bound to, and when the IdP was last asked.
+     *
+     * Secrets, on disk: the record is 0600 in a 0700 directory, as the session files the
+     * WebGUI keeps are, and listActive() never hands them out.
+     */
+    private static function refreshOf(array $meta): array
+    {
+        $token = (string)($meta['refresh_token'] ?? '');
+        if ($token === '') {
+            return [];
+        }
+        return ['refresh' => ['token' => $token, 'dpop' => (string)($meta['dpop_key'] ?? ''), 'checked' => time()]];
+    }
+
+    /**
+     * The records a revalidation can ask the IdP about.
+     *
+     * @return array<string,array> handle => entry
+     */
+    public static function refreshable(): array
+    {
+        $out = [];
+        foreach (self::entries() as $entry) {
+            if ((string)($entry['refresh']['token'] ?? '') !== '') {
+                $out[(string)$entry['id']] = $entry;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Keep what a revalidation got back (a rotated token, the time it asked) -- unless
+     * the record went away meanwhile: a session that ended must not come back.
+     */
+    public static function keepRefresh(string $id, array $refresh): bool
+    {
+        if (!preg_match('/^[a-f0-9]{64}$/', $id)) {
+            return false;
+        }
+        foreach (self::entries() as $file => $entry) {
+            if ((string)$entry['id'] === $id) {
+                unset($entry['id']);
+                $entry['refresh'] = $refresh;
+                return self::write($id, $entry);
+            }
+        }
+        return false;
     }
 
     /**
@@ -332,6 +384,11 @@ final class SessionRegistry
                 continue;
             }
             unset($entry['file']); // a filesystem path is not diagnostics material
+            // Nor is a refresh token; when the IdP last vouched for the session is.
+            if (isset($entry['refresh'])) {
+                $entry['revalidated'] = (int)($entry['refresh']['checked'] ?? 0);
+                unset($entry['refresh']);
+            }
             $entry['kind'] = (string)($entry['kind'] ?? self::WEBGUI);
             $out[] = $entry;
         }
@@ -348,12 +405,12 @@ final class SessionRegistry
      *
      * @return int 1 when a session was ended, 0 when the handle matched nothing
      */
-    public static function destroyById(string $id): int
+    public static function destroyById(string $id, string $cause = 'administrator'): int
     {
         if (!preg_match('/^[a-f0-9]{64}$/', $id)) {
             return 0;
         }
-        return self::destroyWhere(fn(array $entry) => hash_equals((string)($entry['id'] ?? ''), $id), 'administrator');
+        return self::destroyWhere(fn(array $entry) => hash_equals((string)($entry['id'] ?? ''), $id), $cause);
     }
 
     /** End every session os-sso opened, whoever they belong to. */
