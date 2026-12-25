@@ -60,6 +60,9 @@ class LinksController extends ApiControllerBase
             $this->response->setStatusCode(405, 'Method Not Allowed');
             return ['status' => 'failed', 'message' => gettext('POST required')];
         }
+        // Core refuses a read-only account only where it saves a model itself: a write of
+        // ours has to ask, and a link is what lets somebody into an account.
+        $this->throwReadOnly();
         try {
             return ['status' => 'ok', 'changed' => (bool)$apply(new AccountLinks())];
         } catch (\RuntimeException $e) {

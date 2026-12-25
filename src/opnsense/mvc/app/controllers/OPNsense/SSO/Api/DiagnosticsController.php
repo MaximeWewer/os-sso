@@ -195,6 +195,7 @@ class DiagnosticsController extends ApiControllerBase
             $this->response->setStatusCode(405, 'Method Not Allowed');
             return ['status' => 'failed', 'message' => gettext('POST required')];
         }
+        $this->throwReadOnly();
         $ended = (int)$end();
         if ($ended > 0) {
             \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf(
@@ -216,6 +217,7 @@ class DiagnosticsController extends ApiControllerBase
             $this->response->setStatusCode(405, 'Method Not Allowed');
             return ['status' => 'failed', 'message' => gettext('POST required')];
         }
+        $this->throwReadOnly();
         $removed = 0;
         foreach (['oidc', 'jwt', 'saml-md', 'icons'] as $bucket) {
             try {

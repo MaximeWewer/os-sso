@@ -91,7 +91,9 @@ subject in the audit log (`login_failure`), which is where to read the subject f
 Removing a link ends the sessions that provider opened on the account. Both are logged
 (`account_linked`, `account_unlinked`), and the page sits behind its own privilege,
 *System: Access: SSO account links*, which os-sso counts as an escalation: a group
-holding it is privileged, and is never filled by a directory.
+holding it is privileged, and is never filled by a directory. An account with *System: Deny
+config write* can read these pages and the diagnostics, but every write of os-sso's API
+refuses it, as core's own do.
 
 A new account gets a uid nothing has pointed at: above every account, every group member
 and every os-sso record. Releases up to 2026.11.1 took it from `system/nextuid`, a counter

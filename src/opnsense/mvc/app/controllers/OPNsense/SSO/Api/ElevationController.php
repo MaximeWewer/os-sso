@@ -31,7 +31,12 @@ class ElevationController extends ApiControllerBase
         ];
     }
 
-    /** POST /api/sso/elevation/drop -- end the caller's elevations now. */
+    /**
+     * POST /api/sso/elevation/drop -- end the caller's elevations now.
+     *
+     * Open to a read-only account on purpose: all it can do is give up privileges of its
+     * own before their time.
+     */
     public function dropAction()
     {
         if (!$this->request->isPost()) {

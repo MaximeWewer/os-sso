@@ -69,6 +69,7 @@ class SettingsController extends ApiMutableModelControllerBase
             $this->response->setStatusCode(405, 'Method Not Allowed');
             return ['status' => 'failed', 'message' => gettext('POST required')];
         }
+        $this->throwReadOnly(); // it rewrites the managed OpenVPN instances
         $backend = new Backend();
         $templateOutput = trim((string)$backend->configdRun('template reload OPNsense/SSO'));
         if ($templateOutput !== 'OK') {
