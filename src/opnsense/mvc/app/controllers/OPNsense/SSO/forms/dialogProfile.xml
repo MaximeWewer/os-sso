@@ -70,6 +70,19 @@
         </help>
     </field>
     <field>
+        <id>profile.device_flow</id>
+        <label>Device flow for clients without a browser</label>
+        <type>checkbox</type>
+        <help>
+            Let a client that cannot open a browser - a headless OpenVPN 2.6 started with
+            "setenv IV_SSO crtext" - sign in with the OAuth device flow: the client prints
+            a page and a code, the user approves on any other device, and the tunnel comes
+            up. OpenID Connect only, and the IdP client must allow the device grant. The
+            browser-address check of the web login does not apply (there is no browser);
+            the provider, required groups and username checks still do.
+        </help>
+    </field>
+    <field>
         <id>profile.timeout</id>
         <label>Web-auth timeout (s)</label>
         <type>text</type>

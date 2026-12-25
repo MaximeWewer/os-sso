@@ -68,6 +68,7 @@ final class VpnDeviceFlow
      *
      * @param int $timeout how long OpenVPN waits for the verdict (the profile's)
      * @return string what the client shows the user (one line, for CR_TEXT)
+     * @throws \RuntimeException on an unknown session, or when the IdP will not start one
      */
     public function start(string $sid, string $provider, int $timeout): string
     {
@@ -86,15 +87,22 @@ final class VpnDeviceFlow
         if (@file_put_contents($file, json_encode($state), LOCK_EX) === false || !@chmod($file, 0600)) {
             throw new \RuntimeException('cannot record the device authorization');
         }
-        $where = $code['verification_uri_complete'] !== ''
-            ? sprintf('Open %s', $code['verification_uri_complete'])
-            : sprintf('Open %s', $code['verification_uri']);
-        return self::oneLine(sprintf(
-            '%s on any device and confirm the code %s (or enter it at %s), then press Enter here.',
-            $where,
-            $code['user_code'],
-            $code['verification_uri']
-        ));
+        // No answer is expected back: the tunnel comes up on its own once the user has
+        // approved at the IdP, so the text only says where to go.
+        if ($code['verification_uri_complete'] !== '') {
+            $text = sprintf(
+                'Sign in at %s on any device and confirm the code %s.',
+                $code['verification_uri_complete'],
+                $code['user_code']
+            );
+        } else {
+            $text = sprintf(
+                'Sign in at %s on any device and enter the code %s.',
+                $code['verification_uri'],
+                $code['user_code']
+            );
+        }
+        return self::oneLine($text);
     }
 
     /**

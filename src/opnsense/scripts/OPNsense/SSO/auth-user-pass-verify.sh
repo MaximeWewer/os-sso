@@ -41,7 +41,7 @@ fi
 # Resolve PROFILE_<name>_* into the plain names the rest of the script uses. eval
 # rather than ${!var}: this is /bin/sh, and the name has already been reduced to
 # letters, digits and underscores above.
-for field in PROTOCOL PROVIDER PROVIDER_ENC HOST TIMEOUT ENFORCE_USERNAME; do
+for field in PROTOCOL PROVIDER PROVIDER_ENC HOST TIMEOUT ENFORCE_USERNAME DEVICE_FLOW; do
     eval "$field=\"\${PROFILE_${PROFILE}_${field}:-}\""
 done
 PROTOCOL="${PROTOCOL:-oidc}"   # oidc | saml
@@ -85,9 +85,20 @@ if [ "$ENFORCE_USERNAME" = "1" ] && [ -z "$CLAIMED_USER" ]; then
 fi
 
 # The client must advertise web-auth SSO capability, else there is no browser to
-# drive -- deny rather than hang.
+# drive -- deny rather than hang. A client that can only show a text challenge
+# (crtext: a headless OpenVPN 2.6 with "setenv IV_SSO crtext") gets the device flow
+# instead, when the profile offers it: a code to enter at the IdP on any other device.
+METHOD=webauth
 case "${IV_SSO:-}" in
     *webauth*) ;;
+    *crtext*)
+        if [ "${DEVICE_FLOW:-0}" = "1" ] && [ "$PROTOCOL" = "oidc" ]; then
+            METHOD=device
+        else
+            echo "os-sso vpn: client has no webauth capability and the profile offers no device flow (IV_SSO=${IV_SSO})" >&2
+            exit 1
+        fi
+        ;;
     *) echo "os-sso vpn: client has no webauth capability (IV_SSO=${IV_SSO:-none})" >&2; exit 1 ;;
 esac
 
@@ -161,6 +172,25 @@ fi
     printf '%s\n' "$(printf '%s' "${common_name:-}" | tr -d '\r\n' | tr -cd '\40-\176')"
 } > "$STATE_DIR/$SID"
 chmod 600 "$STATE_DIR/$SID" || { rm -f "$STATE_DIR/$SID"; echo "os-sso vpn: cannot secure session file" >&2; exit 1; }
+
+if [ "$METHOD" = "device" ]; then
+    # Ask the IdP for a device code, show it through the client's challenge text, and
+    # leave a detached poller to write the verdict once the user has answered at the
+    # IdP. The text asks for no response (no R flag): approving at the IdP is the answer.
+    FLOW=/usr/local/opnsense/scripts/OPNsense/SSO/device_flow.php
+    if ! CHALLENGE=$(/usr/local/bin/php "$FLOW" start "$SID" "$PROVIDER" "$TIMEOUT"); then
+        rm -f "$STATE_DIR/$SID"
+        echo "os-sso vpn: could not start a device authorization at '$PROVIDER'" >&2
+        exit 1
+    fi
+    /usr/sbin/daemon -f /usr/local/bin/php "$FLOW" poll "$SID"
+    {
+        printf '%s\n' "$TIMEOUT"
+        printf 'crtext\n'
+        printf 'CR_TEXT:E:%s\n' "$CHALLENGE"
+    } > "$auth_pending_file"
+    exit 2
+fi
 
 # Defer and point the client at the browser SSO login.
 {

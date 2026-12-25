@@ -91,6 +91,13 @@
                         <default>1</default>
                         <Required>Y</Required>
                     </enforce_username>
+                    <!-- A client that can only show a text challenge (no browser) signs in with
+                         the OAuth device flow: a code to enter at the IdP on another device.
+                         OpenID Connect providers only. -->
+                    <device_flow type="BooleanField">
+                        <default>0</default>
+                        <Required>Y</Required>
+                    </device_flow>
                     <timeout type="IntegerField">
                         <default>180</default>
                         <Required>Y</Required>

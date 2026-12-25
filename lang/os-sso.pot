@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: os-sso\n"
 "Report-Msgid-Bugs-To: https://github.com/MaximeWewer/os-sso/issues\n"
-"POT-Creation-Date: 2026-12-25 14:56+0100\n"
+"POT-Creation-Date: 2026-12-25 15:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -286,10 +286,31 @@ msgid ""
 msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:74
-msgid "Web-auth timeout (s)"
+msgid "Device flow for clients without a browser"
 msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:76
+msgid ""
+"\n"
+"            Let a client that cannot open a browser - a headless OpenVPN 2.6 "
+"started with\n"
+"            \"setenv IV_SSO crtext\" - sign in with the OAuth device flow: "
+"the client prints\n"
+"            a page and a code, the user approves on any other device, and "
+"the tunnel comes\n"
+"            up. OpenID Connect only, and the IdP client must allow the "
+"device grant. The\n"
+"            browser-address check of the web login does not apply (there is "
+"no browser);\n"
+"            the provider, required groups and username checks still do.\n"
+"        "
+msgstr ""
+
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:87
+msgid "Web-auth timeout (s)"
+msgstr ""
+
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/forms/dialogProfile.xml:89
 msgid ""
 "\n"
 "            How long OpenVPN waits for the browser login to complete before "
@@ -1681,7 +1702,7 @@ msgstr ""
 msgid "Enter the firewall host[:port] the VPN client's browser reaches."
 msgstr ""
 
-#: src/opnsense/mvc/app/models/OPNsense/SSO/Settings.xml:99
+#: src/opnsense/mvc/app/models/OPNsense/SSO/Settings.xml:106
 msgid "The web-auth timeout must be between 30 and 900 seconds."
 msgstr ""
 
