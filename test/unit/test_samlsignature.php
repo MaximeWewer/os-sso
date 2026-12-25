@@ -279,9 +279,13 @@ $forged = "<samlp:LogoutRequest {$ns} ID='_forged' Version='2.0' IssueInstant='2
     . "<samlp:Extensions><x:w xmlns:x='urn:x'>" . $a->saveXML($a->documentElement) . "</x:w></samlp:Extensions>"
     . "<saml:NameID>admin</saml:NameID></samlp:LogoutRequest>";
 
-truthy(
-    \OneLogin\Saml2\Utils::validateSign($forged, $wrapCert, null, 'sha256', '/samlp:LogoutRequest/ds:Signature'),
-    'php-saml alone accepts the lifted signature (what the check below exists for)'
+// php-saml up to 4.5 verified that signature without asking what it covered; 4.6 checks
+// it too. Our own check is what the refusal must not depend on, so it is tested on its
+// own, and the whole path below accepts a refusal from either layer.
+throws(
+    fn() => SamlProtocol::assertSignatureCoversRoot($forged, '/samlp:LogoutRequest/ds:Signature', true),
+    'covers another element',
+    'our coverage check alone refuses the lifted signature'
 );
 $wrapProtocol = new SamlProtocol([
     'provider_name' => 'kc',
@@ -290,9 +294,9 @@ $wrapProtocol = new SamlProtocol([
     'idp_sso_url' => 'https://idp.example/sso',
     'idp_x509' => $wrapCert,
 ]);
-throws(
+throwsOneOf(
     fn() => $wrapProtocol->processSloPost('', ['SAMLRequest' => base64_encode($forged)]),
-    'covers another element',
+    ['covers another element', 'signature does not verify'],
     'a LogoutRequest wrapped around a lifted signature is refused'
 );
 

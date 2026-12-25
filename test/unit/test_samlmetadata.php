@@ -95,8 +95,14 @@ $forged = "<md:EntitiesDescriptor {$mdNs}>" . $doc->saveXML($sig)
     . $descriptor('_evil', 'https://evil.example/sso')
     . "<md:Extensions><x:w xmlns:x='urn:x'>" . $doc->saveXML($doc->documentElement) . "</x:w></md:Extensions>"
     . "</md:EntitiesDescriptor>";
+// Refused by our coverage check, or by php-saml 4.6+ before it gets there.
 throws(
-    fn() => $assertSigned->invoke(null, $forged, $mdCert),
+    fn() => OPNsense\SSO\Protocol\SamlProtocol::assertSignatureCoversRoot($forged, '/md:EntitiesDescriptor/ds:Signature', false),
     'covers another element',
+    'our coverage check alone refuses the lifted signature'
+);
+throwsOneOf(
+    fn() => $assertSigned->invoke(null, $forged, $mdCert),
+    ['covers another element', 'not signed', 'does not verify'],
     'a forged aggregate around a lifted signature is refused'
 );

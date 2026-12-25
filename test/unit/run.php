@@ -136,6 +136,27 @@ function throws(callable $fn, string $needle, string $label): void
     T::ko($label, 'did not throw');
 }
 
+/**
+ * Like throws(), for a refusal more than one layer may make first -- ours, or a
+ * dependency's own check that a newer release added -- each with its own message.
+ */
+function throwsOneOf(callable $fn, array $needles, string $label): void
+{
+    try {
+        $fn();
+    } catch (\Throwable $e) {
+        foreach ($needles as $needle) {
+            if (stripos($e->getMessage(), $needle) !== false) {
+                T::ok($label);
+                return;
+            }
+        }
+        T::ko($label, sprintf('threw, but the message was "%s" (wanted one of "%s")', $e->getMessage(), implode('", "', $needles)));
+        return;
+    }
+    T::ko($label, 'did not throw');
+}
+
 /** Assert the callable does NOT throw, returning whatever it produced. */
 function nothrow(callable $fn, string $label)
 {
