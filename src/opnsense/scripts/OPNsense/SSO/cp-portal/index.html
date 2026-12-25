@@ -20,6 +20,13 @@
 <body>
     <h2>Sign in</h2>
 
+    <!-- E-mail box: shown when a provider lists the domains it serves; the domain
+         picks the provider. -->
+    <form id="discovery" class="hidden">
+        <input type="email" id="email" placeholder="name@example.com" autocomplete="email" autocapitalize="none" required>
+        <button class="btn" type="submit">Continue</button>
+    </form>
+
     <!-- SSO buttons (filled in from /api/sso/portal/providers) -->
     <div id="sso"></div>
 
@@ -76,6 +83,9 @@
         xhr.onload = function () {
             try {
                 var data = JSON.parse(xhr.responseText);
+                if (data.discovery) {
+                    document.getElementById('discovery').classList.remove('hidden');
+                }
                 (data.providers || []).forEach(function (p) {
                     var a = document.createElement('a');
                     a.className = 'btn';
@@ -86,6 +96,31 @@
             } catch (e) { /* leave the password form */ }
         };
         xhr.send();
+
+        function showError(text) {
+            var e = document.getElementById('err');
+            e.textContent = text;
+            e.classList.remove('hidden');
+        }
+
+        // The e-mail box asks which provider serves the address, then goes there like
+        // a button would.
+        document.getElementById('discovery').addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            var d = new XMLHttpRequest();
+            d.open('GET', ssoBase + '/api/sso/portal/discover?email='
+                + encodeURIComponent(document.getElementById('email').value), true);
+            d.onload = function () {
+                var r = {};
+                try { r = JSON.parse(d.responseText); } catch (e) {}
+                if (r.status === 'ok' && r.login_uri && r.login_uri.indexOf('/api/sso/') === 0) {
+                    window.location = buildLoginUrl(r);
+                } else {
+                    showError(r.message || 'sign-in failed');
+                }
+            };
+            d.send();
+        });
 
         // Standard logon (unchanged core API).
         document.getElementById('signin').addEventListener('click', function () {

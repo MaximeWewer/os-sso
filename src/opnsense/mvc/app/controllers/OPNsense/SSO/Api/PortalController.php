@@ -9,6 +9,9 @@ namespace OPNsense\SSO\Api;
 
 use OPNsense\Base\ApiControllerBase;
 use OPNsense\Auth\AuthenticationFactory;
+use OPNsense\SSO\HomeRealm;
+use OPNsense\SSO\RateLimiter;
+use OPNsense\SSO\ServiceScope;
 use OPNsense\SSO\SiteUrl;
 
 /**
@@ -81,6 +84,37 @@ class PortalController extends ApiControllerBase
                 'login_uri' => $provider->login_uri,
             ];
         }
-        return ['providers' => $out];
+        // Whether to show the e-mail box: some provider of the portal lists its domains.
+        return ['providers' => $out, 'discovery' => HomeRealm::offered(ServiceScope::PORTAL)];
+    }
+
+    /**
+     * GET /api/sso/portal/discover?email=<address> -- the login endpoint of the provider
+     * serving that address's domain, for the portal page's e-mail box. Answered as
+     * data, like the provider list: the page appends the zone and destination itself,
+     * the same way it does for a button.
+     */
+    public function discoverAction()
+    {
+        if ($this->request->isOptions()) {
+            return [];
+        }
+        try {
+            RateLimiter::hit('discovery', (string)($_SERVER['REMOTE_ADDR'] ?? ''), 60);
+        } catch (\Throwable $e) {
+            $this->response->setStatusCode(429, 'Too Many Requests');
+            return ['status' => 'failed', 'message' => gettext('Too many attempts, try again in a minute.')];
+        }
+        $address = (string)($this->request->get('email') ?? '');
+        $provider = HomeRealm::providerFor($address, ServiceScope::PORTAL);
+        if ($provider === null) {
+            return [
+                'status' => 'failed',
+                'message' => HomeRealm::domainOf($address) === ''
+                    ? gettext('Enter your full e-mail address.')
+                    : gettext('No sign-in is set up for this domain.'),
+            ];
+        }
+        return ['status' => 'ok', 'login_uri' => HomeRealm::loginUrl($provider, $address)];
     }
 }
