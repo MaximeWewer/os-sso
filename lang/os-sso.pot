@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: os-sso\n"
 "Report-Msgid-Bugs-To: https://github.com/MaximeWewer/os-sso/issues\n"
-"POT-Creation-Date: 2026-12-25 12:31+0100\n"
+"POT-Creation-Date: 2026-12-25 12:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -34,6 +34,7 @@ msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:168
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:189
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/LinksController.php:61
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SettingsController.php:70
 msgid "POST required"
 msgstr ""
@@ -115,48 +116,53 @@ msgstr ""
 msgid "SCIM base URL"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:62
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:65
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:72
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:75
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:148
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:70
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:73
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:146
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:69
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:72
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:79
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:82
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:155
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:77
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:80
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:153
 msgid "Already logged in."
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:140
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:269
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:277
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:148
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:277
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:285
 msgid "Login successful, redirecting..."
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:221
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:621
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:696
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:231
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:631
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:706
 msgid "SSO login failed. See the firewall system log for details."
 msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/LogoutController.php:64
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:456
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:417
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:464
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:425
 msgid "Logging out..."
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:140
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:138
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:147
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:145
 msgid "Redirecting to identity provider..."
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:386
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:426
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:394
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:434
 msgid "Logged out."
 msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/DiagnosticsController.php:20
 #: src/opnsense/mvc/app/models/OPNsense/SSO/Menu/Menu.xml:17
 msgid "SSO Diagnostics"
+msgstr ""
+
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/LinksController.php:17
+#: src/opnsense/mvc/app/models/OPNsense/SSO/Menu/Menu.xml:19
+msgid "SSO Account Links"
 msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/SettingsController.php:24
@@ -1449,7 +1455,11 @@ msgstr ""
 msgid "System: Access: SSO Diagnostics"
 msgstr ""
 
-#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:32
+#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:28
+msgid "System: Access: SSO account links"
+msgstr ""
+
+#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:43
 msgid "Lobby: Logout"
 msgstr ""
 
@@ -1596,6 +1606,7 @@ msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:176
 #: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:187
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:63
 msgid "Failed."
 msgstr ""
 
@@ -1670,10 +1681,13 @@ msgid "User"
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:251
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:97
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:109
 msgid "Provider"
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:252
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:110
 msgid "IdP subject"
 msgstr ""
 
@@ -1683,6 +1697,71 @@ msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:254
 msgid "Expires"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:42
+msgid "privileged"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:45
+msgid "disabled"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:52
+msgid "Unlink"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:55
+msgid "No account is linked to an IdP identity yet."
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:62
+msgid "Done."
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:62
+msgid "Nothing to change."
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:69
+msgid ""
+"Whoever holds this IdP identity will be able to sign in as this account, "
+"with all its privileges. Link it?"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:80
+msgid ""
+"Remove this link? Sessions opened through that provider on this account are "
+"ended."
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:93
+msgid ""
+"A login binds a local account to its IdP identity on its own only when the "
+"match is safe. It refuses an account with a local password, an administrator "
+"another provider already holds, and anything strict binding forbids. Link "
+"the account here instead: the next login of that identity finds it, whatever "
+"username it asserts."
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:94
+msgid ""
+"The identity is the OIDC subject (sub) or the SAML NameID. The SSO "
+"Diagnostics page shows it for open sessions, and the refused login in the "
+"audit log names the account it tried."
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:96
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:108
+msgid "Account"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:99
+msgid "IdP subject or NameID"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:100
+msgid "Link"
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:26

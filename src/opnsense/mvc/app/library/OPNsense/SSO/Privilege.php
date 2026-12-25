@@ -46,6 +46,8 @@ final class Privilege
         'user-shell-access',
         'page-system-usermanager',
         'page-system-usermanager-addprivs',
+        // os-sso's own: linking an IdP identity to an account hands the account over.
+        'page-system-sso-links',
         'page-system-groupmanager',
         'page-system-authservers',
         'page-diagnostics-backup-restore',

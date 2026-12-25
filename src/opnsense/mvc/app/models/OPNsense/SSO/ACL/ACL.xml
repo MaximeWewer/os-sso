@@ -21,6 +21,17 @@
         </patterns>
     </page-system-sso-diagnostics>
     <!--
+      Linking an IdP identity to a local account hands the account to whoever holds the
+      identity, so this is account management; Privilege::ESCALATION_PRIVS counts it.
+    -->
+    <page-system-sso-links>
+        <name>System: Access: SSO account links</name>
+        <patterns>
+            <pattern>ui/sso/links*</pattern>
+            <pattern>api/sso/links/*</pattern>
+        </patterns>
+    </page-system-sso-links>
+    <!--
       Menu.xml re-points Lobby > Logout to /api/sso/logout, and the menu only shows an
       item whose url one of the user's privileges matches. Core's page-system-login-logout
       covers index.php*, not this url, so without a privilege of its own the Logout item
