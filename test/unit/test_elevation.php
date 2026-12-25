@@ -133,6 +133,23 @@ $root = \OPNsense\Core\Config::getInstance()->object();
 eq([], Tree::members($root, 'admins'), 'out of the group');
 eq([], Elevation::live(Tree::user($root, 'alice'), 0), 'off the record');
 truthy(str_contains(implode("\n", $lines), 'event=elevation_ended user=alice group=admins cause=expired'), 'and in the audit log');
+
+T::group('Elevation: a login ends one the sweeper has not got to yet');
+
+$lines = [];
+$root = elevTree('2100', ['sso_elevated' => 'admins|' . (time() - 5)]);
+$user = Tree::user($root, 'alice');
+truthy((new GroupMapper())->sync($user, elevIdentity([]), []), 'a change to save, whatever the provider elevates');
+eq([], Tree::members($root, 'admins'), 'out of the group');
+eq([], Elevation::live($user, 0), 'off the record');
+truthy(str_contains(implode("\n", $lines), 'event=elevation_ended user=alice group=admins cause=expired'), 'and in the audit log');
+
+$end = time() + 60;
+$root = elevTree('2100', ['sso_elevated' => 'admins|' . (time() - 5)]);
+$user = Tree::user($root, 'alice');
+(new GroupMapper($map, false, $elevated, $end))->sync($user, elevIdentity(['idp-admins']), []);
+eq(['2100'], Tree::members($root, 'admins'), 'a step-up right after one ended elevates again');
+eq(['admins' => $end], Elevation::live($user, time()), 'until its own end');
 AuditLog::$sink = null;
 
 T::group('StepUp: what a step-up login asks for, and who it elevates');

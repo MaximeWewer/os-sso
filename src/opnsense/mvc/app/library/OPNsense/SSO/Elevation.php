@@ -85,12 +85,7 @@ final class Elevation
             $root = Config::getInstance()->object();
             $ended = [];
             foreach ($root->system->user ?? [] as $user) {
-                foreach (self::entries($user) as $group => $until) {
-                    if ($until > $now) {
-                        continue;
-                    }
-                    self::leave($root, (string)$user->uid, $group);
-                    AccountStamps::remove($user, self::FIELD, $group . '|' . $until);
+                foreach (self::endExpired($root, $user, $now) as $group) {
                     $ended[] = [(string)$user->name, $group];
                 }
             }
@@ -99,16 +94,48 @@ final class Elevation
             }
             Config::getInstance()->save();
             foreach ($ended as [$username, $group]) {
-                AuditLog::event('elevation_ended', [
-                    'user' => $username,
-                    'group' => $group,
-                    'cause' => 'expired',
-                    'ip' => '',
-                ]);
+                self::auditExpired($username, $group);
                 (new \OPNsense\Core\Backend())->configdpRun('auth user changed', [$username]);
             }
             return count($ended);
         });
+    }
+
+    /**
+     * End the elevations of one account that ran out, during its login: a login must not
+     * let it keep a group until the sweeper comes by, nor a step-up read the leftover
+     * membership as one given by hand. The caller holds the lock and saves.
+     *
+     * @return bool whether any ended
+     */
+    public static function expireAtLogin(\SimpleXMLElement $user, int $now): bool
+    {
+        $root = $user->xpath('/opnsense')[0] ?? null;
+        $ended = $root === null ? [] : self::endExpired($root, $user, $now);
+        foreach ($ended as $group) {
+            self::auditExpired((string)$user->name, $group);
+        }
+        return $ended !== [];
+    }
+
+    /** @return string[] the groups $user was taken out of, their elevation having ended */
+    private static function endExpired(\SimpleXMLElement $root, \SimpleXMLElement $user, int $now): array
+    {
+        $ended = [];
+        foreach (self::entries($user) as $group => $until) {
+            if ($until > $now) {
+                continue;
+            }
+            self::leave($root, (string)$user->uid, $group);
+            AccountStamps::remove($user, self::FIELD, $group . '|' . $until);
+            $ended[] = $group;
+        }
+        return $ended;
+    }
+
+    private static function auditExpired(string $username, string $group): void
+    {
+        AuditLog::event('elevation_ended', ['user' => $username, 'group' => $group, 'cause' => 'expired', 'ip' => '']);
     }
 
     /**

@@ -172,7 +172,8 @@ login never grants. Only a **step-up login** does - a new authentication (`promp
 `max_age` / `ForceAuthn`, at most 5 minutes old) at the **Step-up authentication context** (`acr`
 values / `AuthnContextClassRef`, e.g. a Keycloak level of authentication that requires
 OTP) - and only for the **Elevation time** (15 minutes by default). The session sweeper
-then takes them away again (up to 10 minutes late: it runs every 10 minutes).
+then takes them away again (up to 10 minutes late: it runs every 10 minutes, and does this
+before it waits on any IdP), and so does the account's next login.
 
 - Users step up from **System ▸ Access ▸ SSO Elevation**, which lists the providers they
   can step up with, what they hold and until when, and can end it early. The page sits

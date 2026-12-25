@@ -32,79 +32,86 @@ use OPNsense\SSO\IssuerWatch;
 use OPNsense\SSO\SessionRegistry;
 use OPNsense\SSO\SessionRevalidator;
 
-// First ask the IdPs that revalidate whether they still stand behind their sessions,
-// then end what is past its time.
-$asked = SessionRevalidator::run();
-if ($asked['revoked'] > 0) {
-    \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso: ended %d SSO session(s) the IdP no longer stands behind', $asked['revoked']));
-}
-echo sprintf(
-    "revalidated %d session(s): %d revoked, %d not reachable\n",
-    $asked['asked'],
-    $asked['revoked'],
-    $asked['failed']
-);
+// Each step on its own: one that fails is logged and the next ones still run. What the
+// firewall can end by itself comes first, so that a slow or unreachable IdP never delays
+// the end of an elevation or of an API key.
+$step = static function (string $what, callable $run): void {
+    try {
+        $run();
+    } catch (\Throwable $e) {
+        \OPNsense\SSO\Syslog::write(LOG_ERR, sprintf('os-sso: %s failed: %s', $what, $e->getMessage()));
+        echo sprintf("%s failed: %s\n", $what, $e->getMessage());
+    }
+};
 
 // Elevated groups held past their step-up's time.
-$lowered = Elevation::expire();
-if ($lowered > 0) {
-    \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso: ended %d elevation(s) past their time', $lowered));
-}
-echo sprintf("ended %d elevation(s)\n", $lowered);
+$step('ending elevations', static function (): void {
+    $lowered = Elevation::expire();
+    if ($lowered > 0) {
+        \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso: ended %d elevation(s) past their time', $lowered));
+    }
+    echo sprintf("ended %d elevation(s)\n", $lowered);
+});
 
 // API keys a token exchange handed out, past their time.
-$deleted = ApiKeyRecords::expire();
-if ($deleted > 0) {
-    \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso: deleted %d exchanged API key(s) past their time', $deleted));
-}
-echo sprintf("deleted %d API key(s)\n", $deleted);
+$step('deleting exchanged API keys', static function (): void {
+    $deleted = ApiKeyRecords::expire();
+    if ($deleted > 0) {
+        \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso: deleted %d exchanged API key(s) past their time', $deleted));
+    }
+    echo sprintf("deleted %d API key(s)\n", $deleted);
+});
 
 // Accounts os-sso created that nobody has signed in to for their provider's limit.
-try {
-    $idle = InactiveAccounts::sweep();
-    echo sprintf("disabled %d inactive account(s)\n", $idle);
-} catch (\Throwable $e) {
-    \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso: inactive account sweep failed: ' . $e->getMessage());
-}
+$step('inactive account sweep', static function (): void {
+    echo sprintf("disabled %d inactive account(s)\n", InactiveAccounts::sweep());
+});
 
-$killed = SessionRegistry::sweep();
-if ($killed > 0) {
-    \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso: ended %d expired SSO session(s)', $killed));
-}
-echo sprintf("expired %d session(s)\n", $killed);
+$step('session sweep', static function (): void {
+    $killed = SessionRegistry::sweep();
+    if ($killed > 0) {
+        \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso: ended %d expired SSO session(s)', $killed));
+    }
+    echo sprintf("expired %d session(s)\n", $killed);
+});
 
 // Certificates and client secrets that end soon: one audit line each a day, so syslog
 // and whatever watches it hear about it before the logins stop.
-try {
-    $warned = CredentialExpiry::report();
-    echo sprintf("reported %d expiring credential(s)\n", $warned);
-} catch (\Throwable $e) {
-    \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso: credential expiry check failed: ' . $e->getMessage());
-}
+$step('credential expiry check', static function (): void {
+    echo sprintf("reported %d expiring credential(s)\n", CredentialExpiry::report());
+});
 
 // A server that accounts are bound to and that now names another IdP.
-try {
+$step('IdP change check', static function (): void {
     echo sprintf("reported %d changed IdP(s)\n", IssuerWatch::run());
-} catch (\Throwable $e) {
-    \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso: IdP change check failed: ' . $e->getMessage());
-}
+});
+
+// From here on, the steps that wait on the network. First ask the IdPs that revalidate
+// whether they still stand behind the sessions that are left.
+$step('session revalidation', static function (): void {
+    $asked = SessionRevalidator::run();
+    if ($asked['revoked'] > 0) {
+        \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf('os-sso: ended %d SSO session(s) the IdP no longer stands behind', $asked['revoked']));
+    }
+    echo sprintf(
+        "revalidated %d session(s): %d revoked, %d not reachable\n",
+        $asked['asked'],
+        $asked['revoked'],
+        $asked['failed']
+    );
+});
 
 // Account changes the HA peer has not received yet: the peer was down, or the run
 // that should have pushed them died. The changes this sweep made started their own.
-try {
+$step('HA sync retry', static function (): void {
     if (HaSync::stale()) {
         echo sprintf("HA sync of a pending change: %s\n", HaSync::run());
     }
-} catch (\Throwable $e) {
-    \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso: HA sync retry failed: ' . $e->getMessage());
-}
+});
 
 // Whether each IdP still answers: a change either way is one audit line, so the outage
-// is known before somebody needs to sign in. Last, as it is the step that can wait on
-// the network.
-try {
+// is known before somebody needs to sign in.
+$step('IdP reachability check', static function (): void {
     $health = IdpHealth::run();
     echo sprintf("probed %d IdP(s): %d down\n", $health['probed'], $health['down']);
-} catch (\Throwable $e) {
-    \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso: IdP reachability check failed: ' . $e->getMessage());
-}
+});

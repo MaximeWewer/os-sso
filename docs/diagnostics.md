@@ -96,7 +96,7 @@ and an event must not be lost because core logged something a moment before it.
 | `session_revoked` | notice | `service`, `user`, `provider`, `cause` | a session, portal grant or tunnel was taken back; `cause` is `idp_logout`, `scim_deactivated`, `deprovisioned`, `inactive`, `administrator`, `expired` or `account_disabled`; with revalidation also `idp_revoked`, `idp_subject_changed` or `idp_access_lost` |
 | `revocation_missed` | warning | `service`, `user`, `common_name` | a VPN revocation found no tunnel to kill |
 | `elevation_granted` | warning | `user`, `provider`, `groups`, `until` | a step-up login granted elevated groups |
-| `elevation_ended` | notice | `user`, `group`, `cause` | an elevation ended: `expired` (the sweeper) or `user` (ended early from the SSO Elevation page) |
+| `elevation_ended` | notice | `user`, `group`, `cause` | an elevation ended: `expired` (the sweeper, or the account's next login) or `user` (ended early from the SSO Elevation page) |
 | `api_key_issued` | warning | `user`, `provider`, `subject`, `minutes` | a token exchange handed out an API key |
 | `api_key_expired` | notice | `user`, `provider` | the sweeper deleted an exchanged API key |
 | `revalidation_failed` | warning | `provider`, `sessions`, `error` | the IdP could not be asked whether it still stands behind sessions (one line per provider and run); nothing was ended |

@@ -110,20 +110,20 @@ final class GroupMapper
             return false;
         }
 
+        $changed = Elevation::expireAtLogin($userNode, time());
         $targets = $this->resolveTargetGroups($identity, $defaultGroups);
         // Additive mode with nothing to grant is a no-op; reconcile mode still has to
         // run (to strip memberships the IdP no longer asserts), and so do elevated
         // groups (to take back one granted before it was marked elevated).
         if (empty($targets) && !$this->reconcile && $this->elevated === []) {
-            return false;
+            return $changed;
         }
 
         $system = $userNode->xpath('/opnsense/system')[0] ?? null;
         if ($system === null) {
-            return false;
+            return $changed;
         }
 
-        $changed = false;
         $granted = []; // lower-cased group names os-sso holds this user in after this login
         // What os-sso had granted before this login. A group the IdP asserts that the
         // user was ALREADY in, and not through os-sso, stays the operator's: recording
