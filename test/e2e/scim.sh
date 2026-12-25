@@ -272,6 +272,89 @@ print(r[0]['pk'] if r else '')")
     fi
 fi
 
+# --- 9. HA: what SCIM changes reaches the peer -------------------------------------
+echo ">>> case 9: a SCIM change reaches the HA peer"
+# No second firewall in the lab: a stand-in peer on the host records what it is sent.
+HA_PORT="${HA_PORT:-18089}"
+HA_PASS="ha-$(head -c 9 /dev/urandom | base64 | tr -d '=+/')"
+PEER_LOG="$W/peer.jsonl"; : > "$PEER_LOG"
+if (exec 3<>"/dev/tcp/127.0.0.1/$HA_PORT") 2>/dev/null; then
+    echo "FATAL: port $HA_PORT is taken; set HA_PORT" >&2; exit 1
+fi
+python3 lib/fake_ha_peer.py --port "$HA_PORT" --user hauser --password "$HA_PASS" --out "$PEER_LOG" &
+PEER_PID=$!
+sleep 1
+pushes() { local n; n=$(grep -c restore_config_section "$PEER_LOG" 2>/dev/null); echo "${n:-0}"; }
+# The last push's view of one account: "<disabled> <authed> <sections>".
+last_push() {
+    python3 - "$PEER_LOG" "$1" <<'PY'
+import json, sys
+rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+rows = [r for r in rows if r["method"] == "opnsense.restore_config_section"]
+if not rows:
+    print("none"); sys.exit()
+r = rows[-1]; p = r["params"][0]
+users = p.get("system", {}).get("user", [])
+users = users if isinstance(users, list) else [users]
+u = [x for x in users if isinstance(x, dict) and x.get("name") == sys.argv[2]]
+print(u[0].get("disabled", "0") if u else "absent", r["authed"],
+      ",".join(sorted(p)) + ":" + ",".join(sorted(p.get("system", {}))))
+PY
+}
+wait_pushes() {  # until more than $1 pushes arrived, at most $2 seconds
+    for _ in $(seq 1 "$2"); do [ "$(pushes)" -gt "$1" ] && return 0; sleep 1; done; return 1
+}
+
+vm "php /home/vagrant/os-sso/test/vagrant/set_hasync.php http://10.0.2.2:$HA_PORT/ rules,users hauser $HA_PASS" >/dev/null
+vm "env RESET_USERS=scim.bob php /home/vagrant/os-sso/test/vagrant/reset_sso_users.php" >/dev/null
+BOB='{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"scim.bob","externalId":"ext-bob-1","active":true}'
+check "POST /Users creates scim.bob" 201 "$(code -H "$AUTH" -H "$CT" -X POST "$BASE/Users" -d "$BOB")"
+BOB_ID=$(json "['id']")
+wait_pushes 0 40 && ok "the change is pushed to the peer" || ko "nothing reached the peer in 40 s"
+check "the account, enabled, with the HA credentials, users and groups only" "0 True system:group,user" "$(last_push scim.bob)"
+
+N=$(pushes)
+check "PATCH active=false" 200 "$(code -H "$AUTH" -H "$CT" -X PATCH "$BASE/Users/$BOB_ID" \
+    -d '{"Operations":[{"op":"replace","path":"active","value":false}]}')"
+wait_pushes "$N" 40 && ok "the deactivation is pushed" || ko "the deactivation did not reach the peer"
+check "the peer receives the account disabled" "1 True system:group,user" "$(last_push scim.bob)"
+
+echo ">>> case 9b: a burst of changes is one push"
+sleep 2; N=$(pushes)
+for i in 1 2 3 4 5; do
+    code -H "$AUTH" -H "$CT" -X PATCH "$BASE/Users/$BOB_ID" \
+        -d "{\"Operations\":[{\"op\":\"replace\",\"path\":\"displayName\",\"value\":\"Bob $i\"}]}" >/dev/null
+done
+wait_pushes "$N" 40
+sleep 15
+check "five PATCHes, one push" "$((N + 1))" "$(pushes)"
+
+echo ">>> case 9c: a peer that is down"
+kill "$PEER_PID" 2>/dev/null; wait "$PEER_PID" 2>/dev/null
+check "PATCH active=true" 200 "$(code -H "$AUTH" -H "$CT" -X PATCH "$BASE/Users/$BOB_ID" \
+    -d '{"Operations":[{"op":"replace","path":"active","value":true}]}')"
+sleep 20
+has_line=$(vm "cat /var/log/audit/audit_*.log | grep \"event=ha_sync_failed peer=http://10.0.2.2:$HA_PORT/xmlrpc.php\" | tail -1")
+[ -n "$has_line" ] && ok "logged as ha_sync_failed, naming the peer" || ko "no ha_sync_failed line"
+N=$(pushes)
+python3 lib/fake_ha_peer.py --port "$HA_PORT" --user hauser --password "$HA_PASS" --out "$PEER_LOG" &
+PEER_PID=$!
+sleep 1
+check "the sweeper's retry pushes what stayed pending" pushed "$(vm "configctl sso ha_sync" | tail -1)"
+check "the peer has the account enabled again" "0 True system:group,user" "$(last_push scim.bob)"
+
+echo ">>> case 9d: no push when users and groups are not synchronised"
+vm "php /home/vagrant/os-sso/test/vagrant/set_hasync.php http://10.0.2.2:$HA_PORT/ rules hauser $HA_PASS" >/dev/null
+N=$(pushes)
+code -H "$AUTH" -H "$CT" -X PATCH "$BASE/Users/$BOB_ID" \
+    -d '{"Operations":[{"op":"replace","path":"active","value":false}]}' >/dev/null
+sleep 15
+check "nothing is sent" "$N" "$(pushes)"
+
+vm "php /home/vagrant/os-sso/test/vagrant/set_hasync.php \"\" \"\" \"\" \"\"" >/dev/null
+kill "$PEER_PID" 2>/dev/null; wait "$PEER_PID" 2>/dev/null
+vm "env RESET_USERS=scim.bob php /home/vagrant/os-sso/test/vagrant/reset_sso_users.php" >/dev/null
+
 echo ">>> restoring the provider"
 set_provider "sso_default_groups=admins sso_scim_enabled=0 sso_scim_token= sso_scim_trusted="
 vm "php /home/vagrant/os-sso/test/vagrant/reset_sso_users.php" >/dev/null
