@@ -1,0 +1,24 @@
+# The API side: a Machine ID bot (think: a CI runner) gets a JWT-SVID from Teleport
+# Workload Identity and trades it at /api/sso/token/exchange for a short-lived OPNsense
+# API key. The SPIFFE ID lands in the token's "sub", which os-sso's API rules match on.
+kind: workload_identity
+version: v1
+metadata:
+  name: opnsense-backup
+  labels:
+    env: lab
+spec:
+  spiffe:
+    id: /ci/opnsense-backup
+---
+kind: role
+version: v7
+metadata:
+  name: opnsense-workload
+spec:
+  allow:
+    workload_identity_labels:
+      env: lab
+    rules:
+      - resources: [workload_identity]
+        verbs: [list, read]

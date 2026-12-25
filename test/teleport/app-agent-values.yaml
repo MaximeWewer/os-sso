@@ -1,0 +1,19 @@
+# teleport-kube-agent chart: the App Service that puts the firewall's WebGUI behind
+# Teleport. Every request it forwards carries Teleport-Jwt-Assertion, a JWT signed by
+# the cluster (ES256, keys at /.well-known/jwks.json) naming the Teleport user and their
+# roles and traits -- which is what os-sso's JWT forward-auth provider verifies.
+roles: app
+# The public address: the proxy routes by Host, and answers its in-cluster service name
+# as if it were an app.
+proxyAddr: teleport.192.168.60.1.nip.io:3443
+# The pod does not trust the lab CA.
+insecureSkipProxyTLSVerify: true
+apps:
+  - name: opnsense
+    description: OPNsense WebGUI (os-sso lab firewall)
+    uri: https://192.168.60.10
+    # The lab firewall's self-signed WebGUI certificate.
+    insecure_skip_verify: true
+    public_addr: opnsense.teleport.192.168.60.1.nip.io
+    labels:
+      env: lab

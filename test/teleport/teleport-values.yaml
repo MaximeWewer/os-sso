@@ -1,0 +1,20 @@
+# teleport-cluster chart, lab values: kind's local-path volume for the auth state, the lab CA's
+# certificate for the proxy and every app under it.
+clusterName: teleport-lab
+# nip.io: the name resolves to the IP it carries, here the host on the VM's host-only
+# network, for the browser, tsh and the firewall alike, app subdomains included.
+# (*.localhost will not do: curl, and so PHP, never resolves it past the loopback.)
+publicAddr: ["teleport.192.168.60.1.nip.io:3443"]
+proxyListenerMode: multiplex
+persistence:
+  enabled: true
+  volumeSize: 1Gi
+tls:
+  existingSecretName: teleport-tls
+  # The lab CA, so the proxy trusts its own certificate chain.
+  existingCASecretName: teleport-ca
+authentication:
+  type: local
+  secondFactor: "otp"
+service:
+  type: NodePort

@@ -1,0 +1,11 @@
+# Who may open the firewall through Teleport. The role names travel in the app JWT's
+# "roles" claim: os-sso maps opnsense-admins to its admins group (1:1, as every
+# privileged group must be), and anyone else gets an unprivileged account or nothing.
+kind: role
+version: v7
+metadata:
+  name: opnsense-admins
+spec:
+  allow:
+    app_labels:
+      env: lab

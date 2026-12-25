@@ -16,3 +16,6 @@ test/idp/*/.env
 test/idp/certs/
 test/client.ovpn
 __pycache__/
+test/teleport/*.key
+test/teleport/*.crt
+test/teleport/state/

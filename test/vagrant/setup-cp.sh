@@ -44,15 +44,29 @@ if (\$tpl === null) {
     \$tpl->name = 'os_sso';
 }
 \$tpl->content = \$content;
+\$messages = \$mdl->performValidation();
+foreach (\$messages as \$msg) { fwrite(STDERR, 'validation: ' . \$msg->getMessage() . PHP_EOL); }
+if (count(\$messages) > 0) { exit(1); }
+\$mdl->serializeToConfig();
+OPNsense\Core\Config::getInstance()->save();
+" || exit 1
+# A second pass, on a fresh model: the zone's template field is a relation resolved
+# against the SAVED templates, so a template added in the same pass is "not found".
+php -r "
+require_once('config.inc'); require_once('util.inc'); require_once('script/load_phalcon.php');
+\$mdl = new OPNsense\CaptivePortal\CaptivePortal();
+foreach (\$mdl->templates->template->iterateItems() as \$t) {
+    if ((string)\$t->name === 'os_sso') { \$uuid = \$t->getAttributes()['uuid']; }
+}
 foreach (\$mdl->zones->zone->iterateItems() as \$z) {
-    if ((string)\$z->zoneid === '$ZONE') { \$z->template = \$tpl->getAttributes()['uuid']; }
+    if ((string)\$z->zoneid === '$ZONE') { \$z->template = \$uuid; }
 }
 \$messages = \$mdl->performValidation();
 foreach (\$messages as \$msg) { fwrite(STDERR, 'validation: ' . \$msg->getMessage() . PHP_EOL); }
 if (count(\$messages) > 0) { exit(1); }
 \$mdl->serializeToConfig();
 OPNsense\Core\Config::getInstance()->save();
-"
+" || exit 1
 
 echo ">>> rendering the captive portal templates (writes rc.conf.d + the zone ini)"
 configctl template reload OPNsense/Captiveportal >/dev/null
