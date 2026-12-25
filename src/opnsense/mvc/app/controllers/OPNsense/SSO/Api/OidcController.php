@@ -13,7 +13,7 @@ use OPNsense\SSO\AuditLog;
 use OPNsense\SSO\NormalizedIdentity;
 use OPNsense\SSO\AccessPolicy;
 use OPNsense\SSO\IdentityMapper;
-use OPNsense\SSO\GroupMapper;
+use OPNsense\SSO\StepUp;
 use OPNsense\SSO\SessionEstablisher;
 use OPNsense\SSO\SignedInLogin;
 use OPNsense\SSO\SessionRegistry;
@@ -65,7 +65,10 @@ class OidcController extends ApiControllerBase
     /** GET /api/sso/oidc/login?provider=<name> */
     public function loginAction()
     {
-        if ($this->session->get('Username') !== null) {
+        // A step-up is a login by someone already signed in, on purpose (StepUp).
+        $stepUp = (string)($this->request->get('stepup') ?? '') === '1';
+        $signedIn = (string)($this->session->get('Username') ?? '');
+        if ($signedIn !== '' && !$stepUp) {
             // A WebGUI login link opened by someone already signed in lands where the
             // login would have; VPN, portal and non-navigation requests are refused.
             $to = SignedInLogin::landing(
@@ -106,6 +109,9 @@ class OidcController extends ApiControllerBase
             // offered for it. Checked here so a ceremony that could not be honoured is
             // never started, and again at the callback, which is where it binds.
             ServiceScope::assert((array)$auth->ssoServices, self::serviceFor($vpn, $cp), (string)$provider);
+            if ($stepUp) {
+                StepUp::assertAllowed($auth, $vpn, $cp);
+            }
             if ($vpn !== '' && !VpnLoginGuard::confirmed($vpn)) {
                 $page = VpnLoginGuard::page(
                     $vpn,
@@ -117,7 +123,7 @@ class OidcController extends ApiControllerBase
                 return $page;
             }
 
-            $protocol = $this->protocolFor($provider, $auth);
+            $protocol = $this->protocolFor($provider, $auth, $stepUp);
             $returnUrl = (string)($this->request->get('url') ?? '/');
             $url = $protocol->startLogin($returnUrl);
 
@@ -138,6 +144,7 @@ class OidcController extends ApiControllerBase
                 'vpn' => $vpn,
                 'cp' => $cp,
                 'cpurl' => $cpurl,
+                'stepup' => $stepUp ? $signedIn ?: '*' : '',
             ]);
         } catch (\Throwable $e) {
             return $this->fail($e);
@@ -150,10 +157,9 @@ class OidcController extends ApiControllerBase
     /** GET|POST /api/sso/oidc/callback (POST with response_mode=form_post) */
     public function callbackAction()
     {
-        if ($this->session->get('Username') !== null) {
-            $this->response->setStatusCode(400, 'Bad Request');
-            return gettext('Already logged in.');
-        }
+        // Only a step-up comes back to a browser that is signed in; checked once its
+        // flow is known, below.
+        $signedIn = $this->session->get('Username') !== null;
         $this->startSession();
         // form_post delivers the same parameters in the body instead of the query.
         $response = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !empty($_POST) ? $_POST : $_GET;
@@ -172,9 +178,16 @@ class OidcController extends ApiControllerBase
                     'OIDC: unknown or expired login (older than 10 minutes, or started in another browser)'
                 );
             }
+            // The account that started a step-up, '*' when nobody was signed in then.
+            $stepUp = (string)($flow['stepup'] ?? '');
+            if ($signedIn && $stepUp === '') {
+                session_write_close();
+                $this->response->setStatusCode(400, 'Bad Request');
+                return gettext('Already logged in.');
+            }
             $provider = (string)$flow['provider'];
             $auth = $this->authServer($provider);
-            $protocol = $this->protocolFor($provider, $auth);
+            $protocol = $this->protocolFor($provider, $auth, $stepUp !== '');
 
             $identity = $protocol->handleCallback($response);
             $this->verified = $identity;
@@ -187,6 +200,9 @@ class OidcController extends ApiControllerBase
             // offered for. Asserted again here, not only at /login: this is the request
             // that authorizes something.
             ServiceScope::assert((array)$auth->ssoServices, self::serviceFor($vpn, $cp), (string)$provider);
+            if ($stepUp !== '') {
+                StepUp::assertAllowed($auth, $vpn, $cp);
+            }
 
             // Provider-level door policy, before ANY path below (captive portal, VPN
             // or WebGUI) and before any local account is touched or created.
@@ -220,11 +236,10 @@ class OidcController extends ApiControllerBase
                 return CaptivePortalAuthorizer::donePage($cpRes['username'], $cpurl);
             }
 
+            $now = time();
+            $startedBy = $stepUp === '*' ? '' : $stepUp;
             $mapper = new IdentityMapper(
-                new GroupMapper(
-                    GroupMapper::parseMap((string)$auth->ssoGroupMap),
-                    (bool)$auth->ssoGroupSync
-                ),
+                StepUp::mapper($auth, $stepUp !== '', $now, $startedBy),
                 strictBinding: (bool)$auth->ssoStrictBinding
             );
             $username = $mapper->resolve(
@@ -257,6 +272,9 @@ class OidcController extends ApiControllerBase
                 return VpnAuthorizer::donePage($username);
             }
 
+            if ($stepUp !== '') {
+                StepUp::assertSameAccount($startedBy, $username);
+            }
             (new SessionEstablisher())->establish($username, (string)$provider, [
                 'issuer' => $protocol->getIssuer(),
                 'sub' => $identity->subject,
@@ -269,6 +287,9 @@ class OidcController extends ApiControllerBase
                 'provider' => (string)$provider,
                 'id_token' => $protocol->getLastIdToken(),
             ];
+            if ($stepUp !== '') {
+                StepUp::audit($username, (string)$provider, StepUp::until($auth, $now));
+            }
             $returnUrl = $this->landing($protocol->consumeReturnUrl(), $auth);
         } catch (\Throwable $e) {
             return $this->fail($e);
@@ -542,10 +563,15 @@ class OidcController extends ApiControllerBase
         return ['refresh_token' => $token, 'dpop_key' => $protocol->getLastDpopKey()];
     }
 
-    private function protocolFor($provider, $auth = null): OidcProtocol
+    private function protocolFor($provider, $auth = null, bool $stepUp = false): OidcProtocol
     {
         $auth = $auth ?? $this->authServer($provider);
-        return OidcProtocol::forServer((string)$provider, $auth, $this->baseUrlFor($auth));
+        return OidcProtocol::forServer(
+            (string)$provider,
+            $auth,
+            $this->baseUrlFor($auth),
+            $stepUp ? StepUp::protocolOverrides($auth) : []
+        );
     }
 
     /** Post-login landing path: requested page, else the configured default (ReturnUrl). */

@@ -116,10 +116,11 @@ final class OidcProtocol implements ProtocolInterface
      * @param object $auth the server (OPNsense\Auth\SsoOidc)
      * @param string $baseUrl where the firewall is reached, for the redirect URI and the
      *        request objects it serves; '' for a caller that starts no login (a refresh)
+     * @param array $overrides settings replacing the server's own (a step-up's, StepUp)
      */
-    public static function forServer(string $provider, object $auth, string $baseUrl): self
+    public static function forServer(string $provider, object $auth, string $baseUrl, array $overrides = []): self
     {
-        return new self([
+        return new self($overrides + [
             'provider' => $provider,
             'issuer' => $auth->ssoIssuer,
             'client_id' => $auth->ssoClientId,

@@ -91,13 +91,16 @@ final class SamlProtocol implements ProtocolInterface
     /**
      * @param string $browserBinding SHA-256 of the value of the cookie the caller sets
      *        in this browser (bindingCookie()); '' to bind nothing (plain-HTTP GUI)
+     * @param string $stepUp a step-up: the account that started it, '*' when nobody
+     *        was signed in; '' for an ordinary login (StepUp)
      */
     public function beginLogin(
         string $returnUrl,
         string $vpn = '',
         string $cp = '',
         string $cpurl = '',
-        string $browserBinding = ''
+        string $browserBinding = '',
+        string $stepUp = ''
     ): array {
         $auth = new Saml2Auth($this->settings());
         // login() with stay=true returns the redirect URL instead of redirecting.
@@ -115,6 +118,7 @@ final class SamlProtocol implements ProtocolInterface
             "cp" => preg_replace('/[^0-9]/', '', $cp),
             "cpurl" => $cpurl,
             "bind" => $browserBinding,
+            "stepup" => $stepUp,
             "ts" => time(),
         ]);
 

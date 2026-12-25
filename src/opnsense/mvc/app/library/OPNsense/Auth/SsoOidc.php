@@ -46,6 +46,9 @@ class SsoOidc extends Local implements IAuthConnector
     public $ssoSessionLifetime = 0;
     public $ssoRevalidateMinutes = 0;
     public $ssoPortalPolicy = null;
+    public $ssoElevatedGroups = null;
+    public $ssoElevationMinutes = 0;
+    public $ssoStepupAcr = [];
     public $ssoPortalTimeoutClaim = null;
     public $ssoScimEnabled = false;
     public $ssoScimToken = null;
@@ -87,6 +90,7 @@ class SsoOidc extends Local implements IAuthConnector
             'sso_login_redirect' => 'ssoLoginRedirect',
             'sso_group_map' => 'ssoGroupMap',
             'sso_portal_policy' => 'ssoPortalPolicy',
+            'sso_elevated_groups' => 'ssoElevatedGroups',
             'sso_portal_timeout_claim' => 'ssoPortalTimeoutClaim',
             'sso_scim_token' => 'ssoScimToken',
             'sso_extra_params' => 'ssoExtraParams',
@@ -133,6 +137,8 @@ class SsoOidc extends Local implements IAuthConnector
         $this->ssoRequiredAcr = array_filter(array_map('trim', explode(',', $config['sso_required_acr'] ?? '')));
         $this->ssoRequiredGroups = array_filter(array_map('trim', explode(',', $config['sso_required_groups'] ?? '')));
         $this->ssoDefaultGroups = array_filter(array_map('trim', explode(',', $config['sso_default_groups'] ?? '')));
+        $this->ssoElevationMinutes = max(0, (int)($config['sso_elevation_minutes'] ?? 0));
+        $this->ssoStepupAcr = array_filter(array_map('trim', explode(',', $config['sso_stepup_acr'] ?? '')));
     }
 
     public function getConfigurationOptions()
@@ -368,6 +374,32 @@ class SsoOidc extends Local implements IAuthConnector
                 'type' => 'text',
                 'validate' => fn($v) => trim((string)$v) === '' || ctype_digit(trim((string)$v))
                     ? [] : [gettext('Revalidation interval must be a whole number of minutes.')],
+            ],
+            'sso_elevated_groups' => [
+                'name' => gettext('Elevated groups (step-up)'),
+                'help' => gettext('WebGUI only. OPNsense groups, comma separated, that an ordinary login never '
+                    . 'grants: only a step-up login (a fresh authentication at the step-up context below, '
+                    . 'i.e. MFA) grants them, for the elevation time, after which the session sweeper takes '
+                    . 'them away again. Put the ACL-bearing groups here (admins, say) to require a recent MFA '
+                    . 'for what they unlock. The group still has to come from the group mapping or the default '
+                    . 'groups. Users step up from System > Access > SSO Elevation. Empty = off.'),
+                'type' => 'text',
+            ],
+            'sso_elevation_minutes' => [
+                'name' => gettext('Elevation time (minutes)'),
+                'help' => gettext('How long a step-up holds the elevated groups. Empty = 15. The sweeper runs '
+                    . 'every 10 minutes, so an elevation ends up to 10 minutes after this.'),
+                'type' => 'text',
+                'validate' => fn($v) => trim((string)$v) === '' || ctype_digit(trim((string)$v))
+                    ? [] : [gettext('Elevation time must be a whole number of minutes.')],
+            ],
+            'sso_stepup_acr' => [
+                'name' => gettext('Step-up authentication context'),
+                'help' => gettext('What a step-up asks the IdP for and then requires, comma separated: acr '
+                    . 'values for OpenID Connect, AuthnContextClassRef values for SAML (e.g. a Keycloak '
+                    . 'level of authentication mapped to "mfa"). Empty = the provider\'s required context, '
+                    . 'plus a fresh authentication; then MFA is the IdP\'s own policy to enforce.'),
+                'type' => 'text',
             ],
             'sso_portal_policy' => [
                 'name' => gettext('Portal time by group'),

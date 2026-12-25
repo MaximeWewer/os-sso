@@ -42,22 +42,28 @@ final class GroupMapper
     /** when this login is a step-up: until when it elevates (unix time), 0 otherwise */
     private int $elevateUntil;
 
+    /** the account a step-up was started by: no other is elevated ('' = whichever) */
+    private string $elevateFor;
+
     /**
      * @param array<string,string> $explicitMap optional idp->opnsense name map
      * @param bool $reconcile opt-in strict group sync (deprovision on login)
      * @param array<string,bool> $elevated groups held only after a step-up (Elevation::groups)
      * @param int $elevateUntil a step-up login: when its elevation ends; 0 for an ordinary one
+     * @param string $elevateFor the account the step-up was started by, '' for any
      */
     public function __construct(
         array $explicitMap = [],
         bool $reconcile = false,
         array $elevated = [],
-        int $elevateUntil = 0
+        int $elevateUntil = 0,
+        string $elevateFor = ''
     ) {
         $this->explicitMap = array_change_key_case($explicitMap, CASE_LOWER);
         $this->reconcile = $reconcile;
         $this->elevated = $elevated;
         $this->elevateUntil = $elevateUntil;
+        $this->elevateFor = $elevateFor;
     }
 
     /**
@@ -178,7 +184,9 @@ final class GroupMapper
         array $live
     ): bool {
         $groupName = strtolower((string)$group->name);
-        if (isset($targets[$groupName]) && $this->elevateUntil > 0) {
+        $elevating = $this->elevateUntil > 0
+            && ($this->elevateFor === '' || $this->elevateFor === (string)$userNode->name);
+        if (isset($targets[$groupName]) && $elevating) {
             if ($targets[$groupName] === 'idp' && !Privilege::acceptsImplicitDirectoryMembership($group)) {
                 return false; // the 1:1 gate holds for a step-up too
             }

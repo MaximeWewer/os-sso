@@ -13,7 +13,7 @@ use OPNsense\SSO\AuditLog;
 use OPNsense\SSO\NormalizedIdentity;
 use OPNsense\SSO\AccessPolicy;
 use OPNsense\SSO\IdentityMapper;
-use OPNsense\SSO\GroupMapper;
+use OPNsense\SSO\StepUp;
 use OPNsense\SSO\SessionEstablisher;
 use OPNsense\SSO\SignedInLogin;
 use OPNsense\SSO\SessionRegistry;
@@ -64,7 +64,10 @@ class SamlController extends ApiControllerBase
     /** GET /api/sso/saml/login?provider=<name> */
     public function loginAction()
     {
-        if ($this->session->get('Username') != null) {
+        // A step-up is a login by someone already signed in, on purpose (StepUp).
+        $stepUp = (string)($this->request->get('stepup') ?? '') === '1';
+        $signedIn = (string)($this->session->get('Username') ?? '');
+        if ($signedIn !== '' && !$stepUp) {
             // As for OIDC: see SignedInLogin.
             $to = SignedInLogin::landing(
                 (string)($this->request->get('vpn') ?? ''),
@@ -98,6 +101,9 @@ class SamlController extends ApiControllerBase
             // Which of the three doors this login is for, and whether this provider was
             // offered for it. Checked again at the ACS, which is where it binds.
             ServiceScope::assert((array)$auth->ssoServices, self::serviceFor($vpn, $cp), (string)$provider);
+            if ($stepUp) {
+                StepUp::assertAllowed($auth, $vpn, $cp);
+            }
             if ($vpn !== '') {
                 // The one SAML login that needs the session: the confirmation token.
                 $this->startSession();
@@ -113,7 +119,7 @@ class SamlController extends ApiControllerBase
                 }
                 session_write_close();
             }
-            $protocol = $this->protocolFor($provider, $auth);
+            $protocol = $this->protocolFor($provider, $auth, $stepUp);
             // Validated here, at the door: the portal page filters it too, but a
             // crafted login link never goes through the portal page.
             $cpurl = CaptivePortalAuthorizer::sanitizeRedirect((string)($this->request->get('cpurl') ?? ''));
@@ -126,7 +132,8 @@ class SamlController extends ApiControllerBase
                 $vpn,
                 $cp,
                 $cpurl,
-                $bind !== '' ? hash('sha256', $bind) : ''
+                $bind !== '' ? hash('sha256', $bind) : '',
+                $stepUp ? ($signedIn ?: '*') : ''
             );
             if ($bind !== '') {
                 $this->bindingCookie($begin['request_id'], $bind, time() + 600);
@@ -148,10 +155,9 @@ class SamlController extends ApiControllerBase
     /** POST /api/sso/saml/acs */
     public function acsAction()
     {
-        if ($this->session->get('Username') != null) {
-            $this->response->setStatusCode(400, 'Bad Request');
-            return gettext('Already logged in.');
-        }
+        // Only a step-up comes back to a browser that is signed in; checked once its
+        // state is known, below.
+        $signedIn = $this->session->get('Username') != null;
         try {
             // Pre-auth endpoint: XML parsing and signature verification are not free.
             RateLimiter::hit('saml-acs', $this->clientIp(), 60);
@@ -177,9 +183,15 @@ class SamlController extends ApiControllerBase
                 $this->bindingCookie($inResponseTo, '', 1); // single use, like the state
                 SamlProtocol::assertSameBrowser($inResponseTo, $state, $_COOKIE);
             }
+            // The account that started a step-up, '*' when nobody was signed in then.
+            $stepUp = (string)($state['stepup'] ?? '');
+            if ($signedIn && $stepUp === '') {
+                $this->response->setStatusCode(400, 'Bad Request');
+                return gettext('Already logged in.');
+            }
             $provider = $state['provider'];
             $auth = $this->authServer($provider);
-            $protocol = $this->protocolFor($provider, $auth);
+            $protocol = $this->protocolFor($provider, $auth, $stepUp !== '');
 
             $identity = $protocol->handleCallback($_POST, $inResponseTo, $state);
             $this->verified = $identity;
@@ -193,6 +205,9 @@ class SamlController extends ApiControllerBase
                 self::serviceFor((string)($state['vpn'] ?? ''), (string)($state['cp'] ?? '')),
                 (string)$provider
             );
+            if ($stepUp !== '') {
+                StepUp::assertAllowed($auth, (string)($state['vpn'] ?? ''), (string)($state['cp'] ?? ''));
+            }
 
             // Provider-level door policy, before ANY path below (captive portal, VPN
             // or WebGUI) and before any local account is touched or created.
@@ -225,11 +240,10 @@ class SamlController extends ApiControllerBase
                 return CaptivePortalAuthorizer::donePage($cpRes['username'], (string)($state['cpurl'] ?? ''));
             }
 
+            $now = time();
+            $startedBy = $stepUp === '*' ? '' : $stepUp;
             $username = (new IdentityMapper(
-                new GroupMapper(
-                    GroupMapper::parseMap((string)$auth->ssoGroupMap),
-                    (bool)$auth->ssoGroupSync
-                ),
+                StepUp::mapper($auth, $stepUp !== '', $now, $startedBy),
                 strictBinding: (bool)$auth->ssoStrictBinding
             ))->resolve(
                 $identity,
@@ -260,6 +274,9 @@ class SamlController extends ApiControllerBase
                 return VpnAuthorizer::donePage($username);
             }
 
+            if ($stepUp !== '') {
+                StepUp::assertSameAccount($startedBy, $username);
+            }
             $this->startSession();
             (new SessionEstablisher())->establish($username, (string)$provider, [
                 // The RESOLVED EntityID: with a metadata-only provider the form field is
@@ -278,6 +295,9 @@ class SamlController extends ApiControllerBase
                 'nameid_format' => $protocol->getLastNameIdFormat(),
             ];
             session_write_close();
+            if ($stepUp !== '') {
+                StepUp::audit($username, (string)$provider, StepUp::until($auth, $now));
+            }
             $returnUrl = $this->landing((string)($state['return'] ?? '/'), $auth);
         } catch (\Throwable $e) {
             return $this->fail($e);
@@ -586,7 +606,7 @@ class SamlController extends ApiControllerBase
         return $idp;
     }
 
-    private function protocolFor($provider, $auth = null): SamlProtocol
+    private function protocolFor($provider, $auth = null, bool $stepUp = false): SamlProtocol
     {
         $auth = $auth ?? $this->authServer($provider);
         $base = $this->baseUrlFor($auth);
@@ -596,7 +616,7 @@ class SamlController extends ApiControllerBase
         // endpoint could not tell whose logout it is answering.
         $suffix = '?provider=' . rawurlencode((string)$provider);
         $idp = $this->idpSettings($auth);
-        return new SamlProtocol([
+        return new SamlProtocol(array_merge([
             'provider_name' => (string)$provider,
             'base_url' => $base,
             'endpoint_suffix' => $suffix,
@@ -627,7 +647,7 @@ class SamlController extends ApiControllerBase
             'allow_idp_initiated' => (bool)$auth->ssoAllowIdpInitiated,
             'want_assertions_encrypted' => (bool)$auth->ssoWantAssertionsEncrypted,
             'want_nameid_encrypted' => (bool)$auth->ssoWantNameIdEncrypted,
-        ]);
+        ], $stepUp ? StepUp::protocolOverrides($auth) : []));
     }
 
     private function authServer($provider)

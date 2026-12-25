@@ -12,6 +12,7 @@ use OPNsense\SSO\AuditLog;
 use OPNsense\SSO\Elevation;
 use OPNsense\SSO\GroupMapper;
 use OPNsense\SSO\NormalizedIdentity;
+use OPNsense\SSO\StepUp;
 use OPNsense\SSO\Test\Tree;
 
 function elevTree(string $adminsMembers = '', array $stamps = []): SimpleXMLElement
@@ -91,3 +92,31 @@ eq([], Tree::members($root, 'admins'), 'out of the group');
 eq([], Elevation::live(Tree::user($root, 'alice'), 0), 'off the record');
 truthy(str_contains(implode("\n", $lines), 'event=elevation_ended user=alice group=admins'), 'and in the audit log');
 AuditLog::$sink = null;
+
+T::group('StepUp: what a step-up login asks for, and who it elevates');
+
+
+$server = new stdClass();
+$server->ssoElevatedGroups = 'admins';
+$server->ssoElevationMinutes = 0;
+$server->ssoStepupAcr = ['mfa'];
+$server->ssoGroupMap = 'idp-admins:admins';
+$server->ssoGroupSync = false;
+eq(['required_acr' => ['mfa'], 'max_age' => 300, 'force_authn' => true], StepUp::protocolOverrides($server), 'the step-up context, and a fresh authentication');
+$server->ssoStepupAcr = [];
+eq(['max_age' => 300, 'force_authn' => true], StepUp::protocolOverrides($server), 'no step-up context: the provider\'s own, and still a fresh authentication');
+eq(1000 + 15 * 60, StepUp::until($server, 1000), 'fifteen minutes when the provider says nothing');
+nothrow(fn() => StepUp::assertAllowed($server, '', ''), 'a WebGUI step-up on a provider with elevated groups');
+throws(fn() => StepUp::assertAllowed($server, 'abc', ''), 'WebGUI only', 'never for the VPN');
+throws(fn() => StepUp::assertAllowed($server, '', '1'), 'WebGUI only', 'nor the portal');
+$plain = new stdClass();
+throws(fn() => StepUp::assertAllowed($plain, '', ''), 'no elevated groups', 'nor on a provider with nothing to elevate into');
+throws(fn() => StepUp::assertSameAccount('alice', 'bob'), "started by 'alice'", 'another account than the one that asked is refused');
+nothrow(fn() => StepUp::assertSameAccount('', 'bob'), 'a step-up from the login page elevates whoever signs in');
+
+$root = elevTree();
+$user = Tree::user($root, 'alice');
+StepUp::mapper($server, true, time(), 'bob')->sync($user, elevIdentity(['idp-admins']), []);
+eq([], Tree::members($root, 'admins'), 'and the mapper elevates no account but the one that started it');
+StepUp::mapper($server, true, time(), 'alice')->sync($user, elevIdentity(['idp-admins']), []);
+eq(['2100'], Tree::members($root, 'admins'), 'which it does');
