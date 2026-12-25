@@ -74,6 +74,18 @@ throws(fn() => $exchange->exchange($auth, 'github', $token('acme/web'), ''), 'no
 throws(fn() => $exchange->exchange($auth, 'github', $token('acme/root'), ''), 'may not name root', 'root is never handed out');
 throws(fn() => $exchange->exchange($auth, 'github', $token('acme/old'), ''), 'disabled', 'nor a disabled account');
 throws(fn() => $exchange->exchange($auth, 'github', $token('acme/ghost'), ''), 'does not exist', 'nor one that does not exist');
+$auth->ssoRequiredGroups = ['deployers'];
+throws(fn() => $exchange->exchange($auth, 'github', $token('acme/infra'), ''), 'none of the groups required', 'nor one outside the provider\'s required groups, whatever the rules say');
+$member = $token('acme/infra');
+$member->groups = ['deployers'];
+eq('ci-deploy', $exchange->exchange($auth, 'github', $member, '')['username'], 'a member of one is served');
+$auth->ssoRequiredGroups = [];
+array_pop($minted);
+foreach (ApiKeyRecords::all() as $record) {
+    if ($record['key'] === 'key-2') {
+        \OPNsense\SSO\AccountStamps::remove(Tree::user($root, 'ci-deploy'), ApiKeyRecords::FIELD, $record['stamp']);
+    }
+}
 $auth->ssoApiExchange = false;
 throws(fn() => $exchange->exchange($auth, 'github', $token('acme/infra'), ''), 'does not exchange', 'nor anything from a provider that does not exchange');
 eq(['ci-deploy'], $minted, 'only the one key was ever minted');

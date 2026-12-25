@@ -16,7 +16,7 @@ which the URL fields refuse to save until replaced.
 | **Applies to** (OIDC/SAML) | Which of *webgui*, *portal*, *vpn* this provider serves. Empty = all three, so a provider added for the portal is also a WebGUI door. JWT forward-auth has no such field: it only ever serves the WebGUI. |
 | **Base URL** (required, OIDC/SAML) | Every URL the IdP is given is built from it; the fallback would trust the request `Host`. Mind a reverse proxy or port-forward - see [Security](security.md#the-base-url). |
 | **Username claim/attribute** | Must be immutable and IdP-administered: `preferred_username`, not `email`. |
-| **Required groups** | Empty lets in *every* account the IdP authenticates - WebGUI, portal and VPN alike. |
+| **Required groups** | Empty lets in *every* account the IdP authenticates - WebGUI, portal and VPN alike. Applies to the API token exchange too. |
 | **Automatic user creation** | Off by default; on, it writes users into `config.xml` with no local password. |
 | **Strict account binding** | On for a newly added server. Turn it off only when two servers front the *same* directory - see [Account binding](security.md#account-binding). |
 | **Default groups** | Granted to every account this provider signs in, whatever the IdP asserts - so never a privileged group unless that is the point. |

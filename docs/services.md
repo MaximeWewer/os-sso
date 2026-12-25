@@ -313,6 +313,10 @@ something that signs in elsewhere:
   curl -s -u "$KEY:$SECRET" https://fw.example.org/api/core/firmware/status
   ```
 
+  **Required groups** apply here as they do to a login: on a server that sets them, a token
+  whose groups claim holds none is refused before the rules are read. Workload tokens
+  usually carry no groups, so give them a server of their own.
+
   The key belongs to the account the rule names - its privileges are what the key can
   do, so give each workload an account of its own, with only the privileges it needs.
   The account must exist and be enabled; root is never handed out. The key is deleted by

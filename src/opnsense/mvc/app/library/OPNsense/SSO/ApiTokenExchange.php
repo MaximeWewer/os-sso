@@ -119,14 +119,18 @@ final class ApiTokenExchange
      * @param object $auth the JWT provider (OPNsense\Auth\SsoJwt)
      * @param NormalizedIdentity $identity what its protocol verified
      * @return array{api_key:string,api_secret:string,username:string,expires_in:int}
-     * @throws \RuntimeException when the provider does not exchange, no rule matches, or
-     *         the account may not hold a key
+     * @throws \RuntimeException when the provider does not exchange, the identity holds none
+     *         of its required groups, no rule matches, or the account may not hold a key
      */
     public function exchange(object $auth, string $provider, NormalizedIdentity $identity, string $ip): array
     {
         if (empty($auth->ssoApiExchange)) {
             throw new \RuntimeException(sprintf("SSO: '%s' does not exchange tokens for API keys", $provider));
         }
+        // The provider's own door, as for a login: a rule says who a token becomes, not that
+        // the provider's required groups do not apply to it. Never a reason to disable
+        // anything, though: the account a rule names is not the caller's.
+        AccessPolicy::assert((array)($auth->ssoRequiredGroups ?? []), $identity);
         $username = self::match(self::parseRules((string)($auth->ssoApiUsers ?? '')), $identity->raw);
         if ($username === null) {
             throw new \RuntimeException(sprintf(
