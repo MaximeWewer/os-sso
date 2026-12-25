@@ -42,6 +42,11 @@ first, so auto-selecting one the moment an IdP advertises it would break every l
 | `private_key_jwt` | a client private key (PEM) + algorithm, optional `kid` | none |
 | `tls_client_auth` / `self_signed_…` | a client certificate + key (PEM) | none |
 
+A shared secret expires at the IdP (Entra ID: 6 to 24 months) and carries no date of its
+own: write the date the IdP showed in **Client secret expires on**, and the firewall warns
+from 30 days ahead - [expiring credentials](diagnostics.md#expiring-credentials). A
+mutual-TLS certificate is read for its own date.
+
 For `private_key_jwt`, point the IdP's *JWKS URL* at
 `https://<opnsense>/api/sso/oidc/jwks?provider=<name>` (listed on the diagnostics page):
 it serves the public key derived from the private one and nothing else, so a rollover

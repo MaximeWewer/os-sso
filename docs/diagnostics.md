@@ -26,6 +26,23 @@ revocation that found no tunnel shows in red, an IdP that could not be reached t
 revalidate sessions in orange. It appears for users holding the *SSO
 Diagnostics* privilege and links to that page.
 
+## Expiring credentials
+
+A certificate or client secret that runs out stops every login it carries, on the day
+it does. The diagnostics page lists each provider's dated credentials with the days
+left, the dashboard widget shows those inside their last month (orange) or past it
+(red), and the scheduled sweeper writes a `credential_expiring` / `credential_expired`
+line to the [audit log](#audit-log) once a day for each.
+
+| Provider | Credential (`credential=`) | Date read from |
+|---|---|---|
+| OIDC | `client_secret` | **Client secret expires on** - a secret carries no date, so write the one the IdP showed when it issued it (Entra ID: 6 to 24 months) |
+| OIDC | `mtls_certificate` | the mutual-TLS client certificate |
+| SAML | `idp_certificate` | the pinned IdP x509 certificate |
+| SAML | `idp_certificate_metadata` | the signing certificates the metadata document publishes, as last fetched - no network from the sweeper. While the IdP publishes a healthy certificate next to an expiring one (a rollover), the old one is shown as *being replaced* and not reported |
+| SAML | `metadata_signing_certificate`, `sp_certificate` | those certificates |
+| JWT | `signer_certificate` | the static key, when it is a certificate (a bare public key has no date) |
+
 ## Audit log
 
 Security events go to the **audit** log (**System ▸ Log Files ▸ Audit**), next to the
@@ -60,6 +77,8 @@ line. Empty fields are left out.
 | `scim_auth_refused` | warning | `provider`, `reason` (`invalid_token`, `untrusted_source`, `no_source_allowlist`), `ip` | a SCIM request was not let in |
 | `account_linked`, `account_unlinked` | warning | `user`, `provider`, `subject`, `replaced`, `by` | an administrator linked an account to an IdP subject, or removed the link |
 | `rate_limited` | warning | `action`, `ip`, `requests`, `window` | a source went over a pre-authentication ceiling |
+| `credential_expiring` | warning | `provider`, `credential`, `subject`, `expires`, `days_left` | a certificate or client secret ends within 30 days (once a day each, from the scheduled sweeper) - see [Expiring credentials](#expiring-credentials) |
+| `credential_expired` | error | the same | it has ended, and with it every login it carries |
 
 To ship them off the box, add a target under **System ▸ Settings ▸ Logging ▸ Remote** with
 the **audit** application selected (a Wazuh agent reading the OPNsense syslog sees them
@@ -89,5 +108,5 @@ pull out the fields a rule needs (one decoder per field, all under the same name
 ```
 
 Worth alerting on: a burst of `login_failure` or `rate_limited` from one `ip`, any
-`revocation_missed`, `revalidation_failed` that persists, `scim_auth_refused` with `reason=untrusted_source` (a valid token
+`credential_expiring` or `credential_expired`, any `revocation_missed`, `revalidation_failed` that persists, `scim_auth_refused` with `reason=untrusted_source` (a valid token
 used from elsewhere), and `scim_member_added` to a privileged group.
