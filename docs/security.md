@@ -51,7 +51,9 @@ An asserted identity binds only to an account os-sso owns or one with no usable 
 password - never to one with a real password, and never to a privileged account it did
 not create: `root`/system, `admins`, and any account holding - itself or through a group -
 a privilege that hands over the firewall (user, group and authentication-server
-management, configuration restore and history, firmware, shell access, `page-all`, and
+management, configuration restore and history, factory defaults, firmware, shell access,
+Monit (it runs the programs its page names), authorities and certificates (private keys),
+the SSO VPN profiles, `page-all`, and
 whatever OPNsense 26.7+ marks *unrestricted* in its ACL files). A scrambled password is *not* ownership: that
 is the WebGUI's own "no local login" checkbox, which LDAP-backed administrators wear.
 Email matching additionally requires a verified address. Neither a login nor SCIM creates

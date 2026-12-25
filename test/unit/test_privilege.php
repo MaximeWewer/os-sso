@@ -116,7 +116,8 @@ truthy(Privilege::isPrivilegedAccount(Tree::user($root, 'alice')), 'and so is th
 
 T::group('Privilege: what hands over the firewall');
 
-foreach (['page-system-groupmanager', 'page-system-usermanager-addprivs', 'page-system-authservers', 'page-diagnostics-configurationhistory', 'page-system-firmware-manualupdate'] as $priv) {
+foreach (['page-system-groupmanager', 'page-system-usermanager-addprivs', 'page-system-authservers', 'page-diagnostics-configurationhistory', 'page-system-firmware-manualupdate',
+    'page-services-monit', 'page-system-camanager', 'page-system-certmanager', 'page-diagnostics-factorydefaults', 'page-system-sso-settings'] as $priv) {
     truthy(Privilege::isEscalation($priv), "$priv is an escalation");
 }
 falsy(Privilege::isEscalation('page-diagnostics-log'), 'a log page is not');

@@ -6,6 +6,10 @@
   every operator needs), and the VPN page decides how tunnels get authenticated.
 -->
 <acl>
+    <!--
+      Which IdP lets a VPN client in, and where its browser is sent for that:
+      Privilege::ESCALATION_PRIVS counts it.
+    -->
     <page-system-sso-settings>
         <name>System: Access: SSO VPN web-auth</name>
         <patterns>
