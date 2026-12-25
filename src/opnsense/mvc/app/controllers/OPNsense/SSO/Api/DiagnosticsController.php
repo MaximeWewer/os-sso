@@ -11,6 +11,7 @@ use OPNsense\Auth\AuthenticationFactory;
 use OPNsense\Base\ApiControllerBase;
 use OPNsense\Core\Config;
 use OPNsense\SSO\SamlMetadata;
+use OPNsense\SSO\AuditSummary;
 use OPNsense\SSO\SessionRegistry;
 use OPNsense\SSO\LocalAccountWriter;
 use OPNsense\SSO\SiteUrl;
@@ -93,6 +94,32 @@ class DiagnosticsController extends ApiControllerBase
         } catch (\Throwable $e) {
             return ['status' => 'failed', 'message' => $e->getMessage()];
         }
+    }
+
+    /** What the dashboard widget shows as needing a look. */
+    private const ATTENTION_EVENTS = ['login_failure', 'rate_limited', 'scim_auth_refused', 'revocation_missed'];
+
+    /**
+     * GET /api/sso/diagnostics/summary -- the dashboard widget: open sessions per door,
+     * and the failures of the last 24 hours read back from the audit log.
+     */
+    public function summaryAction()
+    {
+        $sessions = ['webgui' => 0, 'vpn' => 0, 'portal' => 0];
+        foreach (SessionRegistry::listActive() as $entry) {
+            $kind = (string)($entry['kind'] ?? 'webgui');
+            $sessions[$kind] = ($sessions[$kind] ?? 0) + 1;
+        }
+        $events = AuditSummary::recent(self::ATTENTION_EVENTS, time() - 86400);
+        $counts = array_fill_keys(self::ATTENTION_EVENTS, 0);
+        foreach ($events as $event) {
+            $counts[$event['event']]++;
+        }
+        return [
+            'sessions' => $sessions,
+            'counts' => $counts,
+            'recent' => array_slice($events, 0, 10),
+        ];
     }
 
     /** GET /api/sso/diagnostics/sessions -- WebGUI sessions os-sso opened. */
