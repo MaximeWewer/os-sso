@@ -46,6 +46,11 @@ tokens:
   the proxy mints a fresh token per login; if it reuses one token for the whole session
   (the usual oauth2-proxy setup), the second login would be refused.
 
+Set at least one of them on a server with **API token exchange**. That endpoint takes a
+token from any address, so a stolen one can be traded for an API key until it expires.
+**Single-use tokens** suits a CI that mints a token per job (GitHub Actions, GitLab); a
+Kubernetes service account token is reused for its whole life, so bound its age instead.
+
 ## Token types
 
 A token that declares another kind in its `typ` header (RFC 8725 explicit typing) is
