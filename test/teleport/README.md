@@ -52,6 +52,32 @@ tbot start workload-identity-jwt --proxy-server=teleport.192.168.60.1.nip.io:344
     --name-selector=opnsense-backup --audience=opnsense-api --oneshot
 ```
 
+To reach the API *through* Teleport as well (no route from the job to the firewall),
+run tbot with an application tunnel next to the JWT-SVID (the bot's role allows the app):
+
+```yaml
+version: v2
+proxy_server: teleport.192.168.60.1.nip.io:3443
+onboarding: {join_method: bound_keypair, token: <token_id>}
+storage: {type: directory, path: /tmp/tbot}
+services:
+  - type: workload-identity-jwt
+    selector: {name: opnsense-backup}
+    audiences: [opnsense-api]
+    destination: {type: directory, path: /tmp/svid}
+  - type: application-tunnel
+    app_name: opnsense
+    listen: tcp://127.0.0.1:18443
+```
+
+```sh
+tbot start -c tbot.yaml --insecure &
+T=http://127.0.0.1:18443
+curl -s -d provider=teleport-bots --data-urlencode "subject_token=$(cat /tmp/svid/jwt_svid)" \
+    $T/api/sso/token/exchange                     # -> api_key, api_secret
+curl -s -u "$KEY:$SECRET" $T/api/core/firmware/status
+```
+
 ## Firewall side
 
 - WebGUI alternate hostname `opnsense.teleport.192.168.60.1.nip.io`.

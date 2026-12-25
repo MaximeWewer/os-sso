@@ -17,6 +17,10 @@ metadata:
   name: opnsense-workload
 spec:
   allow:
+    # And the WebGUI app, so the job reaches the firewall's API through Teleport
+    # (tbot application-tunnel) rather than needing a route to it.
+    app_labels:
+      env: lab
     workload_identity_labels:
       env: lab
     rules:
