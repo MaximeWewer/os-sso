@@ -63,3 +63,24 @@ if (stateDirUsable()) {
     truthy(RateLimiter::isOver('probe', $ip, 2), 'and asking did not count as a request');
     falsy(RateLimiter::isOver('probe', '', 2), 'no address is never over');
 }
+
+T::group('RateLimiter: a refused burst is one line in the log');
+
+if (stateDirUsable()) {
+    $lines = [];
+    \OPNsense\SSO\AuditLog::$sink = function (int $priority, string $line) use (&$lines) {
+        $lines[] = $line;
+    };
+    $action = 'unit-' . bin2hex(random_bytes(4));
+    RateLimiter::hit($action, '198.51.100.9', 1);
+    $refused = 0;
+    for ($i = 0; $i < 5; $i++) {
+        try {
+            RateLimiter::hit($action, '198.51.100.9', 1);
+        } catch (\OPNsense\SSO\RateLimited $e) {
+            $refused++;
+        }
+    }
+    eq([5, 1], [$refused, count($lines)], 'every request is refused, the first is reported');
+    \OPNsense\SSO\AuditLog::$sink = null;
+}

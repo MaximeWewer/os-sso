@@ -109,7 +109,7 @@ and an event must not be lost because core logged something a moment before it.
 | `scim_auth_refused` | warning | `provider`, `reason` (`invalid_token`, `untrusted_source`, `no_source_allowlist`), `ip` | a SCIM request was not let in |
 | `account_linked`, `account_unlinked` | warning | `user`, `provider`, `subject`, `replaced`, `by` | an administrator linked an account to an IdP subject, or removed the link |
 | `provider_added`, `provider_changed`, `provider_deleted` | warning | `provider`, `type`, `fields`, `by` | an SSO server was changed through `/api/sso/servers` ([API](configuration.md#through-the-api)) |
-| `rate_limited` | warning | `action`, `ip`, `requests`, `window` | a source went over a pre-authentication ceiling |
+| `rate_limited` | warning | `action`, `ip`, `requests`, `window` | a source went over a pre-authentication ceiling; once a window, and its refused requests leave no line of their own |
 | `credential_expiring` | warning | `provider`, `credential`, `subject`, `expires`, `days_left` | a certificate or client secret ends within 30 days (once a day each, from the scheduled sweeper) - see [Expiring credentials](#expiring-credentials) |
 | `credential_expired` | error | the same | it has ended, and with it every login it carries |
 | `idp_unreachable` | error | `provider`, `error`, `failures`, `since` | the scheduled probe failed twice in a row: logins through that provider fail - see [IdP reachability](#idp-reachability) |

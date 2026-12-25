@@ -192,7 +192,9 @@ class ScimController extends ApiControllerBase
         try {
             $result = $handler();
         } catch (ScimError $e) {
-            \OPNsense\SSO\Syslog::write(LOG_NOTICE, 'os-sso scim: ' . $e->getMessage());
+            if ($e->status() !== 429) { // RateLimiter reported that one, once
+                \OPNsense\SSO\Syslog::write(LOG_NOTICE, 'os-sso scim: ' . $e->getMessage());
+            }
             $this->response->setStatusCode($e->status(), 'SCIM error');
             return $this->render($e->toResource());
         } catch (\Throwable $e) {

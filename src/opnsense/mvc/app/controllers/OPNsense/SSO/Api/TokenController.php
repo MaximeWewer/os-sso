@@ -11,6 +11,7 @@ use OPNsense\Auth\AuthenticationFactory;
 use OPNsense\Base\ApiControllerBase;
 use OPNsense\SSO\ApiTokenExchange;
 use OPNsense\SSO\AuditLog;
+use OPNsense\SSO\RateLimited;
 use OPNsense\SSO\RateLimiter;
 use OPNsense\SSO\SourceGate;
 use OPNsense\SSO\Protocol\JwtProtocol;
@@ -65,6 +66,10 @@ class TokenController extends ApiControllerBase
             $identity->authServer = $provider;
             $out = (new ApiTokenExchange())->exchange($auth, $provider, $identity, $ip);
             return json_encode($out + ['token_type' => 'opnsense-api-key'], JSON_UNESCAPED_SLASHES);
+        } catch (RateLimited $e) {
+            $this->response->setStatusCode(429, 'Too Many Requests');
+            $this->response->setHeader('Retry-After', '60');
+            return json_encode(['error' => 'slow_down', 'error_description' => $e->getMessage()]);
         } catch (\Throwable $e) {
             AuditLog::event('login_failure', [
                 'protocol' => 'api-exchange',

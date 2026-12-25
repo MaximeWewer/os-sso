@@ -158,6 +158,20 @@ check "a token typed dpop+jwt is refused" 400 "$(code GET "$GUI/api/sso/jwt/logi
 ACCESS_TYPED=$(PRIV="$W/priv.pem" JWT_TYP='at+jwt' php "$H/sign_jwt.php")
 check "an access token (at+jwt) is accepted" 302 "$(code GET "$GUI/api/sso/jwt/login?provider=jwttest" "$HDR: $ACCESS_TYPED")"
 
+echo ">>> case 13b: what is refused before the source gate cannot fill the log"
+rm -f /var/db/os-sso/ratelimit/*.json
+refusals() { grep -c 'event=login_failure protocol=jwt provider=nobody' /var/log/audit/latest.log || true; }
+BEFORE=$(refusals)
+# A new name each time: syslog-ng folds identical lines into one by itself.
+check "refused, then told to slow down" "30 400 10 429" \
+    "$(seq 1 40 | xargs -P 8 -I{} curl -ks -o /dev/null -w '%{http_code}\n' "$GUI/api/sso/jwt/login?provider=nobody{}" | sort | uniq -c | xargs)"
+sleep 1
+AFTER=$(refusals)
+check "one line for each of the first 30" 30 "$((AFTER - BEFORE))"
+# The proxy itself is never slowed down: everyone signs in from its address.
+TOKEN=$(PRIV="$W/priv.pem" php "$H/sign_jwt.php")
+check "the proxy still gets in, past that number" "40 302" "$(seq 1 40 | xargs -P 8 -I{} curl -ks -o /dev/null -w '%{http_code}\n' "$GUI/api/sso/jwt/login?provider=jwttest" -H "$HDR: $TOKEN" | sort | uniq -c | xargs)"
+
 echo ">>> case 14: a workload token traded for a short-lived API key"
 # The token is the credential: no session, no API key. The key that comes back belongs
 # to the account the API rules name, works on core's API like any other, and is deleted

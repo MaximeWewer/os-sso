@@ -23,6 +23,7 @@ use OPNsense\SSO\FaviconProxy;
 use OPNsense\SSO\HtmlPage;
 use OPNsense\SSO\LogoutGuard;
 use OPNsense\SSO\NavigationGuard;
+use OPNsense\SSO\RateLimited;
 use OPNsense\SSO\RateLimiter;
 use OPNsense\SSO\ReturnUrl;
 use OPNsense\SSO\SamlMetadata;
@@ -702,6 +703,11 @@ class SamlController extends ApiControllerBase
 
     private function fail(\Throwable $e): string
     {
+        if ($e instanceof RateLimited) {
+            $this->response->setStatusCode(429, 'Too Many Requests');
+            $this->response->setHeader('Retry-After', '60');
+            return gettext('SSO login failed. See the firewall system log for details.');
+        }
         // Detail goes to the log only; the unauthenticated caller gets a generic
         // message (avoid reflecting internal error text).
         \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso saml: ' . $e->getMessage());

@@ -35,7 +35,7 @@ final class RateLimiter
      * @param string $clientIp source address (REMOTE_ADDR)
      * @param int $limit requests allowed per window
      * @param int $window window length in seconds
-     * @throws \RuntimeException when the caller is over the limit
+     * @throws RateLimited when the caller is over the limit
      */
     public static function hit(string $action, string $clientIp, int $limit, int $window = 60): void
     {
@@ -74,13 +74,16 @@ final class RateLimiter
             @chmod($file, 0600);
 
             $now = time();
-            $hits = json_decode((string)stream_get_contents($fp), true);
-            $hits = is_array($hits) ? array_values(array_filter(
-                array_map('intval', $hits),
-                fn($ts) => $ts > $now - $window
-            )) : [];
+            $bucket = json_decode((string)stream_get_contents($fp), true);
+            $hits = self::recent($bucket, $now - $window);
 
             if (count($hits) >= $limit) {
+                // Once a window: a line for each refused request would let a stranger fill
+                // the log, which is one of the things a limit is there to prevent.
+                if ((int)($bucket['told'] ?? 0) > $now - $window) {
+                    throw new RateLimited('too many requests, try again shortly');
+                }
+                self::store($fp, $hits, $now);
                 \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
                     'os-sso: rate limit reached for %s from %s (%d requests in %ds)',
                     $action,
@@ -94,14 +97,11 @@ final class RateLimiter
                     'requests' => count($hits),
                     'window' => $window,
                 ], LOG_WARNING);
-                throw new \RuntimeException('too many requests, try again shortly');
+                throw new RateLimited('too many requests, try again shortly');
             }
 
             $hits[] = $now;
-            rewind($fp);
-            ftruncate($fp, 0);
-            fwrite($fp, (string)json_encode($hits));
-            fflush($fp);
+            self::store($fp, $hits, (int)($bucket['told'] ?? 0));
         } finally {
             flock($fp, LOCK_UN);
             fclose($fp);
@@ -124,12 +124,24 @@ final class RateLimiter
         } catch (\RuntimeException $e) {
             return false; // hit() reports the throttle being off
         }
-        $hits = json_decode((string)@file_get_contents($file), true);
-        if (!is_array($hits)) {
-            return false;
-        }
-        $now = time();
-        return count(array_filter(array_map('intval', $hits), fn($ts) => $ts > $now - $window)) >= $limit;
+        $bucket = json_decode((string)@file_get_contents($file), true);
+        return count(self::recent($bucket, time() - $window)) >= $limit;
+    }
+
+    /** @return int[] the requests of a bucket made after a time */
+    private static function recent($bucket, int $after): array
+    {
+        $hits = is_array($bucket) && is_array($bucket['hits'] ?? null) ? $bucket['hits'] : [];
+        return array_values(array_filter(array_map('intval', $hits), fn($ts) => $ts > $after));
+    }
+
+    /** @param resource $fp the bucket, locked */
+    private static function store($fp, array $hits, int $told): void
+    {
+        rewind($fp);
+        ftruncate($fp, 0);
+        fwrite($fp, (string)json_encode(['hits' => $hits, 'told' => $told]));
+        fflush($fp);
     }
 
     /**

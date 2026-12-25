@@ -24,6 +24,7 @@ use OPNsense\SSO\FaviconProxy;
 use OPNsense\SSO\HtmlPage;
 use OPNsense\SSO\LogoutGuard;
 use OPNsense\SSO\NavigationGuard;
+use OPNsense\SSO\RateLimited;
 use OPNsense\SSO\RateLimiter;
 use OPNsense\SSO\RequestObjectStore;
 use OPNsense\SSO\ReturnUrl;
@@ -331,7 +332,9 @@ class OidcController extends ApiControllerBase
             );
         } catch (\Throwable $e) {
             // A provider with no client key simply has no JWKS to publish.
-            \OPNsense\SSO\Syslog::write(LOG_NOTICE, 'os-sso oidc jwks: ' . $e->getMessage());
+            if (!$e instanceof RateLimited) {
+                \OPNsense\SSO\Syslog::write(LOG_NOTICE, 'os-sso oidc jwks: ' . $e->getMessage());
+            }
             $this->response->setStatusCode(404, 'Not Found');
             return '';
         }
@@ -353,7 +356,9 @@ class OidcController extends ApiControllerBase
             RateLimiter::hit('oidc-request', $this->clientIp(), 120);
             $jwt = RequestObjectStore::get((string)$this->request->get('id'));
         } catch (\Throwable $e) {
-            \OPNsense\SSO\Syslog::write(LOG_NOTICE, 'os-sso oidc request object: ' . $e->getMessage());
+            if (!$e instanceof RateLimited) {
+                \OPNsense\SSO\Syslog::write(LOG_NOTICE, 'os-sso oidc request object: ' . $e->getMessage());
+            }
             $jwt = null;
         }
         if ($jwt === null) {
@@ -398,7 +403,9 @@ class OidcController extends ApiControllerBase
                 $ended
             ));
         } catch (\Throwable $e) {
-            \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso oidc backchannel: ' . $e->getMessage());
+            if (!$e instanceof RateLimited) {
+                \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso oidc backchannel: ' . $e->getMessage());
+            }
             $this->response->setStatusCode(400, 'Bad Request');
             return '';
         }
@@ -437,7 +444,9 @@ class OidcController extends ApiControllerBase
                 $ended
             ));
         } catch (\Throwable $e) {
-            \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso oidc frontchannel: ' . $e->getMessage());
+            if (!$e instanceof RateLimited) {
+                \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso oidc frontchannel: ' . $e->getMessage());
+            }
             $this->response->setStatusCode(400, 'Bad Request');
             return '';
         }
@@ -629,6 +638,11 @@ class OidcController extends ApiControllerBase
 
     private function fail(\Throwable $e): string
     {
+        if ($e instanceof RateLimited) {
+            $this->response->setStatusCode(429, 'Too Many Requests');
+            $this->response->setHeader('Retry-After', '60');
+            return gettext('SSO login failed. See the firewall system log for details.');
+        }
         // Detail goes to the log only; the unauthenticated caller gets a generic
         // message (avoid reflecting internal error text).
         \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso oidc: ' . $e->getMessage());

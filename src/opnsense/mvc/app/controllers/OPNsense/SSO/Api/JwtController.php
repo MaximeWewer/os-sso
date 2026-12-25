@@ -17,6 +17,7 @@ use OPNsense\SSO\GroupMapper;
 use OPNsense\SSO\NavigationGuard;
 use OPNsense\SSO\SessionEstablisher;
 use OPNsense\SSO\SignedInLogin;
+use OPNsense\SSO\RateLimited;
 use OPNsense\SSO\RateLimiter;
 use OPNsense\SSO\ReturnUrl;
 use OPNsense\SSO\ServiceScope;
@@ -37,7 +38,7 @@ use OPNsense\SSO\Protocol\JwtProtocol;
  * Not rate-limited per source, unlike the OIDC/SAML endpoints: every user of this
  * provider arrives from the same proxy address, so a per-IP throttle would only
  * throttle the whole organisation at once. The trusted-proxy allowlist is what bounds
- * who can reach it at all.
+ * who can reach it at all; only what is refused before it is counted (see fail()).
  */
 class JwtController extends ApiControllerBase
 {
@@ -46,6 +47,9 @@ class JwtController extends ApiControllerBase
      * logs who it was, so an operator can link the account by hand (SSO Account Links).
      */
     private ?NormalizedIdentity $verified = null;
+
+    /** Whether the request passed the source gate. */
+    private bool $fromProxy = false;
 
     public function doAuth()
     {
@@ -94,6 +98,8 @@ class JwtController extends ApiControllerBase
             if (!SourceGate::allows($peer, (array)$auth->ssoJwtTrustedProxies)) {
                 throw new \RuntimeException('JWT forward-auth from untrusted source ' . $peer);
             }
+
+            $this->fromProxy = true;
 
             $token = $this->readToken((string)($auth->ssoJwtHeader ?: 'X-Auth-Request-Jwt'));
             if ($token === '') {
@@ -207,6 +213,17 @@ class JwtController extends ApiControllerBase
 
     private function fail(\Throwable $e): string
     {
+        // What fails before the source gate comes from anyone: count it, and stop writing
+        // about a source that keeps at it. Never what the trusted proxy sends.
+        if (!$this->fromProxy) {
+            try {
+                RateLimiter::hit('jwt-denied', $this->clientIp(), 30);
+            } catch (RateLimited $over) {
+                $this->response->setStatusCode(429, 'Too Many Requests');
+                $this->response->setHeader('Retry-After', '60');
+                return gettext('SSO login failed. See the firewall system log for details.');
+            }
+        }
         \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso jwt: ' . $e->getMessage());
         AuditLog::event('login_failure', [
             'protocol' => 'jwt',
