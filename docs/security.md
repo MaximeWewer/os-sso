@@ -161,6 +161,7 @@ record belongs to the account, not to the provider: with several providers on on
 account, a strict one takes back what the others granted and it does not assert itself.
 **Up to 2026.12.1, additive grants were not recorded.** Those memberships look like the
 operator's own and are left alone: review them once by hand.
+*SSO Diagnostics* lists the SSO accounts that are in an elevated group without a step-up.
 
 ### Step-up elevation
 
@@ -183,7 +184,8 @@ then takes them away again (up to 10 minutes late: it runs every 10 minutes).
   the login is refused and nobody is elevated. Started from the login page, it elevates
   whoever signs in.
 - Membership belongs to the account: while elevated, every session of it has the group.
-- A membership the operator gave by hand is never touched. One os-sso granted before the
+- A membership the operator gave by hand is never touched, and needs no step-up: *SSO
+  Diagnostics* lists the SSO accounts that hold one. One os-sso granted before the
   group was marked elevated is taken away at the next ordinary login, or becomes an
   elevation at the next step-up.
 - With no step-up context, the step-up is only a fresh authentication; requiring MFA is

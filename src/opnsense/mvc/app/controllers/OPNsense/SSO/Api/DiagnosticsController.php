@@ -13,6 +13,7 @@ use OPNsense\Core\Config;
 use OPNsense\SSO\SamlMetadata;
 use OPNsense\SSO\AuditSummary;
 use OPNsense\SSO\CredentialExpiry;
+use OPNsense\SSO\Elevation;
 use OPNsense\SSO\HomeRealm;
 use OPNsense\SSO\IdpHealth;
 use OPNsense\SSO\SessionRegistry;
@@ -81,7 +82,12 @@ class DiagnosticsController extends ApiControllerBase
         foreach (HomeRealm::overlaps() as $domain => $names) {
             $overlaps[] = ['domain' => $domain, 'providers' => $names];
         }
-        return ['providers' => $out, 'shared_uids' => $shared, 'domain_overlaps' => $overlaps];
+        return [
+            'providers' => $out,
+            'shared_uids' => $shared,
+            'domain_overlaps' => $overlaps,
+            'standing_elevated' => Elevation::standing(),
+        ];
     }
 
     /**

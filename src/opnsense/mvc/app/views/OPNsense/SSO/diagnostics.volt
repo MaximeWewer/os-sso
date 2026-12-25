@@ -139,6 +139,14 @@
             if (data.domain_overlaps && data.domain_overlaps.length > 0) {
                 $('#domain-overlaps').show();
             }
+            var $standing = $('#standing-elevated').hide().find('ul').empty();
+            (data.standing_elevated || []).forEach(function (entry) {
+                $standing.append('<li><code>' + escapeHtml(entry.group) + '</code>: '
+                    + entry.accounts.map(escapeHtml).join(', ') + '</li>');
+            });
+            if (data.standing_elevated && data.standing_elevated.length > 0) {
+                $('#standing-elevated').show();
+            }
             var $body = $('#providers-body').empty();
             if (!data.providers || data.providers.length === 0) {
                 $body.append('<tr><td colspan="4"><em>' + {{ lang._("No SSO authentication server is configured yet.")|json_encode }} + '</em></td></tr>');
@@ -276,6 +284,12 @@
         <div id="shared-uids" class="alert alert-danger" style="margin: 0 1em 1em; display: none;">
             <strong>{{ lang._('Local accounts share a uid.') }}</strong>
             {{ lang._('Accounts on the same uid share their group memberships, so each holds the privileges of the other. SSO logins and SCIM refuse these accounts until each has a uid of its own: review their groups, then delete and recreate the account that should not have that uid.') }}
+            <ul style="margin: 0.5em 0 0;"></ul>
+        </div>
+
+        <div id="standing-elevated" class="alert alert-warning" style="margin: 0 1em 1em; display: none;">
+            <strong>{{ lang._('SSO accounts are in an elevated group for good.') }}</strong>
+            {{ lang._('These memberships came from no step-up, so nothing ends them and no step-up is needed to use them: given by hand, or granted before os-sso kept a record. Remove those that should only be held after a step-up.') }}
             <ul style="margin: 0.5em 0 0;"></ul>
         </div>
 

@@ -98,6 +98,23 @@ $user = Tree::user($root, 'alice');
 (new GroupMapper([], false, $elevated, $end))->sync($user, elevIdentity(['admins']), []);
 eq([], Tree::members($root, 'admins'), 'a step-up the gate refuses takes the earlier grant away too');
 
+T::group('Elevation: who sits in an elevated group without one');
+
+$root = Tree::build(
+    [
+        ['name' => 'alice', 'uid' => '2100', 'sso_subject' => 'kc|a'],
+        ['name' => 'bob', 'uid' => '2101', 'sso_subject' => 'kc|b', 'sso_elevated' => 'admins|' . $until],
+        ['name' => 'carol', 'uid' => '2102'],
+    ],
+    [['name' => 'admins', 'gid' => '1999', 'member' => '0,2100,2101,2102'], ['name' => 'staff', 'gid' => '2001', 'member' => '2100']]
+);
+eq([], Elevation::standing(), 'no provider elevates anything: nobody to report');
+$server = $root->system->addChild('authserver');
+$server->addChild('type', 'oidc');
+$server->addChild('name', 'kc');
+$server->addChild('sso_elevated_groups', 'Admins');
+eq([['group' => 'admins', 'accounts' => ['alice']]], Elevation::standing(), 'the SSO account, not the elevated one nor the local one');
+
 T::group('Elevation: the sweeper ends it');
 
 $lines = [];

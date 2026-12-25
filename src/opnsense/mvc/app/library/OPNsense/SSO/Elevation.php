@@ -142,6 +142,45 @@ final class Elevation
     }
 
     /**
+     * SSO accounts sitting in an elevated group with no elevation behind it: a membership
+     * given by hand, or granted before os-sso recorded its grants. Nothing ends it, so the
+     * step-up is no condition for them; the diagnostics page lists them for a review.
+     *
+     * @return array<int,array{group:string,accounts:string[]}>
+     */
+    public static function standing(): array
+    {
+        $root = Config::getInstance()->object();
+        $elevated = [];
+        foreach ($root->system->authserver ?? [] as $server) {
+            if (in_array((string)$server->type, ['oidc', 'saml'], true)) {
+                $elevated += self::groups((string)($server->sso_elevated_groups ?? ''));
+            }
+        }
+        $out = [];
+        foreach ($elevated === [] ? [] : ($root->system->group ?? []) as $group) {
+            $name = strtolower((string)$group->name);
+            if (!isset($elevated[$name])) {
+                continue;
+            }
+            $accounts = [];
+            foreach ($root->system->user ?? [] as $user) {
+                if (
+                    GroupMembers::contains($group, (string)$user->uid)
+                    && AccountStamps::values($user, 'sso_subject') !== []
+                    && !isset(self::entries($user)[$name])
+                ) {
+                    $accounts[] = (string)$user->name;
+                }
+            }
+            if ($accounts !== []) {
+                $out[] = ['group' => (string)$group->name, 'accounts' => $accounts];
+            }
+        }
+        return $out;
+    }
+
+    /**
      * The live elevations of one account, for its own page.
      *
      * @return array<int,array{group:string,until:int}>
