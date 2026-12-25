@@ -155,8 +155,8 @@ an escalation-equivalent group. Off, it is purely additive.
 OPNsense decides what a page needs from group membership alone, and has no hook to ask
 for more on one page. So a recent MFA is required through the groups themselves:
 **Elevated groups (step-up)** on an OIDC or SAML provider lists the groups an ordinary
-login never grants. Only a **step-up login** does - a fresh authentication (`max_age` /
-`ForceAuthn`, at most 5 minutes old) at the **Step-up authentication context** (`acr`
+login never grants. Only a **step-up login** does - a new authentication (`prompt=login` and
+`max_age` / `ForceAuthn`, at most 5 minutes old) at the **Step-up authentication context** (`acr`
 values / `AuthnContextClassRef`, e.g. a Keycloak level of authentication that requires
 OTP) - and only for the **Elevation time** (15 minutes by default). The session sweeper
 then takes them away again (up to 10 minutes late: it runs every 10 minutes).

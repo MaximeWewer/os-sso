@@ -514,6 +514,8 @@ vm "rm -f /var/db/os-sso/ratelimit/*.json" >/dev/null
 check "an ordinary login" 302 "$(login "$W/jar-el")"
 case "$(vm "php /home/vagrant/os-sso/test/vagrant/dump_user.php $IDP_USER")" in
     *elevated-ops*) ko "an ordinary login granted the elevated group" ;; *) ok "does not grant the elevated group" ;; esac
+case "$(curl -sk -o /dev/null -w '%{redirect_url}' "$GUI/api/sso/oidc/login?provider=$PROVIDER&stepup=1")" in
+    *prompt=login*) ok "a step-up asks the IdP for a new authentication" ;; *) ko "the step-up request has no prompt=login" ;; esac
 check "a step-up login" 302 "$(login "$W/jar-el2" --start-url "$GUI/api/sso/oidc/login?provider=$PROVIDER&stepup=1")"
 case "$(vm "php /home/vagrant/os-sso/test/vagrant/dump_user.php $IDP_USER")" in
     *elevated-ops*) ok "grants it" ;; *) ko "the step-up did not grant the elevated group" ;; esac

@@ -56,6 +56,9 @@ final class OidcProtocol implements ProtocolInterface
     private bool $usePkce;
     /** force re-authentication when the IdP session is older than this (0 = off) */
     private int $maxAge;
+
+    /** Ask for a new authentication, whatever session the IdP has (a step-up). */
+    private bool $forceAuthn;
     /** ask the IdP to POST the response back instead of putting it in the URL */
     private bool $formPost;
     /** @var string[] authentication context classes we require (empty = any) */
@@ -130,6 +133,7 @@ final class OidcProtocol implements ProtocolInterface
             'groups_claim' => $auth->ssoGroupsClaim,
             'use_pkce' => $auth->ssoUsePkce,
             'max_age' => $auth->ssoMaxAge,
+            'force_authn' => false,
             'form_post' => $auth->ssoFormPost,
             'use_par' => $auth->ssoUsePar,
             'signed_request' => $auth->ssoSignedRequest,
@@ -166,6 +170,7 @@ final class OidcProtocol implements ProtocolInterface
         $this->redirectUri = (string)($cfg['redirect_uri'] ?? '');
         $this->usePkce = (bool)($cfg['use_pkce'] ?? true);
         $this->maxAge = max(0, (int)($cfg['max_age'] ?? 0));
+        $this->forceAuthn = (bool)($cfg['force_authn'] ?? false);
         $this->formPost = (bool)($cfg['form_post'] ?? false);
         $this->requiredAcr = array_values(array_filter(array_map(
             'strval',
@@ -286,6 +291,13 @@ final class OidcProtocol implements ProtocolInterface
         // Operator extras (prompt, login_hint, ui_locales...). parseExtra
         // already dropped anything that would overwrite a parameter we depend on.
         $params += $this->extraParams;
+        if ($this->forceAuthn) {
+            // max_age alone lets through whoever signed in minutes ago -- or whoever sits
+            // down at their browser. Next to what the operator asks for (consent...), but
+            // never next to "none", which would ask for the opposite.
+            $asked = preg_split('/\s+/', (string)($params['prompt'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $params['prompt'] = implode(' ', array_unique(array_merge(['login'], array_diff($asked, ['none']))));
+        }
         if ($this->signedRequest) {
             $params = $this->requestObject($disco, $params);
         }
