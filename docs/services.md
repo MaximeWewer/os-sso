@@ -20,6 +20,25 @@ A provider whose **Applies to** does not list `webgui` gets no button - and its 
 endpoint refuses a WebGUI login, which is the half that matters: the button is only the
 part an attacker does not need.
 
+### Sign in with an e-mail address
+
+When several IdPs serve different organisations - an MSP, a group of companies, staff and
+contractors - list the domains each one serves in its **E-mail domains**. The WebGUI login
+page, and the bundled captive-portal template, then show one e-mail box above the
+buttons: the domain of the address typed there picks the provider (a subdomain counts:
+`eu.corp.example` goes to the provider listing `corp.example`, unless another lists
+`eu.corp.example` itself), and an OpenID Connect IdP receives the address as `login_hint`
+so the person does not type it twice. SAML has no standard way to pass it on.
+
+The box only chooses where the browser goes. Who may sign in is still decided by that
+provider, on the identity its IdP asserts: typing someone else's address leads to their
+IdP's login page and nowhere further. It works with **Hide login button**, to replace a
+wall of buttons with the box, and follows **Applies to**: a portal-only provider's
+domains do not route WebGUI logins. JWT forward-auth is started by its proxy, so it takes
+no part. A domain listed by two providers for the same door goes to one of them only -
+the most specific listing, then the server configured first - and SSO Diagnostics says
+so. Anyone can learn which domains are configured by trying them, as with the buttons.
+
 A login link opened by someone **already signed in** (a dashboard tile, a bookmark, an IdP
 app launcher) does not start a second login: it lands where the login would have - the
 page the link asks for (`url=`), else the provider's **Default landing URL**, else the

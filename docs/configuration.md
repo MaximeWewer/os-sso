@@ -29,6 +29,7 @@ which the URL fields refuse to save until replaced.
 | **Revalidate sessions every** (OIDC) | Asks the IdP with the login's refresh token whether it still stands behind each session, and ends those it does not; an IdP outage ends nothing. Needs `offline_access` for most IdPs - see [Revalidation](security.md#revalidation-with-the-idp-oidc). |
 | **Elevated groups (step-up)** / **Elevation time** / **Step-up authentication context** | Groups only a step-up login (fresh authentication, MFA) grants, for a limited time; users step up from *SSO Elevation* - see [Step-up elevation](security.md#step-up-elevation). |
 | **Default landing URL** | Where a WebGUI login lands when no page was requested (a same-site path such as `/ui/dashboard`). Also where a user who is already signed in lands when opening a login link. |
+| **E-mail domains** (OIDC/SAML) | Domains this provider serves: an e-mail box on the sign-in pages routes an address to it - see [Sign in with an e-mail address](services.md#sign-in-with-an-e-mail-address). |
 | **Login button label** / **Hide login button** | The button's text (defaults to the server name), or no button at all while the login link keeps working - see [WebGUI](services.md#webgui). |
 | **SCIM provisioning** | Token **and** source addresses, both required - see [SCIM](scim.md). |
 | **SCIM may create groups** | Off by default. Created groups carry no privilege, and the IdP manages only the ones it created. |
