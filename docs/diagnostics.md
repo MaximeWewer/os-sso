@@ -16,3 +16,63 @@ all of them at once - and lets you **flush the caches** (discovery, JWKS, SAML m
 icons) after changing something at the IdP instead of waiting out a TTL.
 
 Access is gated by its own ACL privilege, *System: Access: SSO Diagnostics*.
+
+## Audit log
+
+Security events go to the **audit** log (**System ▸ Log Files ▸ Audit**), next to the
+core's own WebGUI logins, as one line each in a fixed shape:
+
+```
+os-sso: event=login_success service=vpn provider=keycloak user=alice ip=203.0.113.7
+os-sso: event=login_failure protocol=oidc provider=keycloak ip=198.51.100.4 reason="user is not in a required group"
+os-sso: event=session_revoked service=portal user=bob provider=keycloak cause=scim_deactivated
+```
+
+Event names are stable; values are bare when they are a plain token and quoted
+otherwise, and control characters are stripped, so an IdP claim cannot forge a second
+line. Empty fields are left out.
+
+| Event | Level | Fields | When |
+|---|---|---|---|
+| `login_success` | notice | `service` (`webgui`, `vpn`, `portal`), `provider`, `user`, `ip`, `zone` | an SSO login opened a door |
+| `login_failure` | warning | `protocol`, `provider`, `ip`, `reason` | an OIDC, SAML or JWT login was refused |
+| `session_revoked` | notice | `service`, `user`, `provider`, `cause` | a session, portal grant or tunnel was taken back; `cause` is `idp_logout`, `scim_deactivated`, `deprovisioned`, `administrator`, `expired` or `account_disabled` |
+| `revocation_missed` | warning | `service`, `user`, `common_name` | a VPN revocation found no tunnel to kill |
+| `account_deprovisioned` | warning | `provider`, `user`, `sessions_ended` | a refused login disabled the account ("Deprovision on refused login") |
+| `deprovision_skipped` | warning | `provider`, `user`, `reason` (`local_password`, `privileged`) | the same, declined |
+| `account_reenabled` | notice | `user` | a login re-enabled an account os-sso had disabled |
+| `scim_user_created`, `scim_user_reactivated`, `scim_user_deactivated`, `scim_user_renamed` | notice | `provider`, `user` (or `from`/`to`), `active`, `sessions_ended` | the directory changed an account |
+| `scim_group_created`, `scim_group_deleted`, `scim_member_added`, `scim_member_removed` | notice | `provider`, `group`, `uid` | the directory changed a group |
+| `scim_auth_refused` | warning | `provider`, `reason` (`invalid_token`, `untrusted_source`, `no_source_allowlist`), `ip` | a SCIM request was not let in |
+| `rate_limited` | warning | `action`, `ip`, `requests`, `window` | a source went over a pre-authentication ceiling |
+
+To ship them off the box, add a target under **System ▸ Settings ▸ Logging ▸ Remote** with
+the **audit** application selected (a Wazuh agent reading the OPNsense syslog sees them
+the same way). The lines carry the program name `audit`; for Wazuh, sibling decoders
+pull out the fields a rule needs (one decoder per field, all under the same name):
+
+```xml
+<decoder name="os-sso">
+  <program_name>audit</program_name>
+  <prematch>^os-sso: event=</prematch>
+</decoder>
+<decoder name="os-sso-fields">
+  <parent>os-sso</parent>
+  <regex>event=(\S+)</regex>
+  <order>action</order>
+</decoder>
+<decoder name="os-sso-fields">
+  <parent>os-sso</parent>
+  <regex> user=(\S+)</regex>
+  <order>dstuser</order>
+</decoder>
+<decoder name="os-sso-fields">
+  <parent>os-sso</parent>
+  <regex> ip=(\S+)</regex>
+  <order>srcip</order>
+</decoder>
+```
+
+Worth alerting on: a burst of `login_failure` or `rate_limited` from one `ip`, any
+`revocation_missed`, `scim_auth_refused` with `reason=untrusted_source` (a valid token
+used from elsewhere), and `scim_member_added` to a privileged group.
