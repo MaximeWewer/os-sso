@@ -13,7 +13,10 @@
 #   D. the servers API -- the ACL refuses a key without the privilege, a server added
 #      through the API is one a real person can sign in with, a secret round-trips
 #      masked without breaking that login, and a change and a delete land in the audit
-#      log.
+#      log;
+#   E. IdP reachability -- a provider whose IdP refuses connections is reported down by
+#      the sweeper after two failed probes (one audit line), shown on the dashboard and
+#      SSO Diagnostics, and reported recovered once it points at the real Keycloak.
 #
 # Usage: SSO_GUI_PORT=8444 ./features.sh            (or through ./run-all.sh features)
 set -uo pipefail
@@ -212,6 +215,33 @@ check "the portal is told which provider" "$PROVIDER oidc" \
 check "an unknown domain is an answer, not a redirect" failed "$(curl -sk "$GUI/api/sso/portal/discover?email=x@elsewhere.test" | json 'd["status"]')"
 set_field "$PROVIDER" sso_email_domains=
 hasnt "cleared, the box goes away" "/api/sso/discovery/login" "$(curl -sk "$GUI/")"
+
+# --- E. IdP reachability --------------------------------------------------------
+echo ">>> E1: an IdP that refuses connections"
+# Port 1 on the host: a real network failure (connection refused), not a stub.
+DOWN_BODY=$(python3 -c 'import json,sys; print(json.dumps({"server": {"type": "oidc", "name": "e2e-down",
+    "sso_issuer": "https://keycloak.test:1/realms/none", "sso_client_id": "x", "sso_client_secret": "x",
+    "sso_base_url": sys.argv[1]}}))' "$GUI")
+check "a provider pointing nowhere is added" ok "$(apip /api/sso/servers/add "$DOWN_BODY" | json 'd["status"]')"
+vm "rm -f /var/db/os-sso/run/idp-health.json" >/dev/null
+has "the first failed probe is not an outage" "0 down" "$(sweep)"
+check "only failing" failing "$(api /api/sso/diagnostics/providers | json '[p["health"]["state"] for p in d["providers"] if p["name"]=="e2e-down"][0]')"
+check "the real Keycloak answers" up "$(api /api/sso/diagnostics/providers | json '[p["health"]["state"] for p in d["providers"] if p["name"]=="'"$PROVIDER"'"][0]')"
+has "the second one is" "1 down" "$(sweep)"
+has "logged as idp_unreachable, with the network error" "event=idp_unreachable provider=e2e-down error=" "$(audit idp_unreachable)"
+check "the dashboard shows it" e2e-down "$(api /api/sso/diagnostics/summary | json '[i["provider"] for i in d["idps_down"]][0]')"
+check "and counts it among the alerts" 1 "$(api /api/sso/diagnostics/summary | json 'd["counts"]["idp_unreachable"] >= 1 and 1')"
+downs() { vm "cat /var/log/audit/audit_*.log | grep -c \"event=idp_unreachable provider=e2e-down\"" | tail -1; }
+BEFORE=$(downs)
+sweep >/dev/null
+check "still down is not said again" "$BEFORE" "$(downs)"
+
+echo ">>> E2: the IdP answers again"
+check "pointed at the real Keycloak" ok "$(apip /api/sso/servers/set/e2e-down "{\"server\":{\"sso_issuer\":\"$ISSUER\"}}" | json 'd["status"]')"
+has "the next sweep finds nothing down" "0 down" "$(sweep)"
+has "logged as idp_recovered" "event=idp_recovered provider=e2e-down down_for=" "$(audit idp_recovered)"
+check "the dashboard drops it" 0 "$(api /api/sso/diagnostics/summary | json 'len(d["idps_down"])')"
+apip /api/sso/servers/del/e2e-down '{}' >/dev/null
 
 reset_users
 vm "php -r 'require \"script/load_phalcon.php\"; \$m = new OPNsense\\Auth\\User(); foreach (\$m->user->iterateItems() as \$k => \$u) { if ((string)\$u->name === \"apiprobe\") { \$m->user->del(\$k); } } \$m->serializeToConfig(false, true); OPNsense\\Core\\Config::getInstance()->save();'" >/dev/null
