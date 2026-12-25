@@ -72,8 +72,9 @@ class LinksController extends ApiControllerBase
         }
     }
 
+    /** Who is calling: the session's user, or the owner of the API key. */
     private function actor(): string
     {
-        return (string)($this->session->get('Username') ?? '') ?: 'api';
+        return (string)($this->getUserName() ?? '');
     }
 }

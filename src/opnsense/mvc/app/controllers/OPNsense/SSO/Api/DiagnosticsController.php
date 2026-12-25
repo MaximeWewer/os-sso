@@ -201,7 +201,7 @@ class DiagnosticsController extends ApiControllerBase
             \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf(
                 'os-sso: %d SSO session(s) ended from the diagnostics page by %s',
                 $ended,
-                (string)($this->session->get('Username') ?? 'an administrator')
+                (string)($this->getUserName() ?? 'an administrator')
             ));
         }
         return ['status' => 'ok', 'ended' => $ended];
