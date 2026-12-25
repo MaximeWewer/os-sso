@@ -48,6 +48,9 @@ final class Privilege
         'page-system-usermanager-addprivs',
         // os-sso's own: linking an IdP identity to an account hands the account over.
         'page-system-sso-links',
+        // ... and so does writing an authentication server, whose group mapping can
+        // make anyone it signs in an administrator.
+        'page-system-sso-servers',
         'page-system-groupmanager',
         'page-system-authservers',
         'page-diagnostics-backup-restore',

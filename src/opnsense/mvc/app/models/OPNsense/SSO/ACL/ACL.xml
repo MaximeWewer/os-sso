@@ -32,6 +32,17 @@
         </patterns>
     </page-system-sso-links>
     <!--
+      The SSO authentication servers through the API (core has none for them). A server's
+      group mapping can make whoever it signs in an administrator, so this is as much an
+      escalation as core's page-system-authservers; Privilege::ESCALATION_PRIVS counts it.
+    -->
+    <page-system-sso-servers>
+        <name>System: Access: SSO servers (API)</name>
+        <patterns>
+            <pattern>api/sso/servers/*</pattern>
+        </patterns>
+    </page-system-sso-servers>
+    <!--
       A user's own elevation: what they can step up with and ending it early. Grants
       nothing by itself (a step-up still takes the provider's step-up authentication),
       so it is NOT an escalation: give it to the group of users who may step up.
