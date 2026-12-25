@@ -60,6 +60,11 @@ if (is_file($vendor)) {
     require $vendor;
 }
 
+// Logins the suite performs are recorded in a scratch file, never in the state directory
+// of the machine running it.
+\OPNsense\SSO\LastLogin::$file = tempnam(sys_get_temp_dir(), 'sso-unit-lastlogin');
+register_shutdown_function(fn() => @unlink((string)\OPNsense\SSO\LastLogin::$file));
+
 /* ---------------------------------------------------------------- harness */
 
 final class T

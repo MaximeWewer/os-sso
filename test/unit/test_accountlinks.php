@@ -82,7 +82,7 @@ falsy($links->unlink('bob', 'kc-saml', 'root'), 'removing it twice reports nothi
 eq(
     [['user' => 'kctest', 'uid' => '2000', 'provider' => 'kc', 'subject' => 'sub-kc', 'privileged' => true, 'disabled' => false],
      ['user' => 'kctest', 'uid' => '2000', 'provider' => 'kc-saml', 'subject' => 'kctest-nameid', 'privileged' => true, 'disabled' => false]],
-    $links->all(),
+    array_map(fn($row) => array_diff_key($row, ['last_login' => 0]), $links->all()),
     'the list shows every link with what it reaches'
 );
 AuditLog::$sink = null;

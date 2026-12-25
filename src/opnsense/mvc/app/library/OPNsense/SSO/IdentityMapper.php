@@ -53,9 +53,16 @@ final class IdentityMapper
         // Serialize logins that may write config.xml across php-fpm workers, and
         // re-read under the lock, so concurrent provisioning can't clobber the file
         // or hand out duplicate UIDs.
-        return (string)ConfigLock::with(
+        $username = (string)ConfigLock::with(
             fn() => $this->resolveLocked($identity, $allowCreate, $defaultGroups)
         );
+        // Every door comes through here once the IdP has vouched and the provider's
+        // gate has passed: the moment that counts as "this account is still in use".
+        $node = $this->accounts->findByName($username);
+        if ($node !== null) {
+            LastLogin::touch($node);
+        }
+        return $username;
     }
 
     private function resolveLocked(NormalizedIdentity $identity, bool $allowCreate, array $defaultGroups): string
