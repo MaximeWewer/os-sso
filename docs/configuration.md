@@ -34,6 +34,47 @@ which the URL fields refuse to save until replaced.
 | **SCIM provisioning** | Token **and** source addresses, both required - see [SCIM](scim.md). |
 | **SCIM may create groups** | Off by default. Created groups carry no privilege, and the IdP manages only the ones it created. |
 
+## Through the API
+
+Core has no API for **System ▸ Access ▸ Servers**, so os-sso offers one for its own
+server types (`oidc`, `saml`, `jwt`), for Ansible, Terraform or a script. Give the API
+user the privilege *System: Access: SSO servers (API)* - an escalation like core's
+*Servers* page, since a server's group mapping can make anyone it signs in an
+administrator, so os-sso never lets a directory fill a group holding it.
+
+| Call | Does |
+|---|---|
+| `GET /api/sso/servers/search` | the SSO servers: name, type, *Applies to* |
+| `GET /api/sso/servers/schema/{type}` | the fields a type takes: label, `string` or `boolean`, default, whether it is a secret, help |
+| `GET /api/sso/servers/get/{name}` | one server, every field of its type |
+| `POST /api/sso/servers/add` | `{"server": {"type": "oidc", "name": "…", …}}` |
+| `POST /api/sso/servers/set/{name}` | `{"server": {…}}` - only the fields sent change |
+| `POST /api/sso/servers/del/{name}` | remove it |
+
+The rules are the page's: the fields are the ones the type declares, each value goes
+through that field's own check (a refusal comes back as `"validations": {"field":
+"message"}`), defaults apply on `add` as the page pre-fills them, and the name follows
+core's pattern and is unique among all servers. A boolean takes `true`/`false` (or
+`1`/`0`), a list field a JSON array or a comma-separated string. Beyond the page:
+
+- secrets - client secret, private keys, SCIM token - are never read back: `get` shows
+  `********` when one is set, and `********` sent back keeps the stored value, so a
+  playbook can round-trip what it read;
+- a server cannot be renamed or change type: accounts, VPN profiles and portal zones refer
+  to it by name - delete it and add a new one;
+- a server still used by a VPN web-auth profile or a captive-portal zone is not deleted;
+- each change is a configuration revision and an audit event (`provider_added`,
+  `provider_changed` with the fields, `provider_deleted`) naming the API user.
+
+```sh
+curl -su "$KEY:$SECRET" -H 'Content-Type: application/json' \
+  https://fw.example/api/sso/servers/add -d '{"server": {
+    "type": "oidc", "name": "keycloak",
+    "sso_issuer": "https://kc.example/realms/corp", "sso_client_id": "opnsense",
+    "sso_client_secret": "…", "sso_base_url": "https://fw.example",
+    "sso_required_groups": ["firewall-admins"], "sso_group_map": "firewall-admins:admins"}}'
+```
+
 Then, per type:
 
 - [OpenID Connect](oidc.md) - client authentication, hardening, groups claim, Entra ID.

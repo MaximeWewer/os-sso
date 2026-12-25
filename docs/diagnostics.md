@@ -77,6 +77,7 @@ line. Empty fields are left out.
 | `scim_group_created`, `scim_group_deleted`, `scim_member_added`, `scim_member_removed` | notice | `provider`, `group`, `uid` | the directory changed a group |
 | `scim_auth_refused` | warning | `provider`, `reason` (`invalid_token`, `untrusted_source`, `no_source_allowlist`), `ip` | a SCIM request was not let in |
 | `account_linked`, `account_unlinked` | warning | `user`, `provider`, `subject`, `replaced`, `by` | an administrator linked an account to an IdP subject, or removed the link |
+| `provider_added`, `provider_changed`, `provider_deleted` | warning | `provider`, `type`, `fields`, `by` | an SSO server was changed through `/api/sso/servers` ([API](configuration.md#through-the-api)) |
 | `rate_limited` | warning | `action`, `ip`, `requests`, `window` | a source went over a pre-authentication ceiling |
 | `credential_expiring` | warning | `provider`, `credential`, `subject`, `expires`, `days_left` | a certificate or client secret ends within 30 days (once a day each, from the scheduled sweeper) - see [Expiring credentials](#expiring-credentials) |
 | `credential_expired` | error | the same | it has ended, and with it every login it carries |
