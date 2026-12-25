@@ -173,6 +173,17 @@ client that advertises `webauth` keeps the browser path even when the profile of
 device flow; one that advertises neither is refused. Refusals are in the audit log as
 `login_failure` with `protocol=oidc-device`.
 
+**A code can be passed on.** Whoever starts a connection gets a genuine link to your IdP,
+and can send it to somebody else: if that person approves, the sender's tunnel comes up
+under their name. Nothing on the firewall can tell the two apart - this is how the device
+grant works, whatever the product. So keep it for the profiles that need it, and:
+
+- require a client certificate on the instance, so that only your own devices can ask for
+  a code;
+- keep **Required groups** as narrow as the use: service operators, not everybody;
+- tell the users concerned to approve only a code their own client is showing at that
+  moment, never one received by mail or chat.
+
 ### Configuration-save runtime repair
 
 After each configuration event, os-sso first restores its saved OpenVPN directives,
