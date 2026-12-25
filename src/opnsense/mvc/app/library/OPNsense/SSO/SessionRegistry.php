@@ -8,6 +8,7 @@
 namespace OPNsense\SSO;
 
 use OPNsense\Core\Backend;
+use OPNsense\Core\Config;
 
 /**
  * A record of everything os-sso granted -- a WebGUI session, a captive-portal client on
@@ -316,15 +317,17 @@ final class SessionRegistry
 
     /**
      * End sessions that reached their absolute lifetime, and forget records whose
-     * PHP session is already gone (idle timeout, logout, session GC).
+     * PHP session is already gone (logout, session GC) or idle past the WebGUI timeout.
      *
+     * @param int|null $idle the WebGUI idle timeout in seconds (default: core's setting)
      * @return int sessions ended
      */
-    public static function sweep(): int
+    public static function sweep(?int $idle = null): int
     {
         $now = time();
+        $idle ??= self::webguiIdleTimeout();
         $accounts = new LocalAccountWriter();
-        return self::destroyWhere(function (array $entry) use ($now, $accounts) {
+        return self::destroyWhere(function (array $entry) use ($now, $accounts, $idle) {
             $expires = (int)($entry['expires_at'] ?? 0);
             if ($expires > 0 && $expires <= $now) {
                 return 'expired';
@@ -343,9 +346,32 @@ final class SessionRegistry
             }
             // A portal or VPN grant has no PHP session behind it; its own deadline is
             // the only thing that retires it (see GRANT_TTL).
-            return (string)($entry['kind'] ?? self::WEBGUI) === self::WEBGUI
-                && !is_file((string)($entry['file'] ?? '')) ? self::GONE : false;
+            if ((string)($entry['kind'] ?? self::WEBGUI) !== self::WEBGUI) {
+                return false;
+            }
+            $file = (string)($entry['file'] ?? '');
+            if (!is_file($file)) {
+                return self::GONE;
+            }
+            // Core ends an idle session on its next request, but leaves the file to PHP's
+            // garbage collector, which runs on a fraction of requests: a browser that just
+            // went away (a closed laptop, a discarded cookie) kept its record -- listed as
+            // open on the diagnostics page and the widget -- for hours. PHP touches the
+            // file on every request, so its age is the session's idle time.
+            $mtime = @filemtime($file);
+            return $mtime !== false && $mtime < $now - $idle ? self::GONE : false;
         });
+    }
+
+    /** The WebGUI idle timeout, as core computes it (ControllerRoot). */
+    private static function webguiIdleTimeout(): int
+    {
+        try {
+            $minutes = (int)(string)(Config::getInstance()->object()->system->webgui->session_timeout ?? '');
+        } catch (\Throwable $e) {
+            $minutes = 0;
+        }
+        return $minutes > 0 ? $minutes * 60 : 14400;
     }
 
     /**

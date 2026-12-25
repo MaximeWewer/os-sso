@@ -242,4 +242,23 @@ if (!stateDirUsable()) {
     falsy(is_file($gone), 'the grant of a disabled account is gone');
     falsy(is_file($old), 'so is the one past its deadline');
     unlink($keep);
+
+    // A WebGUI session whose browser went away: core refuses it after the idle timeout,
+    // but its file stays until PHP's garbage collector happens to run.
+    $sessDir = sys_get_temp_dir() . '/os-sso-sweep-' . getmypid();
+    @mkdir($sessDir);
+    $active = $sessDir . '/sess_active';
+    $idleFile = $sessDir . '/sess_idle';
+    touch($active);
+    touch($idleFile, time() - 7200);
+    $live = $record(['kind' => 'webgui', 'username' => 'live', 'file' => $active, 'expires_at' => 0]);
+    $dead = $record(['kind' => 'webgui', 'username' => 'live', 'file' => $idleFile, 'expires_at' => 0]);
+    eq(1, \OPNsense\SSO\SessionRegistry::sweep(3600), 'a WebGUI session idle past the timeout is retired');
+    truthy(is_file($live) && is_file($active), 'one in use is kept, with its session');
+    falsy(is_file($dead), 'the idle one is no longer listed');
+    falsy(is_file($idleFile), 'and its dead PHP session file goes with it');
+    eq(0, \OPNsense\SSO\SessionRegistry::sweep(14400), 'within the timeout, nothing more is retired');
+    unlink($live);
+    array_map('unlink', glob($sessDir . '/*') ?: []);
+    rmdir($sessDir);
 }
