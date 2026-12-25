@@ -110,6 +110,7 @@ and an event must not be lost because core logged something a moment before it.
 | `account_linked`, `account_unlinked` | warning | `user`, `provider`, `subject`, `replaced`, `by` | an administrator linked an account to an IdP subject, or removed the link |
 | `provider_added`, `provider_changed`, `provider_deleted` | warning | `provider`, `type`, `fields`, `by` | an SSO server was changed through `/api/sso/servers` ([API](configuration.md#through-the-api)) |
 | `rate_limited` | warning | `action`, `ip`, `requests`, `window` | a source went over a pre-authentication ceiling; once a window, and its refused requests leave no line of their own |
+| `provider_issuer_changed` | warning | `provider`, `old`, `new`, `links` | a server with `links` accounts bound to it now names another IdP - edited, or deleted and added again under its name (from the scheduled sweeper). If that is not the same directory moved, remove the links in *SSO Account Links* |
 | `credential_expiring` | warning | `provider`, `credential`, `subject`, `expires`, `days_left` | a certificate or client secret ends within 30 days (once a day each, from the scheduled sweeper) - see [Expiring credentials](#expiring-credentials) |
 | `credential_expired` | error | the same | it has ended, and with it every login it carries |
 | `idp_unreachable` | error | `provider`, `error`, `failures`, `since` | the scheduled probe failed twice in a row: logins through that provider fail - see [IdP reachability](#idp-reachability) |
@@ -144,5 +145,5 @@ pull out the fields a rule needs (one decoder per field, all under the same name
 ```
 
 Worth alerting on: a burst of `login_failure` or `rate_limited` from one `ip`, any
-`credential_expiring` or `credential_expired`, any `idp_unreachable` or `ha_sync_failed`, any `revocation_missed`, `revalidation_failed` that persists, `scim_auth_refused` with `reason=untrusted_source` (a valid token
+`credential_expiring` or `credential_expired`, any `provider_issuer_changed` nobody planned, any `idp_unreachable` or `ha_sync_failed`, any `revocation_missed`, `revalidation_failed` that persists, `scim_auth_refused` with `reason=untrusted_source` (a valid token
 used from elsewhere), and `scim_member_added` to a privileged group.

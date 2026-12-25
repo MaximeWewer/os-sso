@@ -97,6 +97,11 @@ holding it is privileged, and is never filled by a directory. An account with *S
 config write* can read these pages and the diagnostics, but every write of os-sso's API
 refuses it, as core's own do.
 
+A binding names the server and the subject, not the IdP behind the server. Pointing a
+server at another IdP, or adding one under the name of a deleted one, hands the existing
+links to whoever that IdP gives those subjects to: give an unrelated directory a server
+name of its own. A change under existing links is logged as `provider_issuer_changed`.
+
 A new account gets a uid nothing has pointed at: above every account, every group member
 and every os-sso record. Releases up to 2026.11.1 took it from `system/nextuid`, a counter
 OPNsense 26.x no longer keeps, and could hand out the uid of an existing local account

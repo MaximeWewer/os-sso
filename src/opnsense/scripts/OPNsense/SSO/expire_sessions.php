@@ -28,6 +28,7 @@ use OPNsense\SSO\Elevation;
 use OPNsense\SSO\HaSync;
 use OPNsense\SSO\IdpHealth;
 use OPNsense\SSO\InactiveAccounts;
+use OPNsense\SSO\IssuerWatch;
 use OPNsense\SSO\SessionRegistry;
 use OPNsense\SSO\SessionRevalidator;
 
@@ -79,6 +80,13 @@ try {
     echo sprintf("reported %d expiring credential(s)\n", $warned);
 } catch (\Throwable $e) {
     \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso: credential expiry check failed: ' . $e->getMessage());
+}
+
+// A server that accounts are bound to and that now names another IdP.
+try {
+    echo sprintf("reported %d changed IdP(s)\n", IssuerWatch::run());
+} catch (\Throwable $e) {
+    \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso: IdP change check failed: ' . $e->getMessage());
 }
 
 // Account changes the HA peer has not received yet: the peer was down, or the run
