@@ -21,7 +21,7 @@ which the URL fields refuse to save until replaced.
 | **Strict account binding** | On for a newly added server. Turn it off only when two servers front the *same* directory - see [Account binding](security.md#account-binding). |
 | **Default groups** | Granted to every account this provider signs in, whatever the IdP asserts - so never a privileged group unless that is the point. |
 | **Group mapping** | An explicit mapping may target ACL-bearing groups (including `admins`); the 1:1 name fallback refuses every group carrying firewall privileges. |
-| **Strict group sync** | Off = additive. On, revokes only what os-sso granted, never the last privileged member. |
+| **Strict group sync** | On for a newly added server; servers saved before keep what they have. Off = additive: a group taken away at the IdP stays here. On, revokes only what os-sso granted, never the last privileged member. |
 | **Deprovision on refused login** | Disables the account behind a refused login, and re-enables it when the IdP allows that account again. Does nothing without *Required groups*. |
 | **Disable accounts unused for** | Days without an SSO login after which the sweeper disables an account this provider created - see [Unused accounts](security.md#unused-accounts). 0 = off. |
 | **Maximum session lifetime** | The WebGUI timeout is *idle*-only. Applies to the portal client and the VPN tunnel too (capped at 24 h there) - see [Sessions](security.md#sessions). |

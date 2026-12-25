@@ -507,8 +507,9 @@ class SsoOidc extends Local implements IAuthConnector
                     . 'groups os-sso previously granted but the IdP no longer asserts. Only groups '
                     . 'os-sso itself granted are touched (manual assignments are kept), and the last '
                     . 'member of a privileged group is never removed. Off = additive (memberships are '
-                    . 'only ever added).'),
+                    . 'only ever added): somebody who leaves a group at the IdP keeps it here.'),
                 'type' => 'checkbox',
+                'default' => '1',
             ],
             'sso_scim_enabled' => [
                 'name' => gettext('Enable SCIM provisioning'),
