@@ -99,12 +99,25 @@ final class SessionRegistry
      */
     public static function recordGrant(array $meta): bool
     {
+        return self::openGrant($meta) !== null;
+    }
+
+    /**
+     * recordGrant(), for an access whose last detail is only known once it is given: the
+     * record comes first, so that an access nothing can record is never given.
+     *
+     * @return string|null the record, for completeGrant() or dropGrant(); null when it
+     *         could not be written
+     */
+    public static function openGrant(array $meta): ?string
+    {
         $kind = (string)($meta['kind'] ?? '');
         if (!in_array($kind, [self::PORTAL, self::VPN], true)) {
-            return false;
+            return null;
         }
+        $id = hash('sha256', $kind . '|' . bin2hex(random_bytes(16)));
         $lifetime = max(0, (int)($meta['lifetime'] ?? 0));
-        return self::write(hash('sha256', $kind . '|' . bin2hex(random_bytes(16))), [
+        $written = self::write($id, [
             'kind' => $kind,
             'username' => (string)($meta['username'] ?? ''),
             'provider' => (string)($meta['provider'] ?? ''),
@@ -117,6 +130,29 @@ final class SessionRegistry
             'started' => time(),
             'expires_at' => time() + ($lifetime > 0 ? min($lifetime, self::GRANT_TTL) : self::GRANT_TTL),
         ] + self::refreshOf($meta));
+        return $written ? $id : null;
+    }
+
+    /** Fill in what the access turned out to be. @return bool whether it is on disk */
+    public static function completeGrant(string $id, array $fields): bool
+    {
+        foreach (self::entries() as $entry) {
+            if ((string)$entry['id'] === $id) {
+                unset($entry['id']);
+                return self::write($id, $fields + $entry);
+            }
+        }
+        return false;
+    }
+
+    /** Forget a record whose access was refused after all. */
+    public static function dropGrant(string $id): void
+    {
+        try {
+            @unlink(StateDir::path('sessions') . '/' . $id . '.json');
+        } catch (\RuntimeException $e) {
+            // nothing was written there either
+        }
     }
 
     /**

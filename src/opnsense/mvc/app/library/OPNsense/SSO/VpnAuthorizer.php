@@ -19,6 +19,49 @@ use OPNsense\Core\Backend;
 final class VpnAuthorizer
 {
     /**
+     * Bring the tunnel up with a record of it on disk, or not at all.
+     *
+     * A tunnel nothing recorded is one no logout, SCIM deactivation, lifetime or
+     * administrator can end. Its common name is only known from the verdict, so the
+     * record is written first and completed after.
+     *
+     * @param array $session issuer, sub, sid, lifetime and what a revalidation needs
+     *        (SessionRegistry::recordGrant)
+     * @throws \RuntimeException as authorize(), and when the tunnel cannot be recorded
+     */
+    public static function grant(string $vpn, string $username, string $ip, string $provider, array $session): void
+    {
+        $record = SessionRegistry::openGrant([
+            'kind' => SessionRegistry::VPN,
+            'username' => $username,
+            'provider' => $provider,
+        ] + $session);
+        if ($record === null) {
+            self::deny($vpn, $ip);
+            throw new \RuntimeException('VPN authorization refused: the tunnel could not be recorded');
+        }
+        try {
+            $commonName = self::authorize($vpn, $username, $ip, $provider);
+        } catch (\Throwable $e) {
+            SessionRegistry::dropGrant($record);
+            throw $e;
+        }
+        if (!SessionRegistry::completeGrant($record, ['vpn_cn' => $commonName])) {
+            foreach (array_filter(explode("\n", $commonName)) as $name) {
+                (new Backend())->configdpRun('sso vpn_kill', [$name]);
+            }
+            throw new \RuntimeException('VPN authorization taken back: the tunnel could not be recorded');
+        }
+    }
+
+    /** Refuse the tunnel now, rather than let the client wait for the timeout. */
+    public static function deny(string $vpn, string $ip): void
+    {
+        $sid = preg_replace('/[^a-f0-9]/', '', $vpn);
+        (new Backend())->configdpRun('sso vpn_verdict', [$sid, '0', $ip, '', '']);
+    }
+
+    /**
      * @param string $vpn one-time VPN session id (hex)
      * @param string $username verified local username (for audit)
      * @param string $browserIp source IP of the browser completing the SSO login;

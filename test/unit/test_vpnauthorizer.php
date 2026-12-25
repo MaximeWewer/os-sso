@@ -6,6 +6,7 @@
  */
 
 use OPNsense\Core\Backend;
+use OPNsense\SSO\SessionRegistry;
 use OPNsense\SSO\VpnAuthorizer;
 
 T::group('VpnAuthorizer: the verdict names the provider the login was completed at');
@@ -58,3 +59,34 @@ eq('laptop-42', VpnAuthorizer::authorize('abc123', 'alice', '203.0.113.7', 'kc')
 Backend::$answers['sso vpn_verdict'] = 'ok alice';
 eq('alice', VpnAuthorizer::authorize('abc123', 'alice', '203.0.113.7', 'kc'), 'and a one-line verdict still reads');
 unset(Backend::$answers['sso vpn_verdict']);
+
+T::group('VpnAuthorizer: no tunnel without a record of it');
+
+if (!stateDirUsable()) {
+    T::skip('the group', 'needs a writable /var/db/os-sso');
+    return;
+}
+SessionRegistry::destroyAll();
+$session = ['issuer' => 'https://idp', 'sub' => 'sub-alice', 'sid' => 's1', 'lifetime' => 600];
+Backend::$answers['sso vpn_verdict'] = "ok alice\nlaptop-42";
+VpnAuthorizer::grant('abc123', 'alice', '203.0.113.7', 'kc', $session);
+$records = SessionRegistry::listActive();
+eq([1, 'alice', 'kc', 'sub-alice'], [count($records), $records[0]['username'], $records[0]['provider'], $records[0]['sub']], 'the tunnel is recorded once');
+Backend::$calls = [];
+SessionRegistry::destroyAll();
+eq([['sso vpn_kill', ['alice']], ['sso vpn_kill', ['laptop-42']]], Backend::$calls, 'under the names a revocation needs');
+
+Backend::$answers['sso vpn_verdict'] = 'username mismatch';
+throws(fn() => VpnAuthorizer::grant('abc123', 'alice', '203.0.113.7', 'kc', $session), 'username mismatch', 'a refused verdict');
+eq([], SessionRegistry::listActive(), 'leaves no record');
+
+unset(Backend::$answers['sso vpn_verdict']);
+$dir = \OPNsense\SSO\StateDir::path('sessions');
+rename($dir, $dir . '.aside');
+file_put_contents($dir, ''); // in the way: nothing can be recorded, whoever runs this
+Backend::$calls = [];
+throws(fn() => VpnAuthorizer::grant('abc123', 'alice', '203.0.113.7', 'kc', $session), 'could not be recorded', 'a tunnel nothing can record is refused');
+eq([['sso vpn_verdict', ['abc123', '0', '203.0.113.7', '', '']]], Backend::$calls, 'at once, and never authorized');
+eq(count(Backend::$calls[0][1]), $takes('vpn_verdict'), 'with as many parameters as the action takes');
+unlink($dir);
+rename($dir . '.aside', $dir);

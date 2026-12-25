@@ -8,7 +8,6 @@
 namespace OPNsense\SSO;
 
 use OPNsense\Auth\AuthenticationFactory;
-use OPNsense\Core\Backend;
 use OPNsense\SSO\Protocol\OidcErrorResponse;
 use OPNsense\SSO\Protocol\OidcProtocol;
 
@@ -241,20 +240,15 @@ final class VpnDeviceFlow
             StepUp::mapper($auth, false, time()),
             strictBinding: (bool)$auth->ssoStrictBinding
         ))->resolve($identity, (bool)$auth->ssoCreateUsers, (array)$auth->ssoDefaultGroups);
-        $commonName = VpnAuthorizer::authorize($sid, $username, $ip, $provider);
-        SessionRegistry::recordGrant([
-            'kind' => SessionRegistry::VPN,
-            'username' => $username,
-            'provider' => $provider,
+        VpnAuthorizer::grant($sid, $username, $ip, $provider, [
             'issuer' => (string)$auth->ssoIssuer,
             'sub' => $identity->subject,
-            'vpn_cn' => $commonName,
             'lifetime' => (int)$auth->ssoSessionLifetime,
         ]);
     }
 
     private static function denyTunnel(string $sid, string $ip): void
     {
-        (new Backend())->configdpRun('sso vpn_verdict', [$sid, '0', $ip]);
+        VpnAuthorizer::deny($sid, $ip);
     }
 }
