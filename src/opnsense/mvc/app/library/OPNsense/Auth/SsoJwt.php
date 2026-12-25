@@ -140,9 +140,15 @@ class SsoJwt extends Local implements IAuthConnector
                     . '(REMOTE_ADDR), never a forwardable header -- so list the IP that actually '
                     . 'connects to the firewall. If another reverse proxy sits in front of the WebGUI, '
                     . 'this must be that proxy IP, and that proxy must strip the JWT header from '
-                    . 'untrusted clients.'),
+                    . 'untrusted clients. May stay empty on a server used only for the API token '
+                    . 'exchange: the exchange does not read this header, and an empty list lets no '
+                    . 'source sign in to the WebGUI with it.'),
                 'type' => 'text',
-                'validate' => fn($v) => !empty($v) ? [] : [gettext('At least one trusted proxy IP/CIDR is required.')],
+                // The legacy form hands a validator its own field only; the exchange box is read
+                // from the same submitted form.
+                'validate' => fn($v) => !empty($v) || !empty($_POST['sso_api_exchange']) ? []
+                    : [gettext('At least one trusted proxy IP/CIDR is required, unless the server '
+                        . 'is used for the API token exchange.')],
             ],
             'sso_jwt_header' => [
                 'name' => gettext('JWT header'),

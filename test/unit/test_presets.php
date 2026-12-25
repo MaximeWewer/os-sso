@@ -37,3 +37,11 @@ foreach (Presets::SAML as $name => $preset) {
         }
     }
 }
+
+T::group('JWT server: trusted proxies may stay empty for an exchange-only server');
+
+$jwt = (new \OPNsense\Auth\SsoJwt())->getConfigurationOptions();
+truthy($jwt['sso_jwt_trusted_proxies']['validate']('') !== [], 'required for forward-auth');
+$_POST['sso_api_exchange'] = 'on';
+eq([], $jwt['sso_jwt_trusted_proxies']['validate'](''), 'not when the server does the API token exchange');
+unset($_POST['sso_api_exchange']);
