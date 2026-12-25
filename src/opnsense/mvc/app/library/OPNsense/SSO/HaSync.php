@@ -18,7 +18,8 @@ use OPNsense\Core\Config;
  * XMLRPC used to copy it to the backup only when somebody next synchronised. Until
  * then a failover brought back what the directory had revoked. When the operator
  * already synchronises **Users and Groups** to a peer, every os-sso change to
- * config.xml now pushes those two sections, and only those, to that peer:
+ * config.xml now pushes those two sections, and os-sso's own records about them, to
+ * that peer:
  *
  *  - ConfigLock calls changed() after a callback that changed config.xml: it marks a
  *    change pending and starts the "sso ha_sync" configd action in the background, so
@@ -31,15 +32,20 @@ use OPNsense\Core\Config;
  *  - the sweeper retries a change still pending after STALE seconds, so a peer that
  *    was down or a run that died is caught up within ten minutes.
  *
- * Only system.user and system.group are sent, and no service is reloaded on the
- * peer: unlike a full sync, nothing an operator saved but has not applied yet (a
- * firewall rule, say) leaves the master. Nothing is sent from a CARP backup, nor when
- * the operator does not synchronise users and groups: that choice stays theirs.
+ * The records go with the accounts because the accounts are not safe without them: an
+ * elevated account arriving without its end would stay an administrator on the backup for
+ * good, an exchanged API key would never expire there, and an account without its binding
+ * could be claimed by whoever presents its username first.
+ *
+ * Nothing else is sent, and no service is reloaded on the peer: unlike a full sync,
+ * nothing an operator saved but has not applied yet (a firewall rule, say) leaves the
+ * master. Nothing is sent from a CARP backup, nor when the operator does not synchronise
+ * users and groups: that choice stays theirs.
  */
 final class HaSync
 {
     /** What os-sso changes in config.xml that a revocation depends on. */
-    public const SECTIONS = ['system.user', 'system.group'];
+    public const SECTIONS = ['system.user', 'system.group', 'OPNsense.SSO.accounts', 'OPNsense.SSO.scimgroups'];
     /** The core HA sync item that covers them (plugins.inc.d/core.inc). */
     public const SYNC_ITEM = 'users';
 
@@ -201,11 +207,11 @@ final class HaSync
         global $config;
         $config = Config::getInstance()->toArray(listtags());
         $data = [];
-        foreach (self::SECTIONS as $ref) {
-            [$top, $sub] = explode('.', $ref, 2);
-            $data[$top][$sub] = $config[$top][$sub] ?? [];
+        foreach (['user', 'group'] as $sub) {
+            $data['system'][$sub] = $config['system'][$sub] ?? [];
         }
         self::removeNosync($data);
+        $data['OPNsense']['SSO'] = self::records();
         $client = new \SimpleXMLRPC_Client($target['url'], 240);
         $client->setCredentials($target['username'], $target['password']);
         if (!$client->query('opnsense.restore_config_section', $data)) {
@@ -215,6 +221,36 @@ final class HaSync
         if (!is_array($response) && trim((string)$response) === 'Authentication failed') {
             throw new \RuntimeException('the peer refused the HA sync credentials');
         }
+    }
+
+    /**
+     * os-sso's records about accounts and SCIM groups, as the array core's handler merges.
+     *
+     * Built here rather than taken from Config::toArray(): always a list, so the peer
+     * replaces its own instead of merging one record into another, and '' when there is
+     * none, which empties the peer's -- an empty list would leave it as it is.
+     *
+     * @return array{accounts:array|string,scimgroups:array|string}
+     */
+    public static function records(): array
+    {
+        $sso = Config::getInstance()->object()->OPNsense->SSO ?? null;
+        $out = [];
+        foreach (['accounts' => 'account', 'scimgroups' => 'group'] as $section => $tag) {
+            $items = [];
+            foreach ($sso->{$section}->{$tag} ?? [] as $record) {
+                $item = [];
+                foreach ($record->attributes() as $name => $value) {
+                    $item['@attributes'][$name] = (string)$value;
+                }
+                foreach ($record->children() as $name => $value) {
+                    $item[$name][] = (string)$value;
+                }
+                $items[] = $item;
+            }
+            $out[$section] = $items === [] ? '' : [$tag => $items];
+        }
+        return $out;
     }
 
     /** What core's sync leaves out: every record flagged nosync, at any depth. */

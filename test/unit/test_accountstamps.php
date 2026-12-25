@@ -138,3 +138,22 @@ falsy($writer->isSsoManaged(Tree::user($root, 'gino')), 'a uid now carrying anot
 eq([], AccountStamps::recover(["$dir/config-100.xml"]), 'and nothing is recovered twice');
 array_map('unlink', glob("$dir/*"));
 rmdir($dir);
+
+T::group('AccountStamps: records in the shape the HA sync carries');
+
+$root = Tree::build([['name' => 'erin', 'uid' => '2050'], ['name' => 'finn', 'uid' => '2051']]);
+$erin = Tree::user($root, 'erin');
+AccountStamps::set($erin, 'sso_deprovisioned', '1');
+$records = $root->OPNsense->SSO->accounts;
+truthy((string)$records->account[0]['uuid'] !== '', 'a record has an id of its own');
+AccountStamps::set($erin, 'sso_deprovisioned', '');
+eq(0, count($records->account), 'one that holds nothing any more is dropped');
+$old = $records->addChild('account');
+$old->addAttribute('uid', '2051');
+$old->addAttribute('user', 'f1220000-0000-4000-8000-000000000000');
+$old->addChild('sso_owned', '1');
+$records->addChild('account')->addAttribute('uid', '2050');
+eq(2, AccountStamps::normalize(), 'records from before are brought in line');
+eq(1, count($records->account), 'the empty one goes');
+truthy((string)$records->account[0]['uuid'] !== '', 'the other gets an id');
+eq(0, AccountStamps::normalize(), 'once');

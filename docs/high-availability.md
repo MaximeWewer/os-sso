@@ -40,7 +40,9 @@ demand, so until the next one a failover would bring back an account the directo
 just disabled. When **Users and Groups** is selected for synchronization, os-sso pushes
 each change of its own to the backup right away, without waiting for that next sync:
 
-- only `system.user` and `system.group` are sent, through the same XMLRPC call and with
+- only `system.user`, `system.group` and os-sso's own records about them
+  (`OPNsense.SSO.accounts`, `OPNsense.SSO.scimgroups`: IdP bindings, when an elevation
+  ends, which groups SCIM created) are sent, through the same XMLRPC call and with
   the same credentials and peer as core's own sync. Nothing else leaves the master, and
   no service is reloaded on the backup, so a firewall rule that was saved but not applied
   yet stays on the master;

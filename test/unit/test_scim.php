@@ -410,3 +410,20 @@ throws(fn() => filterOn($row, 'userType eq "x"'), 'not supported', 'an attribute
 throws(fn() => filterOn($row, 'userName eq'), 'incomplete filter', 'a truncated expression is refused');
 throws(fn() => filterOn($row, '(userName eq "alice"'), 'unbalanced parentheses', 'an unclosed group is refused');
 throws(fn() => filterOn($row, 'userName eq "alice" bogus'), 'unsupported filter', 'trailing junk is refused');
+
+T::group('SCIM groups: records written before child elements');
+
+$root = Tree::build([], [['name' => 'pushed', 'gid' => '2300']]);
+$root->system->group[0]->addAttribute('uuid', 'a0a00000-0000-4000-8000-000000000000');
+$record = $root->addChild('OPNsense')->addChild('SSO')->addChild('scimgroups')->addChild('group');
+$record->addAttribute('uuid', 'a0a00000-0000-4000-8000-000000000000');
+$record->addAttribute('provider', 'kc');
+$record->addAttribute('display', 'Pushed & Co');
+$owns = new ReflectionMethod(\OPNsense\SSO\Scim\ScimGroups::class, 'owns');
+$scim = (new ReflectionClass(\OPNsense\SSO\Scim\ScimGroups::class))->newInstanceWithoutConstructor();
+(new ReflectionProperty($scim, 'provider'))->setValue($scim, 'kc');
+truthy($owns->invoke($scim, $root->system->group[0]), 'still recognised');
+eq(1, \OPNsense\SSO\Scim\ScimGroups::normalizeRecords(), 'moved to child elements');
+eq(['kc', 'Pushed & Co', ''], [(string)$record->provider, (string)$record->display, (string)$record['provider']], 'with what they said');
+truthy($owns->invoke($scim, $root->system->group[0]), 'and recognised as before');
+eq(0, \OPNsense\SSO\Scim\ScimGroups::normalizeRecords(), 'once');

@@ -137,6 +137,7 @@ final class AccountStamps
         if ($value !== '') {
             $record->addChild($field, self::xml($value));
         }
+        self::dropIfEmpty($record);
         return true;
     }
 
@@ -300,6 +301,41 @@ final class AccountStamps
         return $tied;
     }
 
+    /**
+     * Put every record in the shape core's HA sync carries faithfully.
+     *
+     * Core turns config.xml into an array to send it. That loses the attributes of an
+     * element with no children -- so a record that holds nothing goes -- and, on the
+     * peer, a single record without a uuid of its own is merged into the one already
+     * there instead of replacing it: a stamp removed here would live on there.
+     *
+     * @return int records changed or dropped
+     */
+    public static function normalize(): int
+    {
+        $cfg = Config::getInstance()->object();
+        if (!isset($cfg->OPNsense->SSO->accounts)) {
+            return 0;
+        }
+        $accounts = $cfg->OPNsense->SSO->accounts;
+        $changed = 0;
+        for ($i = count($accounts->account) - 1; $i >= 0; $i--) {
+            $record = $accounts->account[$i];
+            $changed += self::dropIfEmpty($record) || LocalAccountWriter::ensureUuid($record) ? 1 : 0;
+        }
+        return $changed;
+    }
+
+    private static function dropIfEmpty(\SimpleXMLElement $record): bool
+    {
+        if (count($record->children()) > 0) {
+            return false;
+        }
+        $dom = dom_import_simplexml($record);
+        $dom->parentNode->removeChild($dom);
+        return true;
+    }
+
     /** Copy the old children of one field into the record, then drop them. */
     private static function moveLegacy(\SimpleXMLElement $user, \SimpleXMLElement $record, string $field): bool
     {
@@ -369,6 +405,7 @@ final class AccountStamps
         $account = $accounts->addChild('account');
         $account->addAttribute('uid', $uid);
         $account->addAttribute('user', self::uuidOf($user));
+        LocalAccountWriter::ensureUuid($account);
         return $account;
     }
 

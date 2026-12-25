@@ -39,6 +39,24 @@ $tree = ['system' => ['user' => [['name' => 'a'], ['name' => 'local', 'nosync' =
 HaSync::removeNosync($tree);
 eq([['name' => 'a']], array_values($tree['system']['user']), 'a record flagged nosync stays home, as with core\'s sync');
 
+T::group('HaSync: the records travel with the accounts');
+
+haTree('10.0.0.2', 'users');
+eq(['accounts' => '', 'scimgroups' => ''], HaSync::records(), 'none here: the peer\'s are emptied, not left as they are');
+$root = \OPNsense\SSO\Test\Tree::build(
+    [['name' => 'alice', 'uid' => '2100', 'scrambled_password' => '1']],
+    [['name' => 'admins', 'gid' => '1999', 'priv' => ['page-all'], 'member' => '2100']]
+);
+$alice = \OPNsense\SSO\Test\Tree::user($root, 'alice');
+\OPNsense\SSO\AccountStamps::add($alice, 'sso_subject', 'kc|a');
+\OPNsense\SSO\AccountStamps::add($alice, 'sso_subject', 'saml|a');
+\OPNsense\SSO\Elevation::grant($alice, 'admins', 1_800_000_900);
+$sent = HaSync::records()['accounts']['account'] ?? null;
+eq(1, count($sent ?? []), 'a single record is still a list, so the peer replaces its own');
+eq([['kc|a', 'saml|a'], ['admins|1800000900']], [$sent[0]['sso_subject'], $sent[0]['sso_elevated']], 'with the bindings, and when an elevation ends');
+eq((string)$alice['uuid'], $sent[0]['@attributes']['user'] ?? null, 'and whose it is');
+truthy(($sent[0]['@attributes']['uuid'] ?? '') !== '', 'and an id of its own, which is what makes core replace it');
+
 T::group('HaSync: a burst is one push, a change during a push goes next');
 
 $dir = sys_get_temp_dir() . '/sso-hasync-' . getmypid();
@@ -85,7 +103,7 @@ eq(1, $spawned, 'a change starts a background run');
 eq('pushed', HaSync::run(), 'which pushes');
 eq(1, count($pushes), 'the burst that came while it waited in one push');
 eq(4, $spawned, 'every change of the burst asked for a run');
-eq(['https://10.0.0.2:4443/xmlrpc.php', ['system.user', 'system.group']], $pushes[0], 'users and groups only, to the peer');
+eq(['https://10.0.0.2:4443/xmlrpc.php', ['system.user', 'system.group', 'OPNsense.SSO.accounts', 'OPNsense.SSO.scimgroups']], $pushes[0], 'users, groups and os-sso\'s records of them only, to the peer');
 eq('none', HaSync::run(), 'nothing left pending');
 
 $pushes = [];

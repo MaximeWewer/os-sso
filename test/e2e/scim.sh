@@ -312,13 +312,21 @@ BOB='{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"scim.
 check "POST /Users creates scim.bob" 201 "$(code -H "$AUTH" -H "$CT" -X POST "$BASE/Users" -d "$BOB")"
 BOB_ID=$(json "['id']")
 wait_pushes 0 40 && ok "the change is pushed to the peer" || ko "nothing reached the peer in 40 s"
-check "the account, enabled, with the HA credentials, users and groups only" "0 True system:group,user" "$(last_push scim.bob)"
+check "the account, enabled, with the HA credentials, users, groups and their records only" "0 True OPNsense,system:group,user" "$(last_push scim.bob)"
+
+check "with os-sso's record of it" "$PROVIDER|ext-bob-1" "$(python3 - "$PEER_LOG" <<'PY'
+import json, sys
+p = json.loads(open(sys.argv[1]).readlines()[-1])["params"][0]
+refs = [r for a in p["OPNsense"]["SSO"]["accounts"]["account"] for r in a.get("scim_ref", [])]
+print(next((r for r in refs if r.endswith("|ext-bob-1")), "absent"))
+PY
+)"
 
 N=$(pushes)
 check "PATCH active=false" 200 "$(code -H "$AUTH" -H "$CT" -X PATCH "$BASE/Users/$BOB_ID" \
     -d '{"Operations":[{"op":"replace","path":"active","value":false}]}')"
 wait_pushes "$N" 40 && ok "the deactivation is pushed" || ko "the deactivation did not reach the peer"
-check "the peer receives the account disabled" "1 True system:group,user" "$(last_push scim.bob)"
+check "the peer receives the account disabled" "1 True OPNsense,system:group,user" "$(last_push scim.bob)"
 
 echo ">>> case 9b: a burst of changes is one push"
 sleep 2; N=$(pushes)
@@ -342,7 +350,7 @@ python3 lib/fake_ha_peer.py --port "$HA_PORT" --user hauser --password "$HA_PASS
 PEER_PID=$!
 sleep 1
 check "the sweeper's retry pushes what stayed pending" pushed "$(vm "configctl sso ha_sync" | tail -1)"
-check "the peer has the account enabled again" "0 True system:group,user" "$(last_push scim.bob)"
+check "the peer has the account enabled again" "0 True OPNsense,system:group,user" "$(last_push scim.bob)"
 
 echo ">>> case 9d: no push when users and groups are not synchronised"
 vm "php /home/vagrant/os-sso/test/vagrant/set_hasync.php http://10.0.2.2:$HA_PORT/ rules hauser $HA_PASS" >/dev/null
@@ -361,7 +369,7 @@ python3 lib/tcp_relay.py --listen "$RELAY_PORT" --to "${GUI#https://}:443" &
 RELAY_PID=$!
 sleep 1
 HA_KEY=$(vm "php /home/vagrant/os-sso/test/vagrant/api_key.php root" | tail -1)
-merges() { vm "grep -l \"Merged system config sections from XMLRPC client\" /conf/backup/config-*.xml /conf/config.xml 2>/dev/null | wc -l" | tr -d " "; }
+merges() { vm "grep -l \"Merged system,OPNsense config sections from XMLRPC client\" /conf/backup/config-*.xml /conf/config.xml 2>/dev/null | wc -l" | tr -d " "; }
 # sudo logs each command, this grep's own pattern included: count os-sso's lines only.
 pushed_to() { vm "grep \"os-sso: pushed users and groups to the HA peer https://10.0.2.2:$RELAY_PORT/xmlrpc.php\" /var/log/system/latest.log | grep -vc \" sudo \"" | tail -1; }
 vm "php /home/vagrant/os-sso/test/vagrant/set_hasync.php https://10.0.2.2:$RELAY_PORT/ users ${HA_KEY%%:*} ${HA_KEY#*:}" >/dev/null
@@ -372,9 +380,11 @@ for _ in $(seq 1 40); do [ "$(pushed_to)" -gt "$P" ] && break; sleep 1; done
 check "os-sso pushed to core's handler" "$((P + 1))" "$(pushed_to)"
 for _ in $(seq 1 10); do [ "$(merges)" -gt "$M" ] && break; sleep 1; done
 [ "$(merges)" -gt "$M" ] && ok "core merged the sections and wrote config.xml" \
-    || ko "no 'Merged system config sections from XMLRPC client' revision"
+    || ko "no 'Merged system,OPNsense config sections from XMLRPC client' revision"
 vm "php /home/vagrant/os-sso/test/vagrant/dump_user.php scim.bob" | grep -q 'disabled=0' \
     && ok "the account is still as SCIM left it after the merge" || ko "the merge changed the account"
+check "and its IdP binding came through the merge once" 1 \
+    "$(vm "xmllint --xpath \"count(//OPNsense/SSO/accounts/account[@user=//system/user[name=\\\"scim.bob\\\"]/@uuid]/scim_ref[.=\\\"$PROVIDER|ext-bob-1\\\"])\" /conf/config.xml")"
 sleep 15
 check "the merge does not set off another push" "$((P + 1))" "$(pushed_to)"
 
