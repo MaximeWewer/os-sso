@@ -23,7 +23,8 @@ The **SSO** widget (dashboard ▸ add widget) shows the open WebGUI sessions, VP
 portal clients, how many logins were refused in the last 24 hours, and the last few
 refusals with who, from where and why - read back from the [audit log](#audit-log). A
 revocation that found no tunnel shows in red, an IdP that could not be reached to
-revalidate sessions in orange. It appears for users holding the *SSO
+revalidate sessions in orange, and an IdP the scheduled probe finds
+[unreachable](#idp-reachability) in red, with the time it went down. It appears for users holding the *SSO
 Diagnostics* privilege and links to that page.
 
 ## Expiring credentials
@@ -42,6 +43,30 @@ line to the [audit log](#audit-log) once a day for each.
 | SAML | `idp_certificate_metadata` | the signing certificates the metadata document publishes, as last fetched - no network from the sweeper. While the IdP publishes a healthy certificate next to an expiring one (a rollover), the old one is shown as *being replaced* and not reported |
 | SAML | `metadata_signing_certificate`, `sp_certificate` | those certificates |
 | JWT | `signer_certificate` | the static key, when it is a certificate (a bare public key has no date) |
+
+## IdP reachability
+
+An IdP the firewall cannot reach stops every SSO login through it, and the local password
+is then the way in. So the operator hears of it before somebody needs to sign in, the
+scheduled sweeper (every 10 minutes) fetches what a login fetches first:
+
+| Provider | Probed |
+|---|---|
+| OIDC | the discovery document, then the JWKS it names |
+| SAML | the metadata document, when **IdP metadata URL** is set |
+| JWT | the JWKS, when **JWKS URL** is set |
+
+A SAML provider configured by hand and a forward-auth provider with a static key log in
+without the firewall reaching out, so there is nothing to probe. The probe goes straight
+to the network over verified HTTPS with an 8-second timeout. It never reads or writes the
+discovery, JWKS or metadata caches, so a cached document cannot hide an outage and a
+failed probe cannot change what logins read.
+
+One failed probe is not an outage: a provider is **down** after two in a row. Only the
+changes go to the [audit log](#audit-log): `idp_unreachable` once when it goes down,
+dated from its first failure, then `idp_recovered` with how long it was down. The
+diagnostics page shows each provider's last result next to its URLs, and the dashboard
+widget lists the ones that are down. The **Test** button still asks the IdP on the spot.
 
 ## Audit log
 
@@ -87,6 +112,8 @@ and an event must not be lost because core logged something a moment before it.
 | `rate_limited` | warning | `action`, `ip`, `requests`, `window` | a source went over a pre-authentication ceiling |
 | `credential_expiring` | warning | `provider`, `credential`, `subject`, `expires`, `days_left` | a certificate or client secret ends within 30 days (once a day each, from the scheduled sweeper) - see [Expiring credentials](#expiring-credentials) |
 | `credential_expired` | error | the same | it has ended, and with it every login it carries |
+| `idp_unreachable` | error | `provider`, `error`, `failures`, `since` | the scheduled probe failed twice in a row: logins through that provider fail - see [IdP reachability](#idp-reachability) |
+| `idp_recovered` | notice | `provider`, `down_for` (seconds) | a provider reported down answers again |
 
 To ship them off the box, add a target under **System ▸ Settings ▸ Logging ▸ Remote** with
 the **audit** application selected (a Wazuh agent reading the OPNsense syslog sees them
@@ -116,5 +143,5 @@ pull out the fields a rule needs (one decoder per field, all under the same name
 ```
 
 Worth alerting on: a burst of `login_failure` or `rate_limited` from one `ip`, any
-`credential_expiring` or `credential_expired`, any `revocation_missed`, `revalidation_failed` that persists, `scim_auth_refused` with `reason=untrusted_source` (a valid token
+`credential_expiring` or `credential_expired`, any `idp_unreachable`, any `revocation_missed`, `revalidation_failed` that persists, `scim_auth_refused` with `reason=untrusted_source` (a valid token
 used from elsewhere), and `scim_member_added` to a privileged group.

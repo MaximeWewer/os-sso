@@ -64,6 +64,9 @@ break-glass path.
 - **Expiring credentials** - certificates and client secrets that end within a month are
   shown on the dashboard and SSO Diagnostics and logged once a day, before logins stop.
   → [docs](docs/diagnostics.md#expiring-credentials)
+- **IdP outages noticed** - every ten minutes the firewall checks that each IdP still
+  answers. One that stops answering, and its return, are logged before anybody needs to
+  sign in. → [docs](docs/diagnostics.md#idp-reachability)
 - **Unused accounts disabled** - without SCIM, accounts a provider created that nobody
   has signed in to for N days are disabled, and come back at the next allowed login.
   → [docs](docs/security.md#unused-accounts)
