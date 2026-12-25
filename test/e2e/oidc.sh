@@ -481,16 +481,19 @@ if [ "$IDP" = "keycloak" ] && command -v docker >/dev/null; then
     vm "rm -f /var/db/os-sso/ratelimit/*.json" >/dev/null
     check "login for the revalidation case" 302 "$(login "$W/jar-rv")"
     check "its refresh token is recorded" "aged 1" "$(vm "php /home/vagrant/os-sso/test/vagrant/age_revalidation.php")"
-    vm "/usr/local/opnsense/scripts/OPNsense/SSO/expire_sessions.php" | grep -q "revalidated 1 session(s): 0 revoked" \
-        && ok "the IdP still stands behind it" || ko "the first revalidation did not pass"
+    # Captured, not piped into grep -q: under pipefail, grep leaving early fails the pipe.
+    SWEEP=$(vm "/usr/local/opnsense/scripts/OPNsense/SSO/expire_sessions.php")
+    case "$SWEEP" in *"revalidated 1 session(s): 0 revoked"*) ok "the IdP still stands behind it" ;;
+        *) ko "the first revalidation did not pass ($SWEEP)" ;; esac
     is_live "$W/jar-rv" "and the session carries on"
     kcadm update "users/$KCUSER" -r opnsense -s enabled=false >/dev/null 2>&1
     vm "php /home/vagrant/os-sso/test/vagrant/age_revalidation.php" >/dev/null
-    vm "/usr/local/opnsense/scripts/OPNsense/SSO/expire_sessions.php" | grep -q "1 revoked" \
-        && ok "the account disabled at Keycloak is refused a refresh" || ko "the revalidation revoked nothing"
+    SWEEP=$(vm "/usr/local/opnsense/scripts/OPNsense/SSO/expire_sessions.php")
+    case "$SWEEP" in *"1 revoked"*) ok "the account disabled at Keycloak is refused a refresh" ;;
+        *) ko "the revalidation revoked nothing ($SWEEP)" ;; esac
     not_live "$W/jar-rv" "and the firewall session ends with it"
-    vm "grep cause=idp_revoked /var/log/audit/latest.log" | grep -q "event=session_revoked" \
-        && ok "the audit log says why" || ko "no idp_revoked in the audit log"
+    case "$(vm "grep cause=idp_revoked /var/log/audit/latest.log")" in
+        *event=session_revoked*) ok "the audit log says why" ;; *) ko "no idp_revoked in the audit log" ;; esac
     kcadm update "users/$KCUSER" -r opnsense -s enabled=true >/dev/null 2>&1
     vm "php /home/vagrant/os-sso/test/vagrant/set_authserver.php $PROVIDER sso_revalidate_minutes=" >/dev/null
 fi
