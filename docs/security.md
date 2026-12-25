@@ -121,6 +121,36 @@ silently widening access later when OPNsense changes the ACL. **Strict group syn
 revokes only what os-sso granted, never a hand-assigned group, never the last member of
 an escalation-equivalent group. Off, it is purely additive.
 
+### Step-up elevation
+
+OPNsense decides what a page needs from group membership alone, and has no hook to ask
+for more on one page. So a recent MFA is required through the groups themselves:
+**Elevated groups (step-up)** on an OIDC or SAML provider lists the groups an ordinary
+login never grants. Only a **step-up login** does - a fresh authentication (`max_age` /
+`ForceAuthn`, at most 5 minutes old) at the **Step-up authentication context** (`acr`
+values / `AuthnContextClassRef`, e.g. a Keycloak level of authentication that requires
+OTP) - and only for the **Elevation time** (15 minutes by default). The session sweeper
+then takes them away again (up to 10 minutes late: it runs every 10 minutes).
+
+- Users step up from **System ▸ Access ▸ SSO Elevation**, which lists the providers they
+  can step up with, what they hold and until when, and can end it early. The page sits
+  behind *System: Access: SSO elevation*: give it to the group of users who may step up.
+  It grants nothing by itself.
+- The elevated group still has to come from the **Group mapping** or the **Default
+  groups**: elevation decides *when*, not *which*.
+- A step-up elevates the account that started it: if the IdP signs in someone else,
+  the login is refused and nobody is elevated. Started from the login page, it elevates
+  whoever signs in.
+- Membership belongs to the account: while elevated, every session of it has the group.
+- A membership the operator gave by hand is never touched. One os-sso granted before the
+  group was marked elevated is taken away at the next ordinary login, or becomes an
+  elevation at the next step-up.
+- With no step-up context, the step-up is only a fresh authentication; requiring MFA is
+  then the IdP's own policy (Entra ID Conditional Access, say).
+- Every elevation writes config.xml twice (granted, ended), and both are in the audit
+  log (`elevation_granted`, `elevation_ended`). Keep a break-glass local administrator:
+  an account whose only admin rights are elevated has none between two step-ups.
+
 ## Protocols
 
 OIDC validates `iss`/`sub`/`aud`/`azp`/`nonce`/`exp`/`iat`, requires the stable `sub` to
