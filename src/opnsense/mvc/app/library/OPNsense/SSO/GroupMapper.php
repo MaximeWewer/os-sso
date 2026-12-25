@@ -24,6 +24,11 @@ namespace OPNsense\SSO;
  * (deprovision-on-login) removes memberships the IdP no longer asserts -- but only
  * ones os-sso itself granted (tracked in a per-user provenance stamp), never a
  * hand-assigned local group, and never the last member of a privileged group.
+ *
+ * What os-sso grants is recorded in both modes. Only strict sync acts on the record
+ * for ordinary groups, but it has to exist before strict sync is turned on, or before
+ * a group is marked elevated: a grant nobody recorded reads as the operator's, and
+ * then nothing ever takes it away.
  */
 final class GroupMapper
 {
@@ -107,8 +112,9 @@ final class GroupMapper
 
         $targets = $this->resolveTargetGroups($identity, $defaultGroups);
         // Additive mode with nothing to grant is a no-op; reconcile mode still has to
-        // run (to strip memberships the IdP no longer asserts).
-        if (empty($targets) && !$this->reconcile) {
+        // run (to strip memberships the IdP no longer asserts), and so do elevated
+        // groups (to take back one granted before it was marked elevated).
+        if (empty($targets) && !$this->reconcile && $this->elevated === []) {
             return false;
         }
 
@@ -162,6 +168,8 @@ final class GroupMapper
         // Groups the IdP could not name are not groups it took away.
         if ($this->reconcile && !$identity->groupsUnknown) {
             $changed = $this->reconcileMemberships($system, $userNode, $uid, $granted) || $changed;
+        } else {
+            $changed = $this->rememberGrants($system, $userNode, $uid, $granted, $previous) || $changed;
         }
 
         $this->warnMissingTargets($system, $targets);
@@ -187,10 +195,10 @@ final class GroupMapper
         $groupName = strtolower((string)$group->name);
         $elevating = $this->elevateUntil > 0
             && ($this->elevateFor === '' || $this->elevateFor === (string)$userNode->name);
-        if (isset($targets[$groupName]) && $elevating) {
-            if ($targets[$groupName] === 'idp' && !Privilege::acceptsImplicitDirectoryMembership($group)) {
-                return false; // the 1:1 gate holds for a step-up too
-            }
+        // The 1:1 gate holds for a step-up too: past it, this is an ordinary login.
+        $allowed = isset($targets[$groupName])
+            && ($targets[$groupName] !== 'idp' || Privilege::acceptsImplicitDirectoryMembership($group));
+        if ($allowed && $elevating) {
             $added = $this->addMember($group, $uid);
             if (!$added && !isset($live[$groupName]) && !isset($previous[$groupName])) {
                 // Already a member, and not through os-sso: the operator's. Leave it as
@@ -267,11 +275,41 @@ final class GroupMapper
                     $uid,
                     (string)$group->name
                 ));
+                $granted[$groupName] = true; // kept for now, and still ours to take back
                 continue;
             }
             $changed = $this->removeMember($group, $uid) || $changed;
         }
         return $this->writeProvenance($userNode, array_keys($granted)) || $changed;
+    }
+
+    /**
+     * Record this login's grants without taking anything away: additive mode, or groups
+     * the IdP could not name. Earlier grants stay on record for as long as the user is
+     * still in the group; once somebody took them out, putting them back is the
+     * operator's decision and not os-sso's.
+     *
+     * @param array<string,bool> $granted lower-cased names granted this login
+     * @param array<string,bool> $previous lower-cased names on record before it
+     */
+    private function rememberGrants(
+        \SimpleXMLElement $system,
+        \SimpleXMLElement $userNode,
+        string $uid,
+        array $granted,
+        array $previous
+    ): bool {
+        foreach ($system->group as $group) {
+            $groupName = strtolower((string)$group->name);
+            if (
+                isset($previous[$groupName])
+                && !isset($this->elevated[$groupName])
+                && GroupMembers::contains($group, $uid)
+            ) {
+                $granted[$groupName] = true;
+            }
+        }
+        return $this->writeProvenance($userNode, array_keys($granted));
     }
 
     /**
@@ -369,9 +407,9 @@ final class GroupMapper
     }
 
     /**
-     * Groups os-sso last granted this user (lower-cased set), from the provenance
-     * stamp on the user node. Empty when the stamp is absent (e.g. first reconcile
-     * login, or a user only ever touched in additive mode -- conservatively, nothing
+     * Groups os-sso granted this user (lower-cased set), from the provenance stamp on
+     * the user node. Empty when the stamp is absent (a first login, or grants made in
+     * additive mode by a release that did not record those -- conservatively, nothing
      * pre-existing is stripped until os-sso has recorded a grant).
      *
      * @return array<string,bool>

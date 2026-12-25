@@ -155,6 +155,13 @@ silently widening access later when OPNsense changes the ACL. **Strict group syn
 revokes only what os-sso granted, never a hand-assigned group, never the last member of
 an escalation-equivalent group. Off, it is purely additive.
 
+What os-sso grants is recorded on the account in both modes, so turning strict sync on
+later takes back what additive logins had granted and the IdP no longer asserts. The
+record belongs to the account, not to the provider: with several providers on one
+account, a strict one takes back what the others granted and it does not assert itself.
+**Up to 2026.12.1, additive grants were not recorded.** Those memberships look like the
+operator's own and are left alone: review them once by hand.
+
 ### Step-up elevation
 
 OPNsense decides what a page needs from group membership alone, and has no hook to ask

@@ -75,6 +75,29 @@ $user = Tree::user($root, 'alice');
 (new GroupMapper($map, false, $elevated))->sync($user, elevIdentity(['idp-admins']), []);
 eq([], Tree::members($root, 'admins'), 'one os-sso granted before the group was marked elevated goes at the next ordinary login');
 
+// The same with strict sync off all along: an ordinary additive grant, and only then
+// is the group marked elevated.
+$root = elevTree();
+$user = Tree::user($root, 'alice');
+(new GroupMapper($map))->sync($user, elevIdentity(['idp-admins']), []);
+eq(['2100'], Tree::members($root, 'admins'), 'granted by an ordinary login, before the group is elevated');
+(new GroupMapper($map, false, $elevated))->sync($user, elevIdentity([]), []);
+eq([], Tree::members($root, 'admins'), 'gone at the next ordinary login, even one that asserts no group');
+
+$root = elevTree();
+$user = Tree::user($root, 'alice');
+(new GroupMapper($map))->sync($user, elevIdentity(['idp-admins']), []);
+$end = time() + 60;
+(new GroupMapper($map, false, $elevated, $end))->sync($user, elevIdentity(['idp-admins']), []);
+eq(['admins' => $end], Elevation::live($user, time()), 'or an elevation with an end, at the next step-up');
+
+// Its mapping removed since: the 1:1 gate refuses the step-up, which must not leave the
+// earlier grant behind as if the operator had made it.
+$root = elevTree('2100', ['sso_groups' => 'admins']);
+$user = Tree::user($root, 'alice');
+(new GroupMapper([], false, $elevated, $end))->sync($user, elevIdentity(['admins']), []);
+eq([], Tree::members($root, 'admins'), 'a step-up the gate refuses takes the earlier grant away too');
+
 T::group('Elevation: the sweeper ends it');
 
 $lines = [];

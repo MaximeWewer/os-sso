@@ -10,6 +10,7 @@
 
 use OPNsense\SSO\AccountStamps;
 use OPNsense\SSO\GroupMapper;
+use OPNsense\SSO\GroupMembers;
 use OPNsense\SSO\NormalizedIdentity;
 use OPNsense\SSO\Test\Tree;
 
@@ -95,6 +96,32 @@ $identity->groups = ['vpn'];
 eq(['2100'], Tree::members($root, 'staff'), 'a group the IdP no longer asserts is kept');
 eq(['2100'], Tree::members($root, 'vpn'), 'and the asserted one is added');
 
+eq('vpn', AccountStamps::value(Tree::user($root, 'alice'), 'sso_groups'), 'on record as os-sso\'s, and staff is not');
+$identity->groups = [];
+(new GroupMapper())->sync(Tree::user($root, 'alice'), $identity, ['vpn']);
+eq('vpn', AccountStamps::value(Tree::user($root, 'alice'), 'sso_groups'), 'and it stays on record');
+$identity->groups = ['staff'];
+(new GroupMapper())->sync(Tree::user($root, 'alice'), $identity, []);
+eq(['2100'], Tree::members($root, 'vpn'), 'additive: no longer asserted, still a member');
+eq('vpn', AccountStamps::value(Tree::user($root, 'alice'), 'sso_groups'), 'and still on record');
+(new GroupMapper([], true))->sync(Tree::user($root, 'alice'), $identity, []);
+eq([], Tree::members($root, 'vpn'), 'so strict sync, turned on later, takes it back');
+eq(['2100'], Tree::members($root, 'staff'), 'and leaves the hand-assigned one');
+
+// Out of the group by the operator's hand, then back in by it: not os-sso's any more.
+$identity->groups = ['vpn'];
+(new GroupMapper())->sync(Tree::user($root, 'alice'), $identity, []);
+GroupMembers::set(Tree::group($root, 'vpn'), []);
+$identity->groups = ['staff'];
+(new GroupMapper())->sync(Tree::user($root, 'alice'), $identity, []);
+eq('', AccountStamps::value(Tree::user($root, 'alice'), 'sso_groups'), 'a grant the operator undid leaves the record');
+
+// Groups the IdP could not name: nothing is taken, and what is granted is still recorded.
+$identity->groups = [];
+$identity->groupsUnknown = true;
+(new GroupMapper([], true))->sync(Tree::user($root, 'alice'), $identity, ['vpn']);
+eq('vpn', AccountStamps::value(Tree::user($root, 'alice'), 'sso_groups'), 'a default group granted with the groups unknown is recorded');
+
 T::group('GroupMapper: strict sync revokes only what it granted');
 
 // Provenance is what separates "os-sso granted this" from "the operator did".
@@ -139,6 +166,7 @@ $identity = new NormalizedIdentity('kc');
 $identity->groups = [];
 (new GroupMapper([], true))->sync(Tree::user($root, 'alice'), $identity, []);
 eq(['2100'], Tree::members($root, 'admins'), 'the sole member of admins is kept');
+eq('admins', AccountStamps::value(Tree::user($root, 'alice'), 'sso_groups'), 'and stays on record, to go once somebody else is in it');
 
 // With another enabled member present, revocation is safe and happens.
 $root = Tree::build(
