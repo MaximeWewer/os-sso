@@ -8,7 +8,7 @@
 #      account past its provider's limit and ends its session, the next real login
 #      enables it again;
 #   C. e-mail domains -- the login page shows the box, the address routes to its
-#      provider, Keycloak receives it as login_hint, and the whole ceremony started
+#      provider, the IdP receives it as login_hint (Keycloak prefills with it), and the whole ceremony started
 #      from the box signs in;
 #   D. the servers API -- the ACL refuses a key without the privilege, a server added
 #      through the API is one a real person can sign in with, a secret round-trips
@@ -184,7 +184,13 @@ check "the box sends the browser to the provider" \
     "$GUI/api/sso/oidc/login?provider=$PROVIDER&login_hint=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$IDP_MAIL")" "$TO"
 AUTHZ=$(curl -sk -o /dev/null -w '%{redirect_url}' "$TO")
 has "the authorization request carries the hint" "login_hint=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$IDP_MAIL")" "$AUTHZ"
-has "and Keycloak puts it in its login form" "value=\"$IDP_MAIL\"" "$(curl -sk "$AUTHZ")"
+if [ "$IDP" = keycloak ]; then
+    has "and Keycloak puts it in its login form" "value=\"$IDP_MAIL\"" "$(curl -sk "$AUTHZ")"
+else
+    # Authentik accepts the parameter and ignores it: its identification stage starts
+    # empty (pending_user_identifier stays null). Nothing for us to check there.
+    echo "  (authentik does not prefill from login_hint; skipped)"
+fi
 check "a sub-domain routes too" "$GUI/api/sso/oidc/login?provider=$PROVIDER&login_hint=x%40eu.example.com" \
     "$(curl -sk -o /dev/null -w '%{redirect_url}' "$GUI/api/sso/discovery/login?email=x@eu.example.com")"
 check "an unknown domain is a 404 page" 404 "$(code "$GUI/api/sso/discovery/login?email=x@elsewhere.test")"

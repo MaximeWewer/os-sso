@@ -33,10 +33,11 @@ rc=0
 case "$IDP" in
     keycloak)  OIDC_PROVIDER=keycloak;  SAML_PROVIDER=keycloak-saml
                IDP_BASE="https://keycloak.test:9443/realms/opnsense"
-               IDP_USER="${KC_USER:-kctest}"; IDP_PASS="${KC_PASS:-Test12345!}" ;;
+               IDP_USER="${KC_USER:-kctest}"; IDP_PASS="${KC_PASS:-Test12345!}"
+               IDP_MAIL="${KC_MAIL:-kctest@example.com}" ;;
     authentik) OIDC_PROVIDER=authentik; SAML_PROVIDER=authentik-saml
                IDP_BASE="https://authentik.test:9443"
-               IDP_USER="${AK_USER:-akadmin}"
+               IDP_USER="${AK_USER:-akadmin}"; IDP_MAIL="${AK_MAIL:-root@example.com}"
                # Read straight from the stack's .env rather than through a pipeline:
                # the bootstrap password is generated and nobody types it in by hand.
                IDP_PASS="${AK_PASS:-$(python3 -c '
@@ -162,7 +163,7 @@ run_host() {
     reset_accounts
     echo "############ ${1} (host, idp=$IDP) ############"
     SSO_GUI_PORT="$PORT" SSO_GUI_URL="$GUI_URL" IDP="$IDP" IDP_BASE="$IDP_BASE" \
-    IDP_USER="$IDP_USER" IDP_PASS="$IDP_PASS" \
+    IDP_USER="$IDP_USER" IDP_PASS="$IDP_PASS" IDP_MAIL="$IDP_MAIL" \
     SSO_PROVIDER="$OIDC_PROVIDER" SSO_SAML_PROVIDER="$SAML_PROVIDER" \
         bash "./$1.sh"
     case $? in
