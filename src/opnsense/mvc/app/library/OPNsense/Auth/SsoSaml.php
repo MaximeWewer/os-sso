@@ -136,6 +136,7 @@ class SsoSaml extends Local implements IAuthConnector
             gettext('metadata at') . ' <code>' . $b . '/api/sso/saml/metadata?provider={name}</code> ' .
             gettext('({name} = this server\'s name; the live URLs are shown under Base URL).');
         return [
+            'sso_saml_preset' => \OPNsense\SSO\Presets::option('saml'),
             'sso_idp_metadata_url' => [
                 'name' => gettext('IdP metadata URL'),
                 'help' => gettext('Optional https URL of the IdP SAML metadata document. When set, the '
@@ -144,7 +145,7 @@ class SsoSaml extends Local implements IAuthConnector
                     . 'up on its own. Anything you fill in by hand wins over the document.'),
                 'type' => 'text',
                 'validate' => fn($v) => empty($v)
-                    || (filter_var($v, FILTER_VALIDATE_URL) && stripos($v, 'https://') === 0)
+                    || (filter_var($v, FILTER_VALIDATE_URL) && stripos($v, 'https://') === 0 && !\OPNsense\SSO\Presets::unfilled($v))
                     ? [] : [gettext('Metadata URL must be a valid https URL.')],
             ],
             'sso_idp_metadata_cert' => [
@@ -161,6 +162,8 @@ class SsoSaml extends Local implements IAuthConnector
                 'name' => gettext('IdP EntityID'),
                 'help' => $acs . ' ' . gettext('Required unless an IdP metadata URL is set above.'),
                 'type' => 'text',
+                'validate' => fn($v) => \OPNsense\SSO\Presets::unfilled($v)
+                    ? [gettext('Replace the placeholders in angle brackets left by the preset.')] : [],
             ],
             'sso_idp_sso_url' => [
                 'name' => gettext('IdP SSO URL'),
@@ -168,7 +171,7 @@ class SsoSaml extends Local implements IAuthConnector
                     . 'Required unless an IdP metadata URL is set.'),
                 'type' => 'text',
                 'validate' => fn($v) => empty($v)
-                    || (filter_var($v, FILTER_VALIDATE_URL) && stripos($v, 'https://') === 0)
+                    || (filter_var($v, FILTER_VALIDATE_URL) && stripos($v, 'https://') === 0 && !\OPNsense\SSO\Presets::unfilled($v))
                     ? [] : [gettext('SSO URL must be a valid https URL.')],
             ],
             'sso_idp_slo_url' => [
@@ -177,7 +180,7 @@ class SsoSaml extends Local implements IAuthConnector
                     . 'defaults to the SSO URL on Keycloak.'),
                 'type' => 'text',
                 'validate' => fn($v) => empty($v)
-                    || (filter_var($v, FILTER_VALIDATE_URL) && stripos($v, 'https://') === 0)
+                    || (filter_var($v, FILTER_VALIDATE_URL) && stripos($v, 'https://') === 0 && !\OPNsense\SSO\Presets::unfilled($v))
                     ? [] : [gettext('SLO URL must be a valid https URL.')],
             ],
             'sso_idp_x509' => [

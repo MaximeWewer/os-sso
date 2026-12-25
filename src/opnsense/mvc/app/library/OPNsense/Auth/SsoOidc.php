@@ -139,12 +139,14 @@ class SsoOidc extends Local implements IAuthConnector
         $callback = gettext('Set the redirect/callback URL at the IdP to') .
             ' <code>' . htmlspecialchars($base) . '/api/sso/oidc/callback</code>.';
         return [
+            'sso_oidc_preset' => \OPNsense\SSO\Presets::option('oidc'),
             'sso_issuer' => [
                 'name' => gettext('Issuer URL'),
                 'help' => gettext('OIDC issuer base URL (the part before /.well-known/openid-configuration).')
                     . ' ' . $callback,
                 'type' => 'text',
                 'validate' => fn($v) => filter_var($v, FILTER_VALIDATE_URL) && stripos($v, 'https://') === 0
+                    && !\OPNsense\SSO\Presets::unfilled($v)
                     ? [] : [gettext('Issuer must be a valid https URL.')],
             ],
             'sso_client_id' => [

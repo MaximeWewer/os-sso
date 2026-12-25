@@ -318,3 +318,17 @@ final class Tree
         return $group === null ? [] : \OPNsense\SSO\GroupMembers::uids($group);
     }
 }
+
+namespace OPNsense\Auth;
+
+/**
+ * Core's local-database authenticator and connector contract, as far as the SSO server
+ * types need them to load: their forms (getConfigurationOptions) are checked here.
+ */
+interface IAuthConnector
+{
+}
+
+class Local
+{
+}
