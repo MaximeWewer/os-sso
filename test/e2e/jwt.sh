@@ -158,6 +158,32 @@ check "a token typed dpop+jwt is refused" 400 "$(code GET "$GUI/api/sso/jwt/logi
 ACCESS_TYPED=$(PRIV="$W/priv.pem" JWT_TYP='at+jwt' php "$H/sign_jwt.php")
 check "an access token (at+jwt) is accepted" 302 "$(code GET "$GUI/api/sso/jwt/login?provider=jwttest" "$HDR: $ACCESS_TYPED")"
 
+echo ">>> case 14: a workload token traded for a short-lived API key"
+# The token is the credential: no session, no API key. The key that comes back belongs
+# to the account the API rules name, works on core's API like any other, and is deleted
+# by the sweeper when its time is up.
+php "$H/set_authserver.php" jwttest sso_api_exchange=1 "sso_api_users=sub=ci-runner => jwtuser" sso_api_key_minutes=5 >/dev/null
+rm -f /var/db/os-sso/api-keys/*.json /var/db/os-sso/ratelimit/*.json
+CI=$(PRIV="$W/priv.pem" JWT_SUB='ci-runner' php "$H/sign_jwt.php")
+OUT=$(curl -ks -d provider=jwttest --data-urlencode "subject_token=$CI" "$GUI/api/sso/token/exchange")
+KEY=$(printf '%s' "$OUT" | php -r '$j = json_decode(stream_get_contents(STDIN), true); echo ($j["api_key"] ?? "") . ":" . ($j["api_secret"] ?? "");')
+case "$OUT" in *'"username":"jwtuser"'*'"expires_in":300'*) echo "  PASS a key for the mapped account"; pass=$((pass+1)) ;;
+    *) echo "  FAIL no key came back ($OUT)"; fail=$((fail+1)) ;; esac
+check "the key works on core's API" 200 "$(curl -ks -o /dev/null -w '%{http_code}' -u "$KEY" "$GUI/api/core/menu/search")"
+OTHER=$(PRIV="$W/priv.pem" JWT_SUB='someone-else' php "$H/sign_jwt.php")
+check "a token no rule matches gets nothing" 400 \
+    "$(curl -ks -o /dev/null -w '%{http_code}' -d provider=jwttest --data-urlencode "subject_token=$OTHER" "$GUI/api/sso/token/exchange")"
+check "nor a tampered one" 400 \
+    "$(curl -ks -o /dev/null -w '%{http_code}' -d provider=jwttest --data-urlencode "subject_token=${CI}x" "$GUI/api/sso/token/exchange")"
+for f in /var/db/os-sso/api-keys/*.json; do
+    php -r '$j = json_decode(file_get_contents($argv[1]), true); $j["expires"] = 1; file_put_contents($argv[1], json_encode($j));' "$f"
+done
+case "$(/usr/local/opnsense/scripts/OPNsense/SSO/expire_sessions.php)" in
+    *"deleted 1 API key(s)"*) echo "  PASS the sweeper deletes it when its time is up"; pass=$((pass+1)) ;;
+    *) echo "  FAIL the sweeper deleted no key"; fail=$((fail+1)) ;; esac
+check "and it works no more" 401 "$(curl -ks -o /dev/null -w '%{http_code}' -u "$KEY" "$GUI/api/core/menu/search")"
+php "$H/set_authserver.php" jwttest sso_api_exchange= sso_api_users= sso_api_key_minutes= >/dev/null
+
 echo ""
 echo ">>> RESULT: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
