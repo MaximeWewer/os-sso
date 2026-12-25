@@ -43,7 +43,7 @@ line. Empty fields are left out.
 | Event | Level | Fields | When |
 |---|---|---|---|
 | `login_success` | notice | `service` (`webgui`, `vpn`, `portal`), `provider`, `user`, `ip`, `zone` | an SSO login opened a door |
-| `login_failure` | warning | `protocol`, `provider`, `ip`, `reason` | an OIDC, SAML or JWT login was refused |
+| `login_failure` | warning | `protocol`, `provider`, `ip`, `user`, `subject`, `reason` | an OIDC, SAML or JWT login was refused; `user` and `subject` when the assertion itself was valid |
 | `session_revoked` | notice | `service`, `user`, `provider`, `cause` | a session, portal grant or tunnel was taken back; `cause` is `idp_logout`, `scim_deactivated`, `deprovisioned`, `administrator`, `expired` or `account_disabled` |
 | `revocation_missed` | warning | `service`, `user`, `common_name` | a VPN revocation found no tunnel to kill |
 | `account_deprovisioned` | warning | `provider`, `user`, `sessions_ended` | a refused login disabled the account ("Deprovision on refused login") |
@@ -52,6 +52,7 @@ line. Empty fields are left out.
 | `scim_user_created`, `scim_user_reactivated`, `scim_user_deactivated`, `scim_user_renamed` | notice | `provider`, `user` (or `from`/`to`), `active`, `sessions_ended` | the directory changed an account |
 | `scim_group_created`, `scim_group_deleted`, `scim_member_added`, `scim_member_removed` | notice | `provider`, `group`, `uid` | the directory changed a group |
 | `scim_auth_refused` | warning | `provider`, `reason` (`invalid_token`, `untrusted_source`, `no_source_allowlist`), `ip` | a SCIM request was not let in |
+| `account_linked`, `account_unlinked` | warning | `user`, `provider`, `subject`, `replaced`, `by` | an administrator linked an account to an IdP subject, or removed the link |
 | `rate_limited` | warning | `action`, `ip`, `requests`, `window` | a source went over a pre-authentication ceiling |
 
 To ship them off the box, add a target under **System ▸ Settings ▸ Logging ▸ Remote** with

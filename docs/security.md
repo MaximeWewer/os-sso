@@ -54,6 +54,18 @@ server is saved again), a *privileged* account another provider has claimed is s
 joined on a username or email: that is the account a second IdP whose usernames anyone can
 choose would otherwise take over.
 
+Every refusal above can be overridden by the operator, never by the IdP. **System ▸ Access ▸
+SSO Account Links** binds an account to one provider's subject (the OIDC `sub`, the SAML
+NameID) by hand; the next login of that subject finds the account by its binding, whatever
+username it asserts, which is the one match none of the refusals apply to. It is how an
+administrator reaches their account through a second provider, or how an account that
+changed hands is given to its new owner. A refused login names the verified user and
+subject in the audit log (`login_failure`), which is where to read the subject from.
+Removing a link ends the sessions that provider opened on the account. Both are logged
+(`account_linked`, `account_unlinked`), and the page sits behind its own privilege,
+*System: Access: SSO account links*, which os-sso counts as an escalation: a group
+holding it is privileged, and is never filled by a directory.
+
 A new account gets a uid nothing has pointed at: above every account, every group member
 and every os-sso record. Releases up to 2026.11.1 took it from `system/nextuid`, a counter
 OPNsense 26.x no longer keeps, and could hand out the uid of an existing local account

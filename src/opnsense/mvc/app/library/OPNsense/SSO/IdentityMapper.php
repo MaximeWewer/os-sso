@@ -226,8 +226,8 @@ final class IdentityMapper
             throw new \RuntimeException(
                 "SSO: local account '" . (string)$node->name . "' is already bound to another " .
                 "subject of provider '" . $provider . "'; refusing to bind (one account belongs to " .
-                "one subject per provider -- provision a separate account, or clear its binding in " .
-                "config.xml if the account really did change hands)"
+                "one subject per provider -- provision a separate account, or relink it under " .
+                "System > Access > SSO Account Links if the account really did change hands)"
             );
         }
         if ($existing === '') {
@@ -260,7 +260,8 @@ final class IdentityMapper
                 "SSO: local account '" . (string)$node->name . "' is privileged and claimed by provider '" .
                 implode("', '", $claimed) . "'; refusing to bind it to " .
                 ($provider !== '' ? "'" . $provider . "'" : 'this provider') .
-                " by username or email (log in through that provider, or provision a separate account)"
+                " by username or email (log in through that provider, link it under System > Access > " .
+                "SSO Account Links, or provision a separate account)"
             );
         }
         if (!$this->strictBinding) {
