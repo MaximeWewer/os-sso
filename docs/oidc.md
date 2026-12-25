@@ -67,7 +67,8 @@ endpoint is used automatically.
 - **form_post response mode** - keeps the authorization code out of the URL.
 - **Pushed authorization requests** (PAR, RFC 9126) - the request goes over the back
   channel and the browser only carries an opaque reference. Used automatically when the
-  IdP declares it requires them.
+  IdP declares it requires them. When it is on and the IdP publishes no endpoint for it,
+  the request goes through the browser and each login logs a warning.
 - **Signed request object** (JAR, RFC 9101) - the whole authorization request travels
   as a JWT signed with the client private key (the one private_key_jwt uses), so the IdP
   knows it is untouched and comes from this client. Combines with PAR, which then pushes

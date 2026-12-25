@@ -363,6 +363,13 @@ final class OidcProtocol implements ProtocolInterface
     private function usePar(array $disco): bool
     {
         if (empty($disco['pushed_authorization_request_endpoint'])) {
+            if ($this->usePar) {
+                \OPNsense\SSO\Syslog::write(LOG_WARNING, sprintf(
+                    "os-sso oidc: PAR is on for '%s' but its IdP publishes no "
+                    . 'pushed_authorization_request_endpoint: the request goes through the browser',
+                    $this->issuer
+                ));
+            }
             return false;
         }
         return $this->usePar || !empty($disco['require_pushed_authorization_requests']);

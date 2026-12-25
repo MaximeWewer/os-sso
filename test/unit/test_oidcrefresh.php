@@ -150,6 +150,17 @@ eq([[], true], $after($bare($overage), [200, ['sub' => 'alice']]), 'an overage c
 
 OidcProtocol::$transport = null;
 
+T::group('OIDC PAR: when it is used');
+
+$usePar = fn(bool $asked, array $extra) => (new ReflectionMethod($oidc, 'usePar'))->invoke(new OidcProtocol([
+    'issuer' => 'https://idp.example', 'client_id' => 'firewall', 'use_par' => $asked,
+]), $disco + $extra);
+$par = ['pushed_authorization_request_endpoint' => 'https://idp.example/par'];
+truthy($usePar(true, $par), 'asked for, and published');
+falsy($usePar(false, $par), 'published, not asked for');
+truthy($usePar(false, $par + ['require_pushed_authorization_requests' => true]), 'required by the IdP');
+falsy($usePar(true, []), 'asked for but not published: through the browser, with a warning in the log');
+
 T::group('OIDC device authorization (RFC 8628)');
 
 $discovery->setValue($oidc, $disco + ['device_authorization_endpoint' => 'https://idp.example/device']);
