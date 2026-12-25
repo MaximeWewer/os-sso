@@ -11,7 +11,7 @@ SID=$(printf '%s' "${1:-}" | tr -cd 'a-f0-9')
 VERDICT=$(printf '%s' "${2:-0}" | tr -cd '01')
 BROWSER_IP=$(printf '%s' "${3:-}" | tr -cd '0-9a-fA-F.:' | tr 'A-F' 'a-f' | sed 's/^::ffff://')
 # The account that actually signed in at the IdP.
-AUTH_USER=$(printf '%s' "${4:-}" | tr -d '\r\n' | tr -cd '\40-\176')
+AUTH_USER=$(printf '%s' "${4:-}" | LC_ALL=C tr -cd '\40-\176\200-\377')
 # SHA-256 of the provider the login was completed at.
 AUTH_PROVIDER=$(printf '%s' "${5:-}" | tr -cd 'a-f0-9')
 [ -n "$VERDICT" ] || VERDICT=0
@@ -45,7 +45,7 @@ CLIENT_IP=$(sed -n 2p "$WORK")
 CLAIMED_USER=$(sed -n 3p "$WORK")   # empty for a session started before the upgrade
 PROFILE=$(sed -n 4p "$WORK")        # likewise
 PROVIDER_SUM=$(sed -n 5p "$WORK" | tr -cd 'a-f0-9')   # likewise
-CERT_CN=$(sed -n 6p "$WORK" | tr -cd '\40-\176')      # likewise
+CERT_CN=$(sed -n 6p "$WORK" | LC_ALL=C tr -cd '\40-\176\200-\377')   # likewise
 rm -f "$WORK"   # single use
 
 # The username rule belongs to the profile that deferred this attempt. A session file

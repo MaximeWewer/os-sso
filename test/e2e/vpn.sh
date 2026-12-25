@@ -181,6 +181,56 @@ defer 'sweep.probe' "$W/pending8" "$W/control8" >/dev/null
 [ ! -f "$STALE" ] && ok "a session file older than the web-auth timeout is removed" \
     || ko "the stale session file survived"
 
+echo ">>> case 14: a name with an accent stays that name"
+set_enforce 1
+SID9=$(defer 'Zoé Müller, IT' "$W/pending10" "$W/control10")
+: > "$W/control10"
+"$VERDICT" "$SID9" 1 203.0.113.7 'Zoé Müller, IT' "$PSUM" >"$W/v10" 2>&1
+[ "$(cat "$W/v10")" = "ok Zoé Müller, IT" ] && ok "the username rule and the verdict see it whole" \
+    || ko "verdict said '$(cat "$W/v10")'"
+
+echo ">>> case 15: a revocation drops a real tunnel, whatever its name"
+# An OpenVPN of its own, with a management socket where core puts the instances' ones and
+# a login anything passes: what is under test is only the kill, through configd.
+PKI=/usr/local/etc/sso/pki
+KSOCK=/var/etc/openvpn/lab-kill.sock
+if [ ! -r "$PKI/server.crt" ]; then
+    echo "  SKIP no lab PKI (run vagrant/setup-vpn-server.sh)"
+else
+    mkdir -p /var/etc/openvpn; rm -f "$KSOCK"
+    openvpn --daemon --writepid "$W/ks.pid" --log "$W/ks.log" --dev tun --proto udp --local 127.0.0.1 \
+        --port 11940 --ca "$PKI/ca.crt" --cert "$PKI/server.crt" --key "$PKI/server.key" --dh none \
+        --topology subnet --server 10.98.0.0 255.255.255.0 --verify-client-cert none \
+        --username-as-common-name --script-security 2 --auth-user-pass-verify /usr/bin/true via-file \
+        --tmp-dir "$W" --duplicate-cn --management "$KSOCK" unix
+    for _ in $(seq 1 25); do [ -S "$KSOCK" ] && break; sleep 0.2; done
+    tunnel() { # <name>: connect a client under that name, 0 once it is up
+        printf '%s\nx\n' "$1" > "$W/kc.creds"; : > "$W/kc.log"
+        openvpn --daemon --writepid "$W/kc.pid" --log "$W/kc.log" --client --dev null --proto udp \
+            --remote 127.0.0.1 11940 --nobind --ca "$PKI/ca.crt" --remote-cert-tls server \
+            --auth-user-pass "$W/kc.creds" --connect-retry-max 1
+        for _ in $(seq 1 50); do
+            grep -q 'Initialization Sequence Completed' "$W/kc.log" && return 0
+            sleep 0.2
+        done
+        return 1
+    }
+    for name in 'plain.name' 'Zoé Müller, IT' "O'Brien" 'say "hi" \ there' '#1 user'; do
+        if ! tunnel "$name"; then
+            ko "no tunnel for '$name' ($(tail -1 "$W/kc.log"))"
+        else
+            OUT=$(php -r 'require "/usr/local/opnsense/mvc/script/load_phalcon.php";
+                echo (new OPNsense\Core\Backend())->configdpRun("sso vpn_kill", [$argv[1]]);' -- "$name")
+            case "$OUT" in *'"killed": 1'*) ok "killed '$name'" ;; *) ko "'$name' was not killed ($OUT)" ;; esac
+        fi
+        [ -f "$W/kc.pid" ] && kill "$(cat "$W/kc.pid")" 2>/dev/null
+        rm -f "$W/kc.pid"
+    done
+    case "$(/usr/local/opnsense/scripts/OPNsense/SSO/vpn_kill.py 127.0.0.1:11940)" in
+        *'invalid common name'*) ok "an address is not a name" ;; *) ko "an address was accepted" ;; esac
+    kill "$(cat "$W/ks.pid")" 2>/dev/null; rm -f "$KSOCK"
+fi
+
 # Put the generated file back the way the model says.
 configctl template reload OPNsense/SSO >/dev/null 2>&1
 

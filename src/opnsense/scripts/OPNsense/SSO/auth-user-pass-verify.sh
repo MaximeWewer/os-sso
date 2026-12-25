@@ -78,7 +78,9 @@ esac
 # Capture the client-supplied name before sending anyone through the browser. With
 # identity binding enabled, an empty name can never become a safe OpenVPN common name,
 # and discovering that only after MFA wastes the login and obscures the real error.
-CLAIMED_USER=$(printf '%s' "${username:-}" | tr -d '\r\n' | tr -cd '\40-\176')
+# Printable ASCII and every byte above it: a name with an accent has to stay that name, or
+# neither the username rule nor a later revocation would recognise it.
+CLAIMED_USER=$(printf '%s' "${username:-}" | LC_ALL=C tr -cd '\40-\176\200-\377')
 if [ "$ENFORCE_USERNAME" = "1" ] && [ -z "$CLAIMED_USER" ]; then
     echo "os-sso vpn: username binding is enabled but the client sent no username" >&2
     exit 1
@@ -169,7 +171,7 @@ fi
     printf '%s\n' "$(sha256_of "$PROVIDER")"
     # And the certificate's common name. Without username-as-common-name it is the name
     # OpenVPN knows the tunnel by, so a revocation has to be able to kill it by it.
-    printf '%s\n' "$(printf '%s' "${common_name:-}" | tr -d '\r\n' | tr -cd '\40-\176')"
+    printf '%s\n' "$(printf '%s' "${common_name:-}" | LC_ALL=C tr -cd '\40-\176\200-\377')"
 } > "$STATE_DIR/$SID"
 chmod 600 "$STATE_DIR/$SID" || { rm -f "$STATE_DIR/$SID"; echo "os-sso vpn: cannot secure session file" >&2; exit 1; }
 
