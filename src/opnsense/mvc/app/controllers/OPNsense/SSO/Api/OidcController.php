@@ -523,35 +523,7 @@ class OidcController extends ApiControllerBase
     private function protocolFor($provider, $auth = null): OidcProtocol
     {
         $auth = $auth ?? $this->authServer($provider);
-        return new OidcProtocol([
-            'provider' => (string)$provider,
-            'issuer' => $auth->ssoIssuer,
-            'client_id' => $auth->ssoClientId,
-            'client_secret' => $auth->ssoClientSecret,
-            'scopes' => $auth->ssoScopes,
-            'username_claim' => $auth->ssoUsernameClaim,
-            'groups_claim' => $auth->ssoGroupsClaim,
-            'use_pkce' => $auth->ssoUsePkce,
-            'max_age' => $auth->ssoMaxAge,
-            'form_post' => $auth->ssoFormPost,
-            'use_par' => $auth->ssoUsePar,
-            'signed_request' => $auth->ssoSignedRequest,
-            'request_uri_base' => $auth->ssoRequestByReference
-                ? $this->baseUrlFor($auth) . '/api/sso/oidc/request' : '',
-            'jarm' => $auth->ssoJarm,
-            'dpop' => $auth->ssoDpop,
-            'required_acr' => $auth->ssoRequiredAcr,
-            'extra_params' => $auth->ssoExtraParams,
-            'claims_request' => $auth->ssoClaimsRequest,
-            'graph_overage' => $auth->ssoGraphOverage,
-            'token_auth_method' => $auth->ssoTokenAuthMethod,
-            'assertion_alg' => $auth->ssoAssertionAlg,
-            'private_key' => $auth->ssoPrivateKey,
-            'private_key_id' => $auth->ssoPrivateKeyId,
-            'tls_cert' => $auth->ssoMtlsCert,
-            'tls_key' => $auth->ssoMtlsKey,
-            'redirect_uri' => $this->baseUrlFor($auth) . '/api/sso/oidc/callback',
-        ]);
+        return OidcProtocol::forServer((string)$provider, $auth, $this->baseUrlFor($auth));
     }
 
     /** Post-login landing path: requested page, else the configured default (ReturnUrl). */

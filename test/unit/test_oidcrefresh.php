@@ -1,0 +1,104 @@
+<?php
+
+/*
+ * Copyright (C) 2026 Maxime Wewer
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * Asking the IdP, with the login's refresh token, whether it still stands behind a
+ * session -- and who it says the user is now.
+ */
+
+use Firebase\JWT\JWT;
+use OPNsense\SSO\Protocol\OidcErrorResponse;
+use OPNsense\SSO\Protocol\OidcProtocol;
+
+T::group('OIDC refresh: what the IdP answers');
+
+if (!stateDirUsable()) {
+    T::skip('OIDC refresh', 'state directory unavailable');
+    return;
+}
+$key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
+openssl_pkey_export($key, $pem);
+$b64u = fn(string $raw): string => rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
+$details = openssl_pkey_get_details($key)['rsa'];
+
+$oidc = new OidcProtocol([
+    'issuer' => 'https://idp.example', 'client_id' => 'firewall', 'client_secret' => 's3cret',
+    'token_auth_method' => 'client_secret_post', 'max_age' => 300,
+]);
+(new ReflectionMethod($oidc, 'cacheSet'))->invoke($oidc, 'jwks_https://idp.example/refresh-jwks', ['keys' => [[
+    'kty' => 'RSA', 'kid' => 'k1', 'alg' => 'RS256', 'n' => $b64u($details['n']), 'e' => $b64u($details['e']),
+]]]);
+$disco = [
+    'issuer' => 'https://idp.example', 'jwks_uri' => 'https://idp.example/refresh-jwks',
+    'token_endpoint' => 'https://idp.example/token', 'authorization_endpoint' => 'https://idp.example/auth',
+    'id_token_signing_alg_values_supported' => ['RS256'],
+];
+$discovery = new ReflectionProperty($oidc, 'discovery');
+$discovery->setValue($oidc, $disco);
+
+// Refreshed ID tokens carry the original auth_time and no nonce (OIDC Core 12.2).
+$idToken = fn(string $sub, array $extra = []) => JWT::encode($extra + [
+    'iss' => 'https://idp.example', 'aud' => 'firewall', 'sub' => $sub, 'iat' => time(), 'exp' => time() + 60,
+    'auth_time' => time() - 7200, 'groups' => ['staff'],
+], $pem, 'RS256', 'k1');
+
+$sent = [];
+$answer = [];
+OidcProtocol::$transport = function (string $url, ?string $body, array $headers) use (&$sent, &$answer) {
+    $sent[] = ['url' => $url, 'body' => $body];
+    $next = array_shift($answer);
+    return [$next[0], [], is_string($next[1]) ? $next[1] : json_encode($next[1])];
+};
+
+$answer = [[200, ['access_token' => 'at2', 'refresh_token' => 'rt2', 'id_token' => $idToken('alice')]]];
+$out = $oidc->refresh('rt1', '');
+parse_str((string)$sent[0]['body'], $form);
+eq(['https://idp.example/token', 'refresh_token', 'rt1'], [$sent[0]['url'], $form['grant_type'] ?? '', $form['refresh_token'] ?? ''], 'a refresh_token grant, with the recorded token');
+eq('s3cret', $form['client_secret'] ?? '', 'authenticated as the client, as the code exchange is');
+eq('rt2', $out['refresh_token'], 'a rotated token is the one to keep');
+eq(['staff'], $out['identity']->groups ?? null, 'and the identity is read from the new ID token, its missing nonce and old auth_time not held against it');
+
+$answer = [[200, ['access_token' => 'at3', 'id_token' => $idToken('alice')]]];
+eq('rt1', $oidc->refresh('rt1', '')['refresh_token'], 'no new refresh token: the old one stays');
+
+$answer = [[200, ['access_token' => 'at4', 'refresh_token' => 'rt5', 'id_token' => $idToken('mallory')]]];
+eq('mallory', $oidc->refresh('rt1', '')['identity']->subject ?? null, 'the subject it names is reported, for the caller to compare');
+
+$answer = [[400, ['error' => 'invalid_grant', 'error_description' => 'Session not active']]];
+try {
+    $oidc->refresh('rt1', '');
+    truthy(false, 'a refused refresh throws');
+} catch (OidcErrorResponse $e) {
+    eq('invalid_grant', $e->error, 'a refusal names its OAuth error');
+}
+$answer = [[503, '<html>down</html>']];
+try {
+    $oidc->refresh('rt1', '');
+    truthy(false, 'an outage throws');
+} catch (OidcErrorResponse $e) {
+    truthy(false, 'an outage is not an OAuth refusal');
+} catch (RuntimeException $e) {
+    truthy(str_contains($e->getMessage(), 'HTTP 503'), 'an outage is just an error: it says nothing about the session');
+}
+
+T::group('OIDC refresh: without a new ID token');
+
+$answer = [[200, ['access_token' => 'at6', 'refresh_token' => 'rt6']]];
+eq(['refresh_token' => 'rt6', 'identity' => null], $oidc->refresh('rt1', ''), 'no userinfo endpoint: only renewal, no identity');
+
+$discovery->setValue($oidc, $disco + ['userinfo_endpoint' => 'https://idp.example/userinfo']);
+$answer = [
+    [200, ['access_token' => 'at7', 'token_type' => 'Bearer']],
+    [200, ['sub' => 'alice', 'groups' => ['contractors']]],
+];
+eq(['contractors'], $oidc->refresh('rt1', '')['identity']->groups ?? null, 'the userinfo answer is the identity');
+$answer = [
+    [200, ['access_token' => 'at8', 'token_type' => 'Bearer']],
+    [200, ['sub' => 'mallory', 'groups' => ['admins']]],
+];
+eq('mallory', $oidc->refresh('rt1', '')['identity']->subject ?? null, 'with its subject, whoever it names');
+throws(fn() => $oidc->refresh('', ''), 'no refresh token', 'nothing to refresh with');
+
+OidcProtocol::$transport = null;
