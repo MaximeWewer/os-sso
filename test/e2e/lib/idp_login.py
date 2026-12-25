@@ -142,6 +142,10 @@ def follow_to_firewall(session, response, gui, resume=None):
     unstick the walk when the IdP parks the browser on a page of its own.
     """
     for _ in range(12):
+        # Already the firewall's answer (Authentik posts the SAML form from inside its
+        # flow): that is the result. Following it would report the page after it.
+        if response.url.startswith(gui):
+            return response
         if response.status_code in (301, 302, 303, 307, 308):
             target = urllib.parse.urljoin(response.url, response.headers["location"])
             if target.startswith(gui):
