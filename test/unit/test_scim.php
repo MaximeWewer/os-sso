@@ -101,7 +101,28 @@ $root = Tree::build([
     ['name' => 'admins', 'gid' => '1999', 'member' => '2100'],
 ]);
 
+$open = function (): void {
+    foreach (['kc', 'other'] as $provider) {
+        \OPNsense\SSO\SessionRegistry::recordGrant(['kind' => 'vpn', 'username' => 'boss', 'provider' => $provider, 'sub' => 'x', 'vpn_cn' => 'boss']);
+    }
+};
+$left = function (): array {
+    $providers = array_column(\OPNsense\SSO\SessionRegistry::listActive(), 'provider');
+    sort($providers);
+    \OPNsense\SSO\SessionRegistry::destroyAll();
+    return $providers;
+};
+$open();
 throws(fn() => $users()->deactivate('2100'), 'privileged', 'a privileged account is never deactivated');
+eq(['other'], $left(), 'but what this provider opened on it ends');
+foreach ([['op' => 'replace', 'path' => 'active', 'value' => 'False'], ['op' => 'Replace', 'value' => ['active' => false]], ['op' => 'remove', 'path' => 'active']] as $op) {
+    $open();
+    throws(fn() => $users()->patch('2100', [$op]), 'privileged', 'nor by PATCH ' . json_encode($op));
+    eq(['other'], $left(), 'with the same effect on its sessions');
+}
+$open();
+throws(fn() => $users()->patch('2100', [['op' => 'replace', 'path' => 'displayName', 'value' => 'x']]), 'privileged', 'any other write is refused');
+eq(['kc', 'other'], $left(), 'and ends nothing');
 throws(fn() => $users()->replace('2100', ['userName' => 'boss']), 'privileged', 'nor replaced');
 throws(fn() => $users()->deactivate('2104'), 'privileged', 'an account carrying page-all of its own either');
 throws(fn() => $users()->get('2101'), 'not found', 'a password account is not even addressable');

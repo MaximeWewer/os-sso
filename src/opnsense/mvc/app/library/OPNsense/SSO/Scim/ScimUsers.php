@@ -173,7 +173,7 @@ final class ScimUsers
     {
         return ConfigLock::with(function () use ($id, $payload) {
             $node = $this->requireNode($id);
-            $this->assertMayTouch($node);
+            $this->assertMayTouch($node, !$this->activeFlag($payload, true));
             // A PUT states the whole resource, userName included: ignoring a renamed one
             // left the directory and the firewall disagreeing about who this account is,
             // and the login path falls back to the username when the subject does not
@@ -204,7 +204,7 @@ final class ScimUsers
     {
         return ConfigLock::with(function () use ($id, $operations) {
             $node = $this->requireNode($id);
-            $this->assertMayTouch($node);
+            $this->assertMayTouch($node, $this->deactivates($operations));
             $changed = false;
             $renamed = false;
 
@@ -270,7 +270,7 @@ final class ScimUsers
     {
         ConfigLock::with(function () use ($id) {
             $node = $this->requireNode($id);
-            $this->assertMayTouch($node);
+            $this->assertMayTouch($node, true);
             if ($this->setActive($node, false)) {
                 $this->touch($node);
                 $this->accounts->persist((string)$node->name);
@@ -415,7 +415,41 @@ final class ScimUsers
         }
     }
 
-    private function assertMayTouch(\SimpleXMLElement $node): void
+    /** Whether a PATCH switches the account off, in any of the shapes patch() reads. */
+    private function deactivates(array $operations): bool
+    {
+        foreach ($operations as $operation) {
+            $op = strtolower((string)($operation['op'] ?? ''));
+            $path = strtolower(trim((string)($operation['path'] ?? '')));
+            $value = $operation['value'] ?? null;
+            if ($path === '' && $op !== 'remove' && is_array($value)) {
+                $path = array_key_exists('active', $value) ? 'active' : '';
+                $value = $value['active'] ?? null;
+            }
+            if ($path === 'active' && ($op === 'remove' || (in_array($op, ['add', 'replace'], true) && !$this->truthy($value)))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * A deactivation of an account SCIM may not write to still means the directory no
+     * longer stands behind it: what this provider's logins opened on it ends, and the
+     * account itself stays, so that nobody is locked out of the firewall from outside.
+     */
+    private function endSessionsOf(\SimpleXMLElement $node, string $reason): void
+    {
+        AuditLog::event('deprovision_skipped', [
+            'provider' => $this->provider,
+            'user' => (string)$node->name,
+            'reason' => $reason,
+            'sessions_ended' => Deprovisioner::endSessions((string)$node->name, $this->provider, 'scim_deactivated'),
+        ], LOG_WARNING);
+    }
+
+    /** @param bool $deactivating the write would switch the account off */
+    private function assertMayTouch(\SimpleXMLElement $node, bool $deactivating = false): void
     {
         if ($this->accounts->sharesUid($node)) {
             // Shared uid, shared groups and records: writing to one writes to both
@@ -427,12 +461,18 @@ final class ScimUsers
             ));
         }
         if ($this->accounts->isPrivileged($node)) {
+            if ($deactivating) {
+                $this->endSessionsOf($node, 'privileged');
+            }
             throw new ScimError(403, sprintf(
                 "refusing to modify privileged account '%s' over SCIM",
                 (string)$node->name
             ));
         }
         if (!$this->accounts->isSsoManaged($node) && $this->accounts->hasUsableLocalPassword($node)) {
+            if ($deactivating) {
+                $this->endSessionsOf($node, 'local_password');
+            }
             throw new ScimError(403, sprintf(
                 "'%s' is a local account with its own password; SCIM does not take those over",
                 (string)$node->name

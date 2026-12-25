@@ -102,7 +102,7 @@ and an event must not be lost because core logged something a moment before it.
 | `revalidation_failed` | warning | `provider`, `sessions`, `error` | the IdP could not be asked whether it still stands behind sessions (one line per provider and run); nothing was ended |
 | `account_deprovisioned` | warning | `provider`, `user`, `sessions_ended` | a refused login disabled the account ("Deprovision on refused login") |
 | `account_inactive_disabled` | warning | `provider`, `user`, `last_login`, `days`, `sessions_ended` | the sweeper disabled an account nobody signed in to for its provider's limit ("Disable accounts unused for") |
-| `deprovision_skipped` | warning | `provider`, `user`, `reason` (`local_password`, `privileged`) | the same, declined |
+| `deprovision_skipped` | warning | `provider`, `user`, `reason` (`local_password`, `privileged`), `sessions_ended` | a refused login or a SCIM deactivation left the account as it is; the sessions that provider opened on it were ended |
 | `account_reenabled` | notice | `user` | a login re-enabled an account os-sso had disabled |
 | `scim_user_created`, `scim_user_reactivated`, `scim_user_deactivated`, `scim_user_renamed` | notice | `provider`, `user` (or `from`/`to`), `active`, `sessions_ended` | the directory changed an account |
 | `scim_group_created`, `scim_group_deleted`, `scim_member_added`, `scim_member_removed` | notice | `provider`, `group`, `uid` | the directory changed a group |

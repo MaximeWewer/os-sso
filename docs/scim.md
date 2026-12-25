@@ -70,7 +70,10 @@ filter is refused rather than silently answered with the wrong set.
 This is a write API into a firewall's account database:
 
 - a **privileged** account (system, uid 0, `admins` member, or holder of an
-  escalation-equivalent ACL such as configuration restore) is never touched;
+  escalation-equivalent ACL such as configuration restore) is never touched. Asking to
+  deactivate one still answers **403**, but ends the sessions this provider's logins
+  opened on it and leaves a `deprovision_skipped` line in the audit log: disable the
+  account by hand;
 - an account with a **real local password** is never taken over;
 - **DELETE deactivates** rather than removes, because a user can own rules, certificates
   and API keys;

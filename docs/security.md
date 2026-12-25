@@ -229,6 +229,11 @@ issued is undone - it stamps the accounts it disables, and drops that stamp the 
 sees one enabled again, so the operator's own *disabled* checkbox and `expires` date are
 never overruled.
 
+A privileged account, or one with a local password, is never disabled from outside: a bad
+group edit at the IdP must not lock the firewall's administrators out. What the refusing
+provider's logins had opened on it does end, and `deprovision_skipped` in the audit log
+says that the account itself is left for you to disable.
+
 ## Credentials and break-glass
 
 `client_secret`, client keys and SP keys live in `config.xml` like other OPNsense

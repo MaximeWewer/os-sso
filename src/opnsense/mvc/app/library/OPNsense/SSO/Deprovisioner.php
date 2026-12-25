@@ -22,7 +22,8 @@ use OPNsense\Core\Config;
  * Deliberately narrow, because getting this wrong locks people out of a firewall:
  *   - only accounts os-sso itself manages (linked subject, no usable local password);
  *   - never a privileged one -- an admins-group account is reported, never disabled,
- *     since a bad IdP group edit must not be able to lock out the firewall;
+ *     since a bad IdP group edit must not be able to lock out the firewall; the sessions
+ *     this provider opened on it do end, as those are the provider's to take back;
  *   - disabled, never deleted: reversible, and it keeps the audit trail and the uid.
  */
 final class Deprovisioner
@@ -78,6 +79,7 @@ final class Deprovisioner
                         'provider' => $identity->authServer,
                         'user' => $username,
                         'reason' => 'local_password',
+                        'sessions_ended' => self::endSessions($username, $identity->authServer),
                     ], LOG_WARNING);
                     return false;
                 }
@@ -92,6 +94,7 @@ final class Deprovisioner
                         'provider' => $identity->authServer,
                         'user' => $username,
                         'reason' => 'privileged',
+                        'sessions_ended' => self::endSessions($username, $identity->authServer),
                     ], LOG_WARNING);
                     return false;
                 }
@@ -125,6 +128,19 @@ final class Deprovisioner
             \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso: deprovisioning failed: ' . $e->getMessage());
             return false;
         }
+    }
+
+    /**
+     * End what one provider's logins opened on an account that itself stays as it is: the
+     * local password, and any other provider, still get in.
+     */
+    public static function endSessions(string $username, string $provider, string $cause = 'deprovisioned'): int
+    {
+        return SessionRegistry::destroyWhere(
+            fn(array $entry) => (string)($entry['username'] ?? '') === $username
+                && (string)($entry['provider'] ?? '') === $provider,
+            $cause
+        );
     }
 
     /**
