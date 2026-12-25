@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: os-sso\n"
 "Report-Msgid-Bugs-To: https://github.com/MaximeWewer/os-sso/issues\n"
-"POT-Creation-Date: 2026-12-26 00:04+0100\n"
+"POT-Creation-Date: 2026-12-26 00:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -28,92 +28,92 @@ msgid ""
 "separately when used."
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:108
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:114
 msgid "unknown SSO provider"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:206
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:229
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:212
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:235
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/LinksController.php:61
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/ServersController.php:85
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SettingsController.php:80
 msgid "POST required"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:287
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:293
 msgid "manual configuration"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:297
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:303
 msgid "metadata document"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:297
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:303
 msgid "metadata document (signature verified)"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:310
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:316
 msgid "static public key"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:318
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:324
 msgid "JWKS endpoint"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:363
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:369
 msgid "Redirect / callback"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:364
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:370
 msgid "Back-channel logout"
 msgstr ""
 
 #. Entra ID only offers this one (no back-channel); register it there.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:366
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:372
 msgid "Front-channel logout"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:367
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:373
 msgid "Post-logout redirect"
 msgstr ""
 
 #. Only of interest with private_key_jwt, but cheap to always show:
 #. it is where the IdP reads our client public key from.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:370
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:376
 msgid "Client JWKS"
 msgstr ""
 
 #. Only with a request object by reference; Keycloak wants it registered.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:372
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:378
 msgid "Request object URI"
 msgstr ""
 
 #. What the login button opens; the way in when the button is hidden,
 #. and the "initiate login URI" an IdP app launcher wants.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:375
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:383
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:381
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:389
 msgid "Login (direct link)"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:380
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:386
 msgid "ACS"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:381
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:387
 msgid "EntityID / metadata"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:382
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:388
 msgid "SLO"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:387
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:393
 msgid "Forward-auth login"
 msgstr ""
 
 #. One base URL for every provider: the bearer token is what says which
 #. one a request belongs to.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:393
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:399
 msgid "SCIM base URL"
 msgstr ""
 
@@ -1842,7 +1842,7 @@ msgid "Logout"
 msgstr ""
 
 #: src/opnsense/mvc/app/models/OPNsense/SSO/Menu/Menu.xml:14
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:330
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:343
 msgid "Access"
 msgstr ""
 
@@ -1992,88 +1992,88 @@ msgstr ""
 msgid "IdP did not answer the last check"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:152
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:159
 msgid "No SSO authentication server is configured yet."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:164
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:171
 msgid "Test"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:174
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:181
 msgid "failed"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:182
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:189
 msgid "reachable"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:188
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:195
 msgid "Nothing is open."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:200
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:207
 msgid "idle timeout only"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:202
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:209
 msgid "End this session now."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:203
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:210
 msgid "End"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:227
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:234
 msgid "End this SSO session? The user will have to sign in again."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:236
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:243
 msgid ""
 "End every open SSO session, including your own if you signed in through SSO?"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:243
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:250
 msgid "Ended"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:243
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:250
 msgid "session(s)."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:244
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:255
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:251
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:262
 #: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:65
 msgid "Failed."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:254
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:261
 msgid "Dropped"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:254
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:261
 msgid "cached file(s)."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:275
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:282
 msgid "Refresh"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:278
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:285
 msgid ""
 "Drop the cached discovery documents, JWKS, SAML metadata and icons so the "
 "next login refetches them."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:279
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:286
 msgid "Flush caches"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:285
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:292
 msgid "Local accounts share a uid."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:286
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:293
 msgid ""
 "Accounts on the same uid share their group memberships, so each holds the "
 "privileges of the other. SSO logins and SCIM refuse these accounts until "
@@ -2081,81 +2081,92 @@ msgid ""
 "account that should not have that uid."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:291
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:298
 msgid "SSO accounts are in an elevated group for good."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:292
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:299
 msgid ""
 "These memberships came from no step-up, so nothing ends them and no step-up "
 "is needed to use them: given by hand, or granted before os-sso kept a "
 "record. Remove those that should only be held after a step-up."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:297
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:304
+msgid "A token can be traded for an API key until it expires."
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:305
+msgid ""
+"These servers have API token exchange on with neither a maximum token age "
+"nor single-use tokens, so a stolen token works from any address for as long "
+"as it is valid. Set the one that suits how the tokens are issued."
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:310
 msgid "An e-mail domain is listed by several providers."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:298
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:311
 msgid ""
 "The e-mail box sends an address to one provider only: the most specific "
 "listing, then the server configured first. Keep each domain on one provider "
 "per door."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:302
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:315
 msgid "Providers"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:307
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:320
 msgid "Name"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:308
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:321
 msgid "Type"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:309
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:322
 msgid "URLs to register at the IdP, and policy"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:310
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:323
 msgid "Connectivity"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:318
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:331
 msgid "Open SSO access"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:320
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:333
 msgid "End every session os-sso opened."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:321
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:334
 msgid "End all"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:329
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:342
 msgid "User"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:331
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:344
 #: src/opnsense/mvc/app/views/OPNsense/SSO/elevation.volt:80
 #: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:99
 #: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:111
 msgid "Provider"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:332
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:345
 #: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:112
 msgid "IdP subject"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:333
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:346
 msgid "Signed in"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:334
+#: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:347
 msgid "Expires"
 msgstr ""
 

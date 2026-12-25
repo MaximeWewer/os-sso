@@ -147,6 +147,13 @@
             if (data.standing_elevated && data.standing_elevated.length > 0) {
                 $('#standing-elevated').show();
             }
+            var $unbounded = $('#unbounded-exchanges').hide().find('ul').empty();
+            (data.unbounded_exchanges || []).forEach(function (name) {
+                $unbounded.append('<li><code>' + escapeHtml(name) + '</code></li>');
+            });
+            if (data.unbounded_exchanges && data.unbounded_exchanges.length > 0) {
+                $('#unbounded-exchanges').show();
+            }
             var $body = $('#providers-body').empty();
             if (!data.providers || data.providers.length === 0) {
                 $body.append('<tr><td colspan="4"><em>' + {{ lang._("No SSO authentication server is configured yet.")|json_encode }} + '</em></td></tr>');
@@ -290,6 +297,12 @@
         <div id="standing-elevated" class="alert alert-warning" style="margin: 0 1em 1em; display: none;">
             <strong>{{ lang._('SSO accounts are in an elevated group for good.') }}</strong>
             {{ lang._('These memberships came from no step-up, so nothing ends them and no step-up is needed to use them: given by hand, or granted before os-sso kept a record. Remove those that should only be held after a step-up.') }}
+            <ul style="margin: 0.5em 0 0;"></ul>
+        </div>
+
+        <div id="unbounded-exchanges" class="alert alert-warning" style="margin: 0 1em 1em; display: none;">
+            <strong>{{ lang._('A token can be traded for an API key until it expires.') }}</strong>
+            {{ lang._('These servers have API token exchange on with neither a maximum token age nor single-use tokens, so a stolen token works from any address for as long as it is valid. Set the one that suits how the tokens are issued.') }}
             <ul style="margin: 0.5em 0 0;"></ul>
         </div>
 

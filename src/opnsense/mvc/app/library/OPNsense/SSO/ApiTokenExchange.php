@@ -106,6 +106,17 @@ final class ApiTokenExchange
         return null;
     }
 
+    /**
+     * Whether a stolen token can be traded for a key for as long as it is valid: the
+     * exchange is on, with neither a maximum token age nor single use to bound it.
+     */
+    public static function unbounded(object $auth): bool
+    {
+        return !empty($auth->ssoApiExchange)
+            && (int)($auth->ssoJwtMaxAge ?? 0) <= 0
+            && empty($auth->ssoJwtSingleUse);
+    }
+
     /** Minutes a key lives on this provider. */
     public static function minutes(object $auth): int
     {

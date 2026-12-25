@@ -134,3 +134,13 @@ eq('alice', ApiTokenExchange::match($rules, ['username' => 'alice', 'roles' => [
 eq('ops', ApiTokenExchange::match($rules, ['username' => 'bob', 'roles' => ['ops-backup']]), 'patterns apply to each value');
 eq(null, ApiTokenExchange::match($rules, ['username' => 'alice', 'roles' => ['access']]), 'no value matches, no key');
 eq(null, ApiTokenExchange::match($rules, ['username' => 'alice', 'roles' => [['opnsense-admins']]]), 'nested lists do not count');
+
+T::group('ApiTokenExchange: a server that bounds no replay is reported');
+
+$bounds = fn(bool $exchange, int $age, bool $once) => ApiTokenExchange::unbounded((object)[
+    'ssoApiExchange' => $exchange, 'ssoJwtMaxAge' => $age, 'ssoJwtSingleUse' => $once,
+]);
+truthy($bounds(true, 0, false), 'the exchange with neither limit');
+falsy($bounds(true, 300, false), 'not with a maximum age');
+falsy($bounds(true, 0, true), 'nor with single use');
+falsy($bounds(false, 0, false), 'nor without the exchange');

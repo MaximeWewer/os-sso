@@ -50,6 +50,7 @@ Set at least one of them on a server with **API token exchange**. That endpoint 
 token from any address, so a stolen one can be traded for an API key until it expires.
 **Single-use tokens** suits a CI that mints a token per job (GitHub Actions, GitLab); a
 Kubernetes service account token is reused for its whole life, so bound its age instead.
+*SSO Diagnostics* lists the servers that have neither.
 
 ## Token types
 

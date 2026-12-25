@@ -11,6 +11,7 @@ use OPNsense\Auth\AuthenticationFactory;
 use OPNsense\Base\ApiControllerBase;
 use OPNsense\Core\Config;
 use OPNsense\SSO\SamlMetadata;
+use OPNsense\SSO\ApiTokenExchange;
 use OPNsense\SSO\AuditLog;
 use OPNsense\SSO\AuditSummary;
 use OPNsense\SSO\CredentialExpiry;
@@ -44,6 +45,7 @@ class DiagnosticsController extends ApiControllerBase
     public function providersAction()
     {
         $out = [];
+        $unbounded = [];
         $health = IdpHealth::status();
         foreach ($this->ssoServers() as $server) {
             $name = (string)$server->name;
@@ -51,6 +53,9 @@ class DiagnosticsController extends ApiControllerBase
             $auth = (new AuthenticationFactory())->get($name);
             if ($auth === null) {
                 continue;
+            }
+            if ($type === 'jwt' && ApiTokenExchange::unbounded($auth)) {
+                $unbounded[] = $name;
             }
             $base = SiteUrl::forProvider($auth);
             $row = [
@@ -91,6 +96,7 @@ class DiagnosticsController extends ApiControllerBase
             'shared_uids' => $shared,
             'domain_overlaps' => $overlaps,
             'standing_elevated' => Elevation::standing(),
+            'unbounded_exchanges' => $unbounded,
         ];
     }
 
