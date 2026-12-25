@@ -13,6 +13,7 @@ use OPNsense\Core\Config;
 use OPNsense\SSO\SamlMetadata;
 use OPNsense\SSO\AuditSummary;
 use OPNsense\SSO\CredentialExpiry;
+use OPNsense\SSO\HomeRealm;
 use OPNsense\SSO\SessionRegistry;
 use OPNsense\SSO\LocalAccountWriter;
 use OPNsense\SSO\SiteUrl;
@@ -57,6 +58,7 @@ class DiagnosticsController extends ApiControllerBase
                 'default_groups' => implode(', ', (array)$auth->ssoDefaultGroups),
                 'session_lifetime' => (int)($auth->ssoSessionLifetime ?? 0),
                 'inactive_days' => (int)trim((string)($server->sso_inactive_days ?? '')),
+                'email_domains' => implode(', ', HomeRealm::parseDomains((string)($server->sso_email_domains ?? ''))),
                 'scim' => !empty($auth->ssoScimEnabled),
                 'urls' => $this->urlsFor($type, $base, $name, !empty($auth->ssoScimEnabled)),
                 // Dated certificates and secrets, soonest first.
@@ -70,7 +72,13 @@ class DiagnosticsController extends ApiControllerBase
         foreach ((new LocalAccountWriter())->sharedUids() as $uid => $names) {
             $shared[] = ['uid' => (string)$uid, 'accounts' => $names];
         }
-        return ['providers' => $out, 'shared_uids' => $shared];
+        // A domain several providers list on the same door: the e-mail box sends it to
+        // one of them only.
+        $overlaps = [];
+        foreach (HomeRealm::overlaps() as $domain => $names) {
+            $overlaps[] = ['domain' => $domain, 'providers' => $names];
+        }
+        return ['providers' => $out, 'shared_uids' => $shared, 'domain_overlaps' => $overlaps];
     }
 
     /**

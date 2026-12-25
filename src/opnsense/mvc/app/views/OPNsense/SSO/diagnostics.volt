@@ -64,6 +64,9 @@
             if (provider.inactive_days > 0) {
                 out.push({{ lang._("disables accounts unused for")|json_encode }} + ' ' + provider.inactive_days + ' ' + {{ lang._("days")|json_encode }});
             }
+            if (provider.email_domains) {
+                out.push({{ lang._("e-mail domains:")|json_encode }} + ' ' + escapeHtml(provider.email_domains));
+            }
             if (provider.scim) { out.push('<span class="text-success">' + {{ lang._("SCIM provisioning")|json_encode }} + '</span>'); }
             out.push(provider.session_lifetime > 0
                 ? {{ lang._("session lifetime:")|json_encode }} + ' ' + provider.session_lifetime + 's'
@@ -108,6 +111,14 @@
             });
             if (data.shared_uids && data.shared_uids.length > 0) {
                 $('#shared-uids').show();
+            }
+            var $overlaps = $('#domain-overlaps').hide().find('ul').empty();
+            (data.domain_overlaps || []).forEach(function (entry) {
+                $overlaps.append('<li><code>' + escapeHtml(entry.domain) + '</code>: '
+                    + entry.providers.map(escapeHtml).join(', ') + '</li>');
+            });
+            if (data.domain_overlaps && data.domain_overlaps.length > 0) {
+                $('#domain-overlaps').show();
             }
             var $body = $('#providers-body').empty();
             if (!data.providers || data.providers.length === 0) {
@@ -246,6 +257,12 @@
         <div id="shared-uids" class="alert alert-danger" style="margin: 0 1em 1em; display: none;">
             <strong>{{ lang._('Local accounts share a uid.') }}</strong>
             {{ lang._('Accounts on the same uid share their group memberships, so each holds the privileges of the other. SSO logins and SCIM refuse these accounts until each has a uid of its own: review their groups, then delete and recreate the account that should not have that uid.') }}
+            <ul style="margin: 0.5em 0 0;"></ul>
+        </div>
+
+        <div id="domain-overlaps" class="alert alert-warning" style="margin: 0 1em 1em; display: none;">
+            <strong>{{ lang._('An e-mail domain is listed by several providers.') }}</strong>
+            {{ lang._('The e-mail box sends an address to one provider only: the most specific listing, then the server configured first. Keep each domain on one provider per door.') }}
             <ul style="margin: 0.5em 0 0;"></ul>
         </div>
 
