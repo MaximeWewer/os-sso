@@ -74,7 +74,9 @@ break-glass path.
   Terraform through `/api/sso/servers`, with the page's checks and secrets never read
   back. → [docs](docs/configuration.md#through-the-api)
 - **HA configuration sync** - exposes the plugin's profiles to OPNsense XMLRPC sync and
-  reconfigures OpenVPN on the backup. → [docs](docs/high-availability.md)
+  reconfigures OpenVPN on the backup. Account changes (SCIM, deprovisioning, elevation,
+  API keys) are pushed to the backup as they happen, so a failover cannot bring back an
+  account the IdP revoked. → [docs](docs/high-availability.md)
 
 ## Screenshots
 

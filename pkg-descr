@@ -36,6 +36,7 @@ Features:
   * Structured audit log, dashboard widget, presets for common IdPs.
   * Warnings before a certificate or client secret expires.
   * Each IdP probed every ten minutes, its outage and return logged.
+  * Account changes pushed to the HA backup as they happen.
   * Unused SSO-created accounts disabled after N days without a login.
   * One e-mail box routing each domain to its IdP (home realm discovery).
   * API to manage the SSO servers (core has none for System > Access >

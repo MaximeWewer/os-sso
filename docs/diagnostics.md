@@ -114,6 +114,7 @@ and an event must not be lost because core logged something a moment before it.
 | `credential_expired` | error | the same | it has ended, and with it every login it carries |
 | `idp_unreachable` | error | `provider`, `error`, `failures`, `since` | the scheduled probe failed twice in a row: logins through that provider fail - see [IdP reachability](#idp-reachability) |
 | `idp_recovered` | notice | `provider`, `down_for` (seconds) | a provider reported down answers again |
+| `ha_sync_failed` | error | `peer`, `error` | account changes could not be pushed to the HA backup; they stay pending and the sweeper retries - see [high availability](high-availability.md#account-changes-reach-the-backup-at-once) |
 
 To ship them off the box, add a target under **System ▸ Settings ▸ Logging ▸ Remote** with
 the **audit** application selected (a Wazuh agent reading the OPNsense syslog sees them
@@ -143,5 +144,5 @@ pull out the fields a rule needs (one decoder per field, all under the same name
 ```
 
 Worth alerting on: a burst of `login_failure` or `rate_limited` from one `ip`, any
-`credential_expiring` or `credential_expired`, any `idp_unreachable`, any `revocation_missed`, `revalidation_failed` that persists, `scim_auth_refused` with `reason=untrusted_source` (a valid token
+`credential_expiring` or `credential_expired`, any `idp_unreachable` or `ha_sync_failed`, any `revocation_missed`, `revalidation_failed` that persists, `scim_auth_refused` with `reason=untrusted_source` (a valid token
 used from elsewhere), and `scim_member_added` to a privileged group.
