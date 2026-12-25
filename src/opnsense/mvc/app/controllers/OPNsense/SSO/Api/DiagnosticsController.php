@@ -12,6 +12,7 @@ use OPNsense\Base\ApiControllerBase;
 use OPNsense\Core\Config;
 use OPNsense\SSO\SamlMetadata;
 use OPNsense\SSO\AuditSummary;
+use OPNsense\SSO\CredentialExpiry;
 use OPNsense\SSO\SessionRegistry;
 use OPNsense\SSO\LocalAccountWriter;
 use OPNsense\SSO\SiteUrl;
@@ -57,6 +58,8 @@ class DiagnosticsController extends ApiControllerBase
                 'session_lifetime' => (int)($auth->ssoSessionLifetime ?? 0),
                 'scim' => !empty($auth->ssoScimEnabled),
                 'urls' => $this->urlsFor($type, $base, $name, !empty($auth->ssoScimEnabled)),
+                // Dated certificates and secrets, soonest first.
+                'credentials' => $this->credentialRows(CredentialExpiry::forServer($server, time())),
             ];
             $out[] = $row;
         }
@@ -117,10 +120,17 @@ class DiagnosticsController extends ApiControllerBase
         foreach ($events as $event) {
             $counts[$event['event']]++;
         }
+        // Read live rather than from the log: a renewed certificate leaves the widget at
+        // once, not when yesterday's line ages out.
+        $credentials = array_values(array_filter(
+            CredentialExpiry::scan(),
+            fn($row) => in_array($row['state'], [CredentialExpiry::EXPIRING, CredentialExpiry::EXPIRED], true)
+        ));
         return [
             'sessions' => $sessions,
             'counts' => $counts,
             'recent' => array_slice($events, 0, 10),
+            'credentials' => $this->credentialRows($credentials),
         ];
     }
 
@@ -348,6 +358,20 @@ class DiagnosticsController extends ApiControllerBase
             $urls[gettext('SCIM base URL')] = $base . '/api/sso/scim';
         }
         return $urls;
+    }
+
+    /** The fields of a CredentialExpiry row the pages show, soonest first. */
+    private function credentialRows(array $rows): array
+    {
+        usort($rows, fn($a, $b) => $a['expires_at'] <=> $b['expires_at']);
+        return array_map(fn($row) => [
+            'provider' => $row['provider'],
+            'credential' => $row['credential'],
+            'subject' => $row['subject'],
+            'expires_at' => $row['expires_at'],
+            'days_left' => $row['days_left'],
+            'state' => $row['state'],
+        ], $rows);
     }
 
     /** @return \SimpleXMLElement[] */

@@ -2,7 +2,8 @@
  * Copyright (C) 2026 Maxime Wewer
  * SPDX-License-Identifier: BSD-2-Clause
  *
- * Dashboard widget: open SSO sessions per door, and what went wrong in the last day.
+ * Dashboard widget: open SSO sessions per door, what went wrong in the last day, and the
+ * certificates and client secrets that are about to stop the logins they carry.
  * Everything shown from the log is escaped: a username or a refusal reason comes from
  * an IdP claim or an unauthenticated request.
  */
@@ -71,6 +72,16 @@ export default class SsoSessions extends BaseTableWidget {
         if (c.revalidation_failed) {
             rows.push([this.translations.revalidation_failed, `<span class="text-warning">${c.revalidation_failed}</span>`]);
         }
+        // A certificate or client secret that ends soon stops every login it carries:
+        // one row each, red once it has, orange in the month before.
+        (data.credentials || []).forEach(cred => {
+            const what = this.translations['cred_' + cred.credential] || cred.credential;
+            const label = `${this.escape(what)} <small>(${this.escape(cred.provider)})</small>`;
+            const value = cred.state === 'expired'
+                ? `<span class="text-danger">${this.escape(this.translations.cred_expired)}</span>`
+                : `<span class="text-warning">${this.escape(this.translations.cred_days.replace('%d', cred.days_left))}</span>`;
+            rows.push([label, value]);
+        });
         super.updateTable('ssoSessionsCounts', rows);
 
         const recent = (data.recent || []).slice(0, 5);

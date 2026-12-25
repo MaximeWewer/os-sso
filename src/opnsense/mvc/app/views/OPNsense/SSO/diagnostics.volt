@@ -71,6 +71,32 @@
             return out.join(' &middot; ');
         }
 
+        // Certificates and client secrets with a date, soonest first. What has a date is
+        // what stops the logins on that day, so the colour says how close it is.
+        var credentialLabels = {
+            client_secret: {{ lang._("client secret")|json_encode }},
+            mtls_certificate: {{ lang._("mutual-TLS certificate")|json_encode }},
+            idp_certificate: {{ lang._("IdP signing certificate")|json_encode }},
+            idp_certificate_metadata: {{ lang._("IdP signing certificate (from metadata)")|json_encode }},
+            metadata_signing_certificate: {{ lang._("metadata signing certificate")|json_encode }},
+            sp_certificate: {{ lang._("SP certificate")|json_encode }},
+            signer_certificate: {{ lang._("signer certificate")|json_encode }}
+        };
+        function credentials(list) {
+            return (list || []).map(function (cred) {
+                var css = {expired: 'text-danger', expiring: 'text-warning', replaced: 'text-muted'}[cred.state] || 'text-success';
+                var when = cred.state === 'expired'
+                    ? {{ lang._("expired on")|json_encode }}
+                    : (cred.state === 'replaced' ? {{ lang._("being replaced, ends")|json_encode }} : {{ lang._("expires")|json_encode }});
+                return '<div class="small ' + css + '"><i class="fa fa-certificate"></i> '
+                    + escapeHtml(credentialLabels[cred.credential] || cred.credential)
+                    + (cred.subject ? ' <code>' + escapeHtml(cred.subject) + '</code>' : '')
+                    + ' &middot; ' + escapeHtml(when) + ' ' + escapeHtml(new Date(cred.expires_at * 1000).toLocaleDateString())
+                    + (cred.state === 'expired' ? '' : ' (' + escapeHtml(String(cred.days_left)) + ' ' + {{ lang._("days")|json_encode }} + ')')
+                    + '</div>';
+            }).join('');
+        }
+
         function renderProviders(data) {
             var $shared = $('#shared-uids').hide().find('ul').empty();
             (data.shared_uids || []).forEach(function (entry) {
@@ -90,7 +116,8 @@
                     '<tr>'
                     + '<td><strong>' + escapeHtml(provider.name) + '</strong></td>'
                     + '<td>' + escapeHtml(provider.type.toUpperCase()) + '</td>'
-                    + '<td>' + urlRows(provider.urls) + '<div class="small">' + flags(provider) + '</div></td>'
+                    + '<td>' + urlRows(provider.urls) + '<div class="small">' + flags(provider) + '</div>'
+                    + credentials(provider.credentials) + '</td>'
                     + '<td>'
                     + '<button class="btn btn-xs btn-default check-btn" data-provider="'
                     + escapeHtml(provider.name) + '">' + {{ lang._("Test")|json_encode }} + '</button>'
