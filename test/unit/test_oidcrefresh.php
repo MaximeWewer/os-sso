@@ -102,3 +102,36 @@ eq('mallory', $oidc->refresh('rt1', '')['identity']->subject ?? null, 'with its 
 throws(fn() => $oidc->refresh('', ''), 'no refresh token', 'nothing to refresh with');
 
 OidcProtocol::$transport = null;
+
+T::group('OIDC device authorization (RFC 8628)');
+
+$discovery->setValue($oidc, $disco + ['device_authorization_endpoint' => 'https://idp.example/device']);
+OidcProtocol::$transport = function (string $url, ?string $body, array $headers) use (&$sent, &$answer) {
+    $sent[] = ['url' => $url, 'body' => $body];
+    $next = array_shift($answer);
+    return [$next[0], [], is_string($next[1]) ? $next[1] : json_encode($next[1])];
+};
+$sent = [];
+$answer = [[200, [
+    'device_code' => 'dc1', 'user_code' => 'WDJB-MJHT', 'verification_uri' => 'https://idp.example/device',
+    'verification_uri_complete' => 'https://idp.example/device?user_code=WDJB-MJHT', 'expires_in' => 600, 'interval' => 1,
+]]];
+$start = $oidc->startDeviceAuthorization();
+eq(['dc1', 'WDJB-MJHT', 5], [$start['device_code'], $start['user_code'], $start['interval']], 'a code to show, polled no faster than every 5 s');
+eq('https://idp.example/device', $sent[0]['url'], 'asked at the device endpoint, as the client');
+$answer = [[200, ['device_code' => 'dc1', 'user_code' => 'X', 'verification_uri' => 'http://idp.example/device']]];
+throws(fn() => $oidc->startDeviceAuthorization(), 'non-https verification', 'a verification URI that is not https is refused');
+
+$answer = [[400, ['error' => 'authorization_pending']]];
+eq('authorization_pending', $oidc->pollDeviceAuthorization('dc1')['status'], 'not approved yet');
+$answer = [[400, ['error' => 'slow_down']]];
+eq('slow_down', $oidc->pollDeviceAuthorization('dc1')['status'], 'asked too fast');
+$answer = [[400, ['error' => 'access_denied']]];
+throws(fn() => $oidc->pollDeviceAuthorization('dc1'), 'access_denied', 'the user said no');
+$answer = [[200, ['access_token' => 'at', 'id_token' => $idToken('alice')]]];
+$sent = [];
+$done = $oidc->pollDeviceAuthorization('dc1');
+parse_str((string)$sent[0]['body'], $form);
+eq('urn:ietf:params:oauth:grant-type:device_code', $form['grant_type'] ?? '', 'polled with the device_code grant');
+eq(['ok', 'alice'], [$done['status'], $done['identity']->subject ?? ''], 'approved: the identity from its ID token');
+OidcProtocol::$transport = null;

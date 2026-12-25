@@ -533,6 +533,79 @@ final class OidcProtocol implements ProtocolInterface
     }
 
     /**
+     * Begin a device authorization (RFC 8628 section 3.1): for a client with no browser,
+     * the IdP hands out a code the user enters on another device.
+     *
+     * @return array{device_code:string,user_code:string,verification_uri:string,
+     *         verification_uri_complete:string,expires_in:int,interval:int}
+     */
+    public function startDeviceAuthorization(): array
+    {
+        $disco = $this->discover();
+        $endpoint = (string)($disco['device_authorization_endpoint'] ?? '');
+        if ($endpoint === '') {
+            throw new \RuntimeException('OIDC: the IdP publishes no device_authorization_endpoint');
+        }
+        if (stripos($endpoint, 'https://') !== 0) {
+            throw new \RuntimeException('OIDC: refusing a non-https device_authorization_endpoint');
+        }
+        $json = $this->postToEndpoint($disco, $endpoint, ['scope' => implode(' ', (array)$this->scopes)]);
+        foreach (['device_code', 'user_code', 'verification_uri'] as $field) {
+            if (!is_string($json[$field] ?? null) || $json[$field] === '') {
+                throw new \RuntimeException('OIDC: the device authorization response has no ' . $field);
+            }
+        }
+        $complete = is_string($json['verification_uri_complete'] ?? null) ? $json['verification_uri_complete'] : '';
+        foreach (array_filter([$json['verification_uri'], $complete]) as $uri) {
+            if (stripos($uri, 'https://') !== 0) {
+                throw new \RuntimeException('OIDC: refusing a non-https verification URI');
+            }
+        }
+        return [
+            'device_code' => $json['device_code'],
+            'user_code' => $json['user_code'],
+            'verification_uri' => $json['verification_uri'],
+            'verification_uri_complete' => $complete,
+            'expires_in' => max(60, min(1800, (int)($json['expires_in'] ?? 600))),
+            'interval' => max(5, (int)($json['interval'] ?? 5)),
+        ];
+    }
+
+    /**
+     * Ask whether the user has approved a device authorization yet (RFC 8628 3.4).
+     *
+     * @return array{status:string,identity:?NormalizedIdentity} "authorization_pending"
+     *         or "slow_down" (ask again later, slower for the latter), or "ok" with the
+     *         identity read from the ID token it brought
+     * @throws OidcErrorResponse when the IdP says no for good (access_denied,
+     *         expired_token)
+     */
+    public function pollDeviceAuthorization(string $deviceCode): array
+    {
+        $disco = $this->discover();
+        try {
+            $tokens = $this->tokenRequest($disco, [
+                'grant_type' => 'urn:ietf:params:oauth:grant-type:device_code',
+                'device_code' => $deviceCode,
+            ]);
+        } catch (OidcErrorResponse $e) {
+            if (in_array($e->error, ['authorization_pending', 'slow_down'], true)) {
+                return ['status' => $e->error, 'identity' => null];
+            }
+            throw $e;
+        }
+        $idToken = (string)($tokens['id_token'] ?? '');
+        if ($idToken === '') {
+            throw new \RuntimeException('OIDC: the device grant returned no id_token');
+        }
+        // No authorization request, so no nonce to match (as for a refresh).
+        $claims = $this->validateIdToken($disco, $idToken, null, (string)($tokens['access_token'] ?? ''));
+        $this->lastIdToken = $idToken;
+        $this->lastSid = isset($claims->sid) && is_scalar($claims->sid) ? (string)$claims->sid : '';
+        return ['status' => 'ok', 'identity' => $this->identityFrom($disco, (array)$claims, $tokens)];
+    }
+
+    /**
      * The identity behind verified claims: enriched from userinfo when there is an
      * access token to ask with, and past Entra's group overage.
      */
