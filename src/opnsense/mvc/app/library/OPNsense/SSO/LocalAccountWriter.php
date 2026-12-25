@@ -218,6 +218,13 @@ final class LocalAccountWriter
         return true;
     }
 
+    /** Drop the binding this account carries for one provider, if any. */
+    public function removeBinding(\SimpleXMLElement $node, string $provider): bool
+    {
+        $binding = $this->bindingFor($node, $provider);
+        return $binding !== '' && AccountStamps::remove($node, 'sso_subject', $binding);
+    }
+
     public function findByStamp(string $field, string $value): ?\SimpleXMLElement
     {
         if ($value === '') {

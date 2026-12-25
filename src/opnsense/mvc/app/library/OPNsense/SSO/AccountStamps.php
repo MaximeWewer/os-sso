@@ -95,6 +95,25 @@ final class AccountStamps
     }
 
     /**
+     * Drop one value of a repeatable stamp, keeping the others in order.
+     *
+     * @return bool whether it was there
+     */
+    public static function remove(\SimpleXMLElement $user, string $field, string $value): bool
+    {
+        $values = self::values($user, $field);
+        $kept = array_values(array_filter($values, fn($v) => $v !== $value));
+        if ($kept === $values) {
+            return false;
+        }
+        self::set($user, $field, '');
+        foreach ($kept as $v) {
+            self::add($user, $field, $v);
+        }
+        return true;
+    }
+
+    /**
      * Replace a stamp with one value; '' removes it.
      *
      * @return bool whether anything changed
