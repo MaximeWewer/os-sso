@@ -50,6 +50,10 @@ mkdir -p "$DST/models/OPNsense" "$DST/views/OPNsense"
 cp -R "$SRC/models/OPNsense/SSO"                           "$DST/models/OPNsense/"
 # Diagnostics + settings pages (volt views).
 cp -R "$SRC/views/OPNsense/SSO"                            "$DST/views/OPNsense/"
+# Dashboard widget + its metadata.
+WWW_SRC=/home/vagrant/os-sso/src/opnsense/www/js/widgets
+cp "$WWW_SRC/SsoSessions.js"   /usr/local/opnsense/www/js/widgets/
+cp "$WWW_SRC/Metadata/SSO.xml" /usr/local/opnsense/www/js/widgets/Metadata/
 # Re-pointed Logout menu item + two new menu entries -> drop the cached menu and
 # the ACL cache so both rebuild.
 rm -f /var/lib/php/tmp/opnsense_menu_cache.xml /tmp/opnsense_menu_cache.xml 2>/dev/null || true

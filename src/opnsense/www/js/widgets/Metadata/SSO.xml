@@ -1,0 +1,21 @@
+<metadata>
+    <ssosessions>
+        <filename>SsoSessions.js</filename>
+        <link>/ui/sso/diagnostics</link>
+        <endpoints>
+            <endpoint>/api/sso/diagnostics/summary</endpoint>
+        </endpoints>
+        <translations>
+            <title>SSO</title>
+            <webgui>WebGUI sessions</webgui>
+            <vpn>VPN tunnels</vpn>
+            <portal>Portal clients</portal>
+            <failures>Refused in the last 24 h</failures>
+            <revocation_missed>Revocations that found no tunnel</revocation_missed>
+            <nofailures>No refused login in the last 24 hours.</nofailures>
+            <login_failure>Login refused</login_failure>
+            <rate_limited>Rate limit reached</rate_limited>
+            <scim_auth_refused>SCIM request refused</scim_auth_refused>
+        </translations>
+    </ssosessions>
+</metadata>

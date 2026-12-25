@@ -1,0 +1,78 @@
+/*
+ * Copyright (C) 2026 Maxime Wewer
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * Dashboard widget: open SSO sessions per door, and what went wrong in the last day.
+ * Everything shown from the log is escaped: a username or a refusal reason comes from
+ * an IdP claim or an unauthenticated request.
+ */
+
+export default class SsoSessions extends BaseTableWidget {
+    constructor() {
+        super();
+        this.tickTimeout = 30;
+    }
+
+    getGridOptions() {
+        return {
+            sizeToContent: 650
+        };
+    }
+
+    getMarkup() {
+        let $container = $('<div></div>');
+        $container.append(this.createTable('ssoSessionsCounts', {
+            headerPosition: 'left'
+        }));
+        $container.append(this.createTable('ssoSessionsRecent', {
+            headerPosition: 'none'
+        }));
+        return $container;
+    }
+
+    escape(value) {
+        return $('<div/>').text(value === undefined || value === null ? '' : String(value)).html();
+    }
+
+    describe(event) {
+        const f = event.fields || {};
+        const who = [f.user, f.provider, f.ip].filter(v => v).map(v => this.escape(v)).join(' · ');
+        const why = f.reason || f.action || f.common_name || '';
+        const when = new Date(event.time * 1000).toLocaleTimeString();
+        const label = this.translations[event.event] || event.event;
+        return `<div>
+            <i class="fa fa-exclamation-triangle text-warning"></i>&nbsp;
+            <small>${this.escape(when)}</small>&nbsp;<b>${this.escape(label)}</b>
+            ${who ? `<br/><small>${who}</small>` : ''}
+            ${why ? `<br/><small class="text-muted">${this.escape(why)}</small>` : ''}
+        </div>`;
+    }
+
+    async onWidgetTick() {
+        const data = await this.ajaxCall('/api/sso/diagnostics/summary');
+        if (!data || !data.sessions) {
+            return;
+        }
+        if (!this.dataChanged('ssosessions', data)) {
+            return;
+        }
+        const s = data.sessions;
+        const c = data.counts || {};
+        const failures = (c.login_failure || 0) + (c.rate_limited || 0) + (c.scim_auth_refused || 0);
+        const rows = [
+            [this.translations.webgui, String(s.webgui || 0)],
+            [this.translations.vpn, String(s.vpn || 0)],
+            [this.translations.portal, String(s.portal || 0)],
+            [this.translations.failures, String(failures)],
+        ];
+        if (c.revocation_missed) {
+            rows.push([this.translations.revocation_missed, `<span class="text-danger">${c.revocation_missed}</span>`]);
+        }
+        super.updateTable('ssoSessionsCounts', rows);
+
+        const recent = (data.recent || []).slice(0, 5);
+        super.updateTable('ssoSessionsRecent', recent.length
+            ? recent.map(e => [this.describe(e)])
+            : [[`<div class="text-muted">${this.escape(this.translations.nofailures)}</div>`]]);
+    }
+}

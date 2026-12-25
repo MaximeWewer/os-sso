@@ -17,6 +17,14 @@ icons) after changing something at the IdP instead of waiting out a TTL.
 
 Access is gated by its own ACL privilege, *System: Access: SSO Diagnostics*.
 
+## Dashboard widget
+
+The **SSO** widget (dashboard ▸ add widget) shows the open WebGUI sessions, VPN tunnels and
+portal clients, how many logins were refused in the last 24 hours, and the last few
+refusals with who, from where and why - read back from the [audit log](#audit-log). A
+revocation that found no tunnel shows in red. It appears for users holding the *SSO
+Diagnostics* privilege and links to that page.
+
 ## Audit log
 
 Security events go to the **audit** log (**System ▸ Log Files ▸ Audit**), next to the

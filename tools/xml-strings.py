@@ -4,7 +4,8 @@ Stage the translatable text of os-sso's XML files as PHP gettext() calls, for xg
 
 What opnsense/lang's collector reads in core and the official plugins: form <label> and
 <help>, Menu VisibleName (or the tag), ACL <name>, and a model's <ValidationMessage>,
-<BlankDesc> and <OptionValues>. One output line per input line, each call on the line of
+<BlankDesc> and <OptionValues>, and a dashboard widget's <translations>. One output line
+per input line, each call on the line of
 its element, so the .pot's references name the XML line the string came from.
 
     xml-strings.py <xml file> <staged output>
@@ -44,6 +45,8 @@ def main(source, target):
             or (kind == 'acl' and name == 'name' and len(stack) == 2)
             or (kind == 'model' and name in ('ValidationMessage', 'BlankDesc'))
             or (kind == 'model' and parent == 'OptionValues')
+            # Dashboard widget metadata: the dashboard runs each one through gettext().
+            or (kind == 'metadata' and parent == 'translations')
         )
         if wanted and text.strip() != '':
             lines[line].append(text)

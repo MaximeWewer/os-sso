@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: os-sso\n"
 "Report-Msgid-Bugs-To: https://github.com/MaximeWewer/os-sso/issues\n"
-"POT-Creation-Date: 2026-12-22 10:27+0100\n"
+"POT-Creation-Date: 2026-12-25 12:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -28,129 +28,129 @@ msgid ""
 "separately when used."
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:82
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:83
 msgid "unknown SSO provider"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:141
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:162
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:168
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:189
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SettingsController.php:70
 msgid "POST required"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:213
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:240
 msgid "manual configuration"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:223
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:250
 msgid "metadata document"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:223
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:250
 msgid "metadata document (signature verified)"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:236
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:263
 msgid "static public key"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:244
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:271
 msgid "JWKS endpoint"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:289
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:316
 msgid "Redirect / callback"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:290
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:317
 msgid "Back-channel logout"
 msgstr ""
 
 #. Entra ID only offers this one (no back-channel); register it there.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:292
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:319
 msgid "Front-channel logout"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:293
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:320
 msgid "Post-logout redirect"
 msgstr ""
 
 #. Only of interest with private_key_jwt, but cheap to always show:
 #. it is where the IdP reads our client public key from.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:296
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:323
 msgid "Client JWKS"
 msgstr ""
 
 #. Only with a request object by reference; Keycloak wants it registered.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:298
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:325
 msgid "Request object URI"
 msgstr ""
 
 #. What the login button opens; the way in when the button is hidden,
 #. and the "initiate login URI" an IdP app launcher wants.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:301
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:309
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:328
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:336
 msgid "Login (direct link)"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:306
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:333
 msgid "ACS"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:307
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:334
 msgid "EntityID / metadata"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:308
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:335
 msgid "SLO"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:313
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:340
 msgid "Forward-auth login"
 msgstr ""
 
 #. One base URL for every provider: the bearer token is what says which
 #. one a request belongs to.
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:319
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/DiagnosticsController.php:346
 msgid "SCIM base URL"
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:61
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:64
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:71
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:74
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:147
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:69
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:72
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:145
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:62
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:65
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:72
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:75
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:148
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:70
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:73
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:146
 msgid "Already logged in."
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:139
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:268
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:276
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:140
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:269
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:277
 msgid "Login successful, redirecting..."
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:214
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:614
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:689
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/JwtController.php:221
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:621
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:696
 msgid "SSO login failed. See the firewall system log for details."
 msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/LogoutController.php:64
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:455
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:416
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:456
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:417
 msgid "Logging out..."
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:139
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:137
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/OidcController.php:140
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:138
 msgid "Redirecting to identity provider..."
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:385
-#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:425
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:386
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/Api/SamlController.php:426
 msgid "Logged out."
 msgstr ""
 
@@ -1360,16 +1360,16 @@ msgid ""
 "signed Destination/ACS match."
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/SSO/CaptivePortalAuthorizer.php:320
+#: src/opnsense/mvc/app/library/OPNsense/SSO/CaptivePortalAuthorizer.php:327
 #, php-format
 msgid "Continuing to %s"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/SSO/CaptivePortalAuthorizer.php:324
+#: src/opnsense/mvc/app/library/OPNsense/SSO/CaptivePortalAuthorizer.php:331
 msgid "Connected"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/SSO/CaptivePortalAuthorizer.php:326
+#: src/opnsense/mvc/app/library/OPNsense/SSO/CaptivePortalAuthorizer.php:333
 #, php-format
 msgid "Signed in as %s. You now have network access."
 msgstr ""
@@ -1406,11 +1406,11 @@ msgstr ""
 msgid "Continue to the identity provider"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/SSO/VpnAuthorizer.php:75
+#: src/opnsense/mvc/app/library/OPNsense/SSO/VpnAuthorizer.php:81
 msgid "VPN authorized"
 msgstr ""
 
-#: src/opnsense/mvc/app/library/OPNsense/SSO/VpnAuthorizer.php:77
+#: src/opnsense/mvc/app/library/OPNsense/SSO/VpnAuthorizer.php:83
 #, php-format
 msgid ""
 "Signed in as %s. You can close this window and return to your VPN client."
@@ -1731,4 +1731,44 @@ msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/SSO/settings.volt:82
 msgid "Edit web-auth profile"
+msgstr ""
+
+#: src/opnsense/www/js/widgets/Metadata/SSO.xml:9
+msgid "SSO"
+msgstr ""
+
+#: src/opnsense/www/js/widgets/Metadata/SSO.xml:10
+msgid "WebGUI sessions"
+msgstr ""
+
+#: src/opnsense/www/js/widgets/Metadata/SSO.xml:11
+msgid "VPN tunnels"
+msgstr ""
+
+#: src/opnsense/www/js/widgets/Metadata/SSO.xml:12
+msgid "Portal clients"
+msgstr ""
+
+#: src/opnsense/www/js/widgets/Metadata/SSO.xml:13
+msgid "Refused in the last 24 h"
+msgstr ""
+
+#: src/opnsense/www/js/widgets/Metadata/SSO.xml:14
+msgid "Revocations that found no tunnel"
+msgstr ""
+
+#: src/opnsense/www/js/widgets/Metadata/SSO.xml:15
+msgid "No refused login in the last 24 hours."
+msgstr ""
+
+#: src/opnsense/www/js/widgets/Metadata/SSO.xml:16
+msgid "Login refused"
+msgstr ""
+
+#: src/opnsense/www/js/widgets/Metadata/SSO.xml:17
+msgid "Rate limit reached"
+msgstr ""
+
+#: src/opnsense/www/js/widgets/Metadata/SSO.xml:18
+msgid "SCIM request refused"
 msgstr ""
