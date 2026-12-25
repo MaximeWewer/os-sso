@@ -521,7 +521,9 @@ case "$(vm "php /home/vagrant/os-sso/test/vagrant/dump_user.php $IDP_USER")" in
 check "a step-up is refused on a provider with nothing to elevate into" 400 \
     "$(vm "php /home/vagrant/os-sso/test/vagrant/set_authserver.php $PROVIDER sso_elevated_groups=" >/dev/null; \
        curl -sk -o /dev/null -w '%{http_code}' "$GUI/api/sso/oidc/login?provider=$PROVIDER&stepup=1")"
-vm "php /home/vagrant/os-sso/test/vagrant/set_authserver.php $PROVIDER sso_default_groups= sso_elevation_minutes=" >/dev/null
+# Back to the lab baseline (as case 5 leaves it): the next run's first cases need the
+# account in admins.
+vm "php /home/vagrant/os-sso/test/vagrant/set_authserver.php $PROVIDER sso_default_groups=admins sso_elevation_minutes=" >/dev/null
 
 # --- 11. service scoping --------------------------------------------------------
 # A provider narrowed to the portal must stop being a WebGUI door -- button and
