@@ -231,12 +231,47 @@ session. Nothing signs that request, so it relies on the IdP session id: the IdP
 `sid` (Keycloak: *Front-channel logout session required*), and an `iss` it sends must be
 the discovered issuer exactly. The page can be framed by the IdP's origin only.
 
-## API access (not SSO)
+## API access
 
-The OPNsense **API** keeps using its own key/secret credentials - os-sso does not turn an
-IdP token into API access, and cannot: API authentication is handled by core before any
-plugin sees the request, so bearer-token support would have to land in core, not here.
-What does work is the useful half: an account provisioned by SSO is a normal local
-account, so you can issue it an API key under *System ▸ Access ▸ Users* and the ACL
-applies the groups os-sso mapped. Its local *password* stays unusable - API keys are
-separate credentials, not the password.
+The OPNsense **API** only takes its own key and secret - core authenticates the request
+before any plugin sees it, so it never accepts a bearer token. Two ways to give it to
+something that signs in elsewhere:
+
+- **A key on an SSO account.** An account provisioned by SSO is a normal local account:
+  issue it an API key under *System ▸ Access ▸ Users*, and the ACL applies the groups
+  os-sso mapped. Its local *password* stays unusable - API keys are separate credentials.
+- **Token exchange (workload identity).** Rather than a long-lived key pasted into a
+  pipeline, a job trades the token its platform gives it for a key of its own that lives
+  a few minutes. Set it up on a **JWT forward-auth** server (issuer, audience, JWKS or key
+  of the platform; the trusted proxies can stay empty if it serves only this), tick
+  **API token exchange**, and write the **API rules**:
+
+  ```
+  repository=acme/infra & ref=refs/heads/main => ci-deploy; sub=system:serviceaccount:ops:backup => backup-api
+  ```
+
+  Rules are separated by `;`, conditions by `&` (all must hold), the first match wins, and
+  values are shell patterns (`*`, `?`) matched case-sensitively against the claim at that
+  (dotted) path. The job then calls:
+
+  ```sh
+  curl -s -d provider=github --data-urlencode "subject_token=$TOKEN" \
+      https://fw.example.org/api/sso/token/exchange
+  # {"api_key":"…","api_secret":"…","username":"ci-deploy","expires_in":900,"token_type":"opnsense-api-key"}
+  curl -s -u "$KEY:$SECRET" https://fw.example.org/api/core/firmware/status
+  ```
+
+  The key belongs to the account the rule names - its privileges are what the key can
+  do, so give each workload an account of its own, with only the privileges it needs.
+  The account must exist and be enabled; root is never handed out. The key is deleted by
+  the session sweeper when **API key lifetime** is up (15 minutes by default, a day at
+  most; up to 10 minutes late). Every key issued and deleted is in the audit log
+  (`api_key_issued`, `api_key_expired`); a refused exchange answers the same
+  `invalid_grant` whatever the reason, and logs the reason as a `login_failure` with
+  `protocol=api-exchange`.
+
+  For GitHub Actions: issuer `https://token.actions.githubusercontent.com`, JWKS
+  `https://token.actions.githubusercontent.com/.well-known/jwks`, an audience of your
+  choice (`core.getIDToken('<audience>')`, or the `audience` input of the job), and rules
+  on `repository`, `ref`, `environment` or `job_workflow_ref`. Turn **Single use** on if
+  each job mints a fresh token.
