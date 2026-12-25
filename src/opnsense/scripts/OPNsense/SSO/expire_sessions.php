@@ -25,6 +25,7 @@ require_once 'util.inc';
 use OPNsense\SSO\ApiKeyRecords;
 use OPNsense\SSO\CredentialExpiry;
 use OPNsense\SSO\Elevation;
+use OPNsense\SSO\IdpHealth;
 use OPNsense\SSO\InactiveAccounts;
 use OPNsense\SSO\SessionRegistry;
 use OPNsense\SSO\SessionRevalidator;
@@ -77,4 +78,14 @@ try {
     echo sprintf("reported %d expiring credential(s)\n", $warned);
 } catch (\Throwable $e) {
     \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso: credential expiry check failed: ' . $e->getMessage());
+}
+
+// Whether each IdP still answers: a change either way is one audit line, so the outage
+// is known before somebody needs to sign in. Last, as it is the step that can wait on
+// the network.
+try {
+    $health = IdpHealth::run();
+    echo sprintf("probed %d IdP(s): %d down\n", $health['probed'], $health['down']);
+} catch (\Throwable $e) {
+    \OPNsense\SSO\Syslog::write(LOG_ERR, 'os-sso: IdP reachability check failed: ' . $e->getMessage());
 }
