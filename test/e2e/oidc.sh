@@ -79,8 +79,14 @@ echo ">>> case 1b: the authorization response names its issuer (RFC 9207)"
 vm "rm -f /var/db/os-sso/ratelimit/*.json" >/dev/null
 check "a response naming another issuer is refused" 400 \
     "$(login "$W/jar-iss1" --callback-param iss=https://evil.example/realms/opnsense)"
-check "a response with its iss stripped is refused" 400 \
-    "$(login "$W/jar-iss2" --callback-param iss=)"
+if [ "$IDP" = keycloak ]; then
+    check "a response with its iss stripped is refused" 400 \
+        "$(login "$W/jar-iss2" --callback-param iss=)"
+else
+    # Authentik does not advertise authorization_response_iss_parameter_supported, so
+    # under RFC 9207 a response without iss is what it sends, and is accepted.
+    echo "  SKIP iss stripped: $IDP does not advertise iss in its responses"
+fi
 
 # --- 2. the authorization request ---------------------------------------------
 echo ">>> case 2: authorization request parameters"
