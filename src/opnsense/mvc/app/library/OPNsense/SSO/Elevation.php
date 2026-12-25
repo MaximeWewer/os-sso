@@ -100,10 +100,89 @@ final class Elevation
             }
             Config::getInstance()->save();
             foreach ($ended as [$username, $group]) {
-                AuditLog::event('elevation_ended', ['user' => $username, 'group' => $group, 'ip' => '']);
+                AuditLog::event('elevation_ended', [
+                    'user' => $username,
+                    'group' => $group,
+                    'cause' => 'expired',
+                    'ip' => '',
+                ]);
                 (new \OPNsense\Core\Backend())->configdpRun('auth user changed', [$username]);
             }
             return count($ended);
+        });
+    }
+
+    /**
+     * The providers a user can step up with: OIDC and SAML servers with elevated groups.
+     *
+     * @return array<int,array{name:string,type:string,groups:string[],minutes:int,url:string}>
+     */
+    public static function providers(): array
+    {
+        $out = [];
+        foreach ((Config::getInstance()->object()->system->authserver ?? []) as $server) {
+            $type = (string)$server->type;
+            $groups = array_keys(self::groups((string)($server->sso_elevated_groups ?? '')));
+            if (!in_array($type, ['oidc', 'saml'], true) || $groups === []) {
+                continue;
+            }
+            $minutes = (int)($server->sso_elevation_minutes ?? 0);
+            $out[] = [
+                'name' => (string)$server->name,
+                'type' => $type,
+                'groups' => $groups,
+                'minutes' => $minutes > 0 ? $minutes : StepUp::DEFAULT_MINUTES,
+                'url' => '/api/sso/' . $type . '/login?' . http_build_query([
+                    'provider' => (string)$server->name,
+                    'stepup' => '1',
+                    'url' => '/ui/sso/elevation',
+                ]),
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * The live elevations of one account, for its own page.
+     *
+     * @return array<int,array{group:string,until:int}>
+     */
+    public static function of(string $username, int $now): array
+    {
+        $node = (new LocalAccountWriter())->findByName($username);
+        $out = [];
+        foreach ($node === null ? [] : self::live($node, $now) as $group => $until) {
+            $out[] = ['group' => $group, 'until' => $until];
+        }
+        return $out;
+    }
+
+    /**
+     * End an account's elevations now, at its own request -- what "sudo -k" is to sudo.
+     *
+     * @return int elevations ended
+     */
+    public static function drop(string $username): int
+    {
+        return (int)ConfigLock::with(function () use ($username) {
+            Config::getInstance()->forceReload();
+            $root = Config::getInstance()->object();
+            $node = (new LocalAccountWriter())->findByName($username);
+            if ($node === null) {
+                return 0;
+            }
+            $ended = 0;
+            foreach (self::entries($node) as $group => $until) {
+                self::leave($root, (string)$node->uid, $group);
+                AccountStamps::remove($node, self::FIELD, $group . '|' . $until);
+                AuditLog::event('elevation_ended', ['user' => $username, 'group' => $group, 'cause' => 'user']);
+                $ended++;
+            }
+            if ($ended > 0) {
+                Config::getInstance()->save();
+                (new \OPNsense\Core\Backend())->configdpRun('auth user changed', [$username]);
+            }
+            return $ended;
         });
     }
 

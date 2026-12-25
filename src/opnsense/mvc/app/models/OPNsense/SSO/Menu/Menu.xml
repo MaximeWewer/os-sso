@@ -18,6 +18,8 @@
                             order="80" cssClass="fa fa-stethoscope fa-fw"/>
             <SSOLinks VisibleName="SSO Account Links" url="/ui/sso/links"
                       order="81" cssClass="fa fa-link fa-fw"/>
+            <SSOElevation VisibleName="SSO Elevation" url="/ui/sso/elevation"
+                          order="82" cssClass="fa fa-level-up fa-fw"/>
         </Access>
     </System>
 </menu>

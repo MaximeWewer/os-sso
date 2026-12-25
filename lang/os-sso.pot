@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: os-sso\n"
 "Report-Msgid-Bugs-To: https://github.com/MaximeWewer/os-sso/issues\n"
-"POT-Creation-Date: 2026-12-25 14:39+0100\n"
+"POT-Creation-Date: 2026-12-25 14:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -158,6 +158,11 @@ msgstr ""
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/DiagnosticsController.php:20
 #: src/opnsense/mvc/app/models/OPNsense/SSO/Menu/Menu.xml:17
 msgid "SSO Diagnostics"
+msgstr ""
+
+#: src/opnsense/mvc/app/controllers/OPNsense/SSO/ElevationController.php:17
+#: src/opnsense/mvc/app/models/OPNsense/SSO/Menu/Menu.xml:21
+msgid "SSO Elevation"
 msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/SSO/LinksController.php:17
@@ -1576,7 +1581,11 @@ msgstr ""
 msgid "System: Access: SSO account links"
 msgstr ""
 
-#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:43
+#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:40
+msgid "System: Access: SSO elevation"
+msgstr ""
+
+#: src/opnsense/mvc/app/models/OPNsense/SSO/ACL/ACL.xml:55
 msgid "Lobby: Logout"
 msgstr ""
 
@@ -1798,6 +1807,7 @@ msgid "User"
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:251
+#: src/opnsense/mvc/app/views/OPNsense/SSO/elevation.volt:80
 #: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:97
 #: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:109
 msgid "Provider"
@@ -1814,6 +1824,54 @@ msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/SSO/diagnostics.volt:254
 msgid "Expires"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/elevation.volt:32
+msgid "You hold no elevated group."
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/elevation.volt:40
+msgid "Step up"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/elevation.volt:43
+msgid "No provider has elevated groups."
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/elevation.volt:61
+msgid "Your elevation"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/elevation.volt:62
+msgid "Ends"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/elevation.volt:62
+msgid "Group"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/elevation.volt:69
+msgid "End elevation now"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/elevation.volt:78
+msgid "Step up with"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/elevation.volt:81
+msgid "Elevated groups"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/elevation.volt:82
+msgid "For"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/SSO/elevation.volt:90
+msgid ""
+"A step-up signs you in again at the provider, with the authentication it "
+"requires for elevation (usually MFA), and grants its elevated groups to your "
+"account for the time shown. Every session of your account holds them "
+"meanwhile."
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/SSO/links.volt:42

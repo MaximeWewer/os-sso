@@ -90,7 +90,7 @@ eq(1, Elevation::expire(time() + 61), 'ended once it has passed');
 $root = \OPNsense\Core\Config::getInstance()->object();
 eq([], Tree::members($root, 'admins'), 'out of the group');
 eq([], Elevation::live(Tree::user($root, 'alice'), 0), 'off the record');
-truthy(str_contains(implode("\n", $lines), 'event=elevation_ended user=alice group=admins'), 'and in the audit log');
+truthy(str_contains(implode("\n", $lines), 'event=elevation_ended user=alice group=admins cause=expired'), 'and in the audit log');
 AuditLog::$sink = null;
 
 T::group('StepUp: what a step-up login asks for, and who it elevates');

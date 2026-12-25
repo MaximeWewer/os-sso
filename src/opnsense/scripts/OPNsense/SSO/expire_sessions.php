@@ -22,6 +22,7 @@
 require_once 'config.inc';
 require_once 'util.inc';
 
+use OPNsense\SSO\Elevation;
 use OPNsense\SSO\SessionRegistry;
 use OPNsense\SSO\SessionRevalidator;
 
@@ -37,6 +38,13 @@ echo sprintf(
     $asked['revoked'],
     $asked['failed']
 );
+
+// Elevated groups held past their step-up's time.
+$lowered = Elevation::expire();
+if ($lowered > 0) {
+    syslog(LOG_NOTICE, sprintf('os-sso: ended %d elevation(s) past their time', $lowered));
+}
+echo sprintf("ended %d elevation(s)\n", $lowered);
 
 $killed = SessionRegistry::sweep();
 if ($killed > 0) {

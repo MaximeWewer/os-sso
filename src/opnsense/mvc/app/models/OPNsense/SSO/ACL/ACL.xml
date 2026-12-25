@@ -32,6 +32,18 @@
         </patterns>
     </page-system-sso-links>
     <!--
+      A user's own elevation: what they can step up with and ending it early. Grants
+      nothing by itself (a step-up still takes the provider's step-up authentication),
+      so it is NOT an escalation: give it to the group of users who may step up.
+    -->
+    <page-system-sso-elevation>
+        <name>System: Access: SSO elevation</name>
+        <patterns>
+            <pattern>ui/sso/elevation*</pattern>
+            <pattern>api/sso/elevation/*</pattern>
+        </patterns>
+    </page-system-sso-elevation>
+    <!--
       Menu.xml re-points Lobby > Logout to /api/sso/logout, and the menu only shows an
       item whose url one of the user's privileges matches. Core's page-system-login-logout
       covers index.php*, not this url, so without a privilege of its own the Logout item
