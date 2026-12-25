@@ -112,6 +112,31 @@ name their account, and a record left by a deleted one is ignored and dropped. O
 upgrade, an account recorded as created by SSO that has a local password is logged as
 one to check.
 
+### Unused accounts
+
+Without SCIM, nothing tells the firewall that a person left: the account an SSO login
+created stays in `config.xml` with its groups, and whatever hangs off it - API keys, a
+VPN client override - stays usable. Revalidation only reaches sessions that are open.
+**Disable accounts unused for** *N* days lets the scheduled sweeper disable the accounts
+nobody has signed in to through SSO for that long. The **SSO Account Links** page shows
+each account's last SSO login.
+
+It is narrow on purpose:
+
+- only accounts os-sso created at a login - never one created or linked by hand, one
+  with a local password, or a SCIM-provisioned one (there the directory decides);
+- an account bound to several providers only when every one of them sets a limit, and
+  the largest applies;
+- an account the sweeper finds no record for starts its clock then (the feature just
+  turned on, or the account was created on the other HA node);
+- nothing on a CARP backup, which takes no logins and would read everybody as unused.
+
+The account is disabled, not deleted, with the same mark as a deprovisioning: if the IdP
+still lets the person in, their next login enables it again. Each one is logged
+(`account_inactive_disabled`). The last-login record lives in `/var/db/os-sso`, not in
+`config.xml`: one revision per login would push the changes worth rolling back out of
+the configuration history.
+
 ## Groups
 
 An OPNsense group carrying **any ACL privilege** only ever gains members through an
