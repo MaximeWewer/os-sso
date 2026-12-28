@@ -23,8 +23,8 @@ class SsoJwt extends Local implements IAuthConnector
     public $ssoJwtPublicKey = null;
     // Common asymmetric algorithms supported out-of-the-box (the verifier rejects
     // symmetric HS*/none regardless). RS256 stays first: it is the default applied
-    // to JWKS keys lacking an "alg" and to a static PEM key. PS* is absent: php-jwt
-    // verifies it only with phpseclib, which is not shipped (JwkSet::UNVERIFIABLE).
+    // to JWKS keys lacking an "alg" and to a static PEM key. PS* is absent:
+    // the plugin does not support it (JwkSet::UNVERIFIABLE).
     public $ssoJwtAlgorithms = ['RS256', 'RS384', 'RS512', 'ES256', 'ES384', 'EdDSA'];
     public $ssoJwtClockSkew = 60;
     public $ssoJwtMaxAge = 0;

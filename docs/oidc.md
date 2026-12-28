@@ -53,8 +53,7 @@ it serves the public key derived from the private one and nothing else, so a rol
 needs no copy-paste.
 
 RSA-PSS (`PS256`/`PS384`/`PS512`) is not supported, neither for ID tokens nor for the
-client assertion: the JWT library verifies it only with phpseclib, which the plugin does
-not ship. An IdP that signs with it has to be switched to `RS256` (or an EC algorithm).
+client assertion. An IdP that signs with it has to be switched to `RS256` (or an EC algorithm).
 Mutual TLS follows RFC 8705 - an `mtls_endpoint_aliases` token
 endpoint is used automatically.
 

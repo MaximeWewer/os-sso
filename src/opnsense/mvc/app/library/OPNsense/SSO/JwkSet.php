@@ -52,9 +52,9 @@ final class JwkSet
     ];
 
     /**
-     * Listed by php-jwt, but verifiable only with phpseclib, which the package does not
-     * ship: a PS token reached JWT::decode() and failed there on a missing class, an
-     * error that named a library instead of the algorithm. Refused up front instead.
+     * RSA-PSS, which the plugin does not support by choice: php-jwt implements PS256
+     * only, through phpseclib (vendored for xmlseclibs), and IdPs offer RS256 or ES256.
+     * Refused up front, so that the error names the algorithm.
      */
     public const UNVERIFIABLE = ['PS256', 'PS384', 'PS512'];
 
