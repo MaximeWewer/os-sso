@@ -9,6 +9,11 @@
   },
   "config": {
     "vendor-dir": "vendor",
-    "optimize-autoloader": true
+    "optimize-autoloader": true,
+    "audit": {
+      "ignore": {
+        "PKSA-8t27-w1tz-x58n": "Not reachable: signatures are verified with the configured certificate, never with a key from the message. Remove once php-saml accepts xmlseclibs 5."
+      }
+    }
   }
 }
