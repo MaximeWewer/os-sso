@@ -349,7 +349,7 @@ N=$(pushes)
 python3 lib/fake_ha_peer.py --port "$HA_PORT" --user hauser --password "$HA_PASS" --out "$PEER_LOG" &
 PEER_PID=$!
 sleep 1
-check "the sweeper's retry pushes what stayed pending" pushed "$(vm "configctl sso ha_sync" | tail -1)"
+check "the sweeper's retry pushes what stayed pending" pushed "$(vm "configctl sso ha_sync" | grep . | tail -1)"
 check "the peer has the account enabled again" "0 True OPNsense,system:group,user" "$(last_push scim.bob)"
 
 echo ">>> case 9d: no push when users and groups are not synchronised"
