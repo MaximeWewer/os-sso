@@ -173,6 +173,18 @@ throws(
 throws(fn() => $users()->create(['userName' => 'human']), 'own password', 'a password account is not adopted');
 throws(fn() => $users()->create(['userName' => '']), 'userName is required', 'userName is required');
 throws(fn() => $users()->create(['userName' => 'bad/name']), 'not a valid local', 'the username is validated');
+$status = function (callable $call): int {
+    try {
+        $call();
+    } catch (\OPNsense\SSO\Scim\ScimError $e) {
+        return $e->status();
+    }
+    return 0;
+};
+eq(400, $status(fn() => $users()->create(['userName' => 'bad/name'])), 'and refused with a status a directory does not retry');
+eq(400, $status(fn() => $users()->patch('2100', [['op' => 'replace', 'path' => 'userName', 'value' => 'bad/name']])), 'on a rename too');
+eq(409, $status(fn() => $users()->create(['userName' => 'daemon'])), 'a system account name is a conflict');
+eq('eve@corp.example', $users()->create(['userName' => 'eve@corp.example'])['userName'], 'an email address is a username');
 
 // Re-creating a user is how several directories reactivate one they deactivated, so a
 // POST that adopts an account has to apply "active" like any other statement of the

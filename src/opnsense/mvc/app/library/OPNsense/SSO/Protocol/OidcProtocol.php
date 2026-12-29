@@ -1752,6 +1752,7 @@ final class OidcProtocol implements ProtocolInterface
         $id->username = self::scalarClaim(ClaimPath::get($claims, $this->usernameClaim));
         $id->email = self::scalarClaim($claims['email'] ?? '');
         $id->emailVerified = filter_var($claims['email_verified'] ?? false, FILTER_VALIDATE_BOOL);
+        $id->usernameUnverified = $this->usernameClaim === 'email' && !$id->emailVerified;
         $id->displayName = self::scalarClaim($claims['name'] ?? '');
         $id->groups = ClaimPath::groups($claims, $this->groupsClaim);
         $id->raw = $claims;

@@ -246,18 +246,21 @@ final class LocalAccountWriter
      * carrying control characters or newlines would forge syslog/audit lines, and
      * leading/trailing whitespace or interior runs invite homoglyph collisions
      * with existing accounts. Allowed: letters, digits, '.', '-', '_', and single
-     * interior spaces; 1-64 chars; no edge whitespace.
+     * interior spaces; 1-64 chars; no edge whitespace. Or an email address in the form
+     * core's own user model takes (UsernameField), which is what Entra ID, Okta and
+     * Google call their users.
      */
     public function assertValidUsername(string $username): void
     {
-        if (
-            $username !== trim($username)
-            || strlen($username) > 64
-            || !preg_match('/^[A-Za-z0-9._-]+( [A-Za-z0-9._-]+)*$/', $username)
-        ) {
+        $valid = str_contains($username, '@')
+            ? strlen($username) <= 254
+                && preg_match('/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/D', $username)
+            : strlen($username) <= 64
+                && preg_match('/^[A-Za-z0-9._-]+( [A-Za-z0-9._-]+)*$/D', $username);
+        if (!$valid) {
             throw new \RuntimeException(
                 "SSO: '" . preg_replace('/[^\x20-\x7e]/', '', $username) . "' is not a valid local " .
-                "account name (allowed: letters, digits, '.', '-', '_', single interior spaces; 1-64 chars)"
+                "account name (allowed: letters, digits, '.', '-', '_', single interior spaces, 1-64 chars; or an email address)"
             );
         }
     }

@@ -14,7 +14,7 @@ $writer = new LocalAccountWriter();
 
 T::group('LocalAccountWriter: username validation');
 
-foreach (['alice', 'a.b_c-d', 'A1', 'first last', str_repeat('x', 64)] as $ok) {
+foreach (['alice', 'a.b_c-d', 'A1', 'first last', str_repeat('x', 64), 'alice@corp.example', 'a.b+c%d@sub.corp.example'] as $ok) {
     nothrow(fn() => $writer->assertValidUsername($ok), 'accepts ' . json_encode($ok));
 }
 foreach ([
@@ -27,7 +27,12 @@ foreach ([
     'al<ice' => 'angle bracket',
     "al\nice" => 'newline',
     "al\0ice" => 'NUL',
-    'root@example' => 'at sign',
+    'root@example' => 'an address without a domain',
+    'a@b@corp.example' => 'two at signs',
+    'a b@corp.example' => 'a space in an address',
+    "alice@corp.example\n" => 'an address and a newline',
+    "alice\n" => 'a trailing newline',
+    str_repeat('x', 250) . '@corp.example' => 'an address too long',
     'utilisateur' . chr(233) => 'non-ASCII byte',
     str_repeat('x', 65) => 'too long',
 ] as $bad => $why) {

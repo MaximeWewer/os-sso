@@ -30,6 +30,10 @@ try {
 }
 truthy($threw, 'an empty session id is refused before configd');
 
+Backend::$calls = [];
+VpnAuthorizer::authorize('abc123', 'a.b+c@corp.example', '203.0.113.7', 'Corp IdP');
+eq('a.b+c@corp.example', Backend::$calls[0][1][3], 'an email username reaches the username check whole');
+
 T::group('configd: every sso action is called with the parameters its definition takes');
 
 // configd refuses a call whose argument count differs from the action's "parameters:"

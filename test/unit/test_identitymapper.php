@@ -66,6 +66,25 @@ eq(
 );
 eq('kc|sub-alice', AccountStamps::value(Tree::user($root, 'alice'), 'sso_subject'), 'and gets stamped for next time');
 
+T::group('IdentityMapper: an email address as the username');
+
+$root = Tree::build([['name' => 'alice@corp.example', 'uid' => '2100', 'scrambled_password' => '1']]);
+eq(
+    'alice@corp.example',
+    mapper()->resolve(identity(['subject' => 'sub-alice', 'username' => 'alice@corp.example']), false, []),
+    'finds the account of that name (Entra ID, Okta, Google)'
+);
+$typed = identity(['subject' => 'sub-mallory', 'username' => 'bob@corp.example', 'email' => 'bob@corp.example']);
+$typed->usernameUnverified = true;
+$root = Tree::build([['name' => 'bob@corp.example', 'uid' => '2101', 'scrambled_password' => '1']]);
+throws(fn() => mapper()->resolve($typed, false, []), 'email_verified', 'an unverified one does not find it');
+$root = Tree::build([]);
+throws(fn() => mapper()->resolve($typed, true, []), 'email_verified', 'nor names a new account');
+$root = Tree::build([
+    ['name' => 'bob@corp.example', 'uid' => '2101', 'scrambled_password' => '1', 'sso_subject' => 'kc|sub-mallory'],
+]);
+eq('bob@corp.example', mapper()->resolve($typed, false, []), 'but an account already linked is found by its subject');
+
 T::group('IdentityMapper: an account bound to another subject is refused');
 
 // The takeover the audit found: subject B presents the username of the account already

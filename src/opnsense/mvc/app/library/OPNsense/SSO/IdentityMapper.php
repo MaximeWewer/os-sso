@@ -79,6 +79,14 @@ final class IdentityMapper
         //    Neither may take over an account bound to a different subject.
         if ($node === null && $identity->username !== '') {
             $this->accounts->assertValidUsername($identity->username);
+            // The same condition the email match below has always had: an address the
+            // IdP lets its users type proves nothing about whose account it names.
+            if ($identity->usernameUnverified) {
+                throw new \RuntimeException(
+                    "SSO: the username claim is 'email' and the IdP does not assert it as verified " .
+                    '(email_verified); refusing to match or create an account by it'
+                );
+            }
             $byName = $this->accounts->findByName($identity->username);
             if ($byName !== null) {
                 // Refuse only when the match is a real human-owned account, i.e. one

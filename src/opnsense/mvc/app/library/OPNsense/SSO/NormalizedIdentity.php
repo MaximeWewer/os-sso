@@ -29,6 +29,12 @@ final class NormalizedIdentity
     /** @var bool whether the IdP asserts the email is verified (OIDC email_verified) */
     public bool $emailVerified = false;
 
+    /**
+     * @var bool the username IS the email address, and the IdP does not vouch for it: a
+     *           value the user may have typed, which must not find or name an account
+     */
+    public bool $usernameUnverified = false;
+
     /** @var string human display name if asserted */
     public string $displayName = '';
 

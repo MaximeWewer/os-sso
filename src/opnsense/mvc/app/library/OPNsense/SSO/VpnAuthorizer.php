@@ -84,7 +84,7 @@ final class VpnAuthorizer
         // the username the client asked for -- and refuse the two differing when the
         // operator enabled that. Reduced to the local-account charset: this crosses
         // configd into a positional shell argument.
-        $user = preg_replace('/[^A-Za-z0-9._\- ]/', '', $username);
+        $user = preg_replace('/[^A-Za-z0-9._%+@\- ]/', '', $username);
         $out = trim((string)(new Backend())->configdpRun(
             'sso vpn_verdict',
             [$sid, '1', $ip, $user, self::providerSum($provider)]

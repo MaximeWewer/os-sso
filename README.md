@@ -127,7 +127,7 @@ redirect/ACS URL to register at the other end.
 
 Then mind three fields: **Applies to** (OIDC/SAML; empty = all three doors),
 **Required groups** (empty lets in every account the IdP authenticates) and **Username
-claim** (must be immutable - `preferred_username`, not `email`). The rest of the options,
+claim** (must be immutable - `preferred_username` where there is one). The rest of the options,
 with what each one decides: [docs/configuration.md](docs/configuration.md).
 
 Check the result under **System ▸ Access ▸ SSO Diagnostics**: the URLs to register, the

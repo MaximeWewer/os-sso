@@ -103,7 +103,7 @@ final class ScimUsers
             if ($userName === '') {
                 throw ScimError::badRequest('userName is required', 'invalidValue');
             }
-            $this->accounts->assertValidUsername($userName);
+            $this->assertUserName($userName);
 
             $externalId = trim((string)($payload['externalId'] ?? ''));
             $ref = $this->ref($externalId);
@@ -533,6 +533,24 @@ final class ScimUsers
     }
 
     /**
+     * Refuse a userName no account here can carry with an answer the directory can act
+     * on: anything else reaches it as a 500, which it takes for an outage and retries.
+     */
+    private function assertUserName(string $userName): void
+    {
+        try {
+            $this->accounts->assertValidUsername($userName);
+        } catch (\RuntimeException $e) {
+            throw ScimError::badRequest($e->getMessage(), 'invalidValue');
+        }
+        try {
+            $this->accounts->assertNotSystemName($userName);
+        } catch (\RuntimeException $e) {
+            throw ScimError::conflict("'" . $userName . "' is a system account name");
+        }
+    }
+
+    /**
      * Renaming is allowed but never onto an account that already exists: the username
      * is what the login path falls back to when the subject does not match, so a
      * collision here would hand one person another person's account.
@@ -543,14 +561,9 @@ final class ScimUsers
         if ($userName === '' || $userName === (string)$node->name) {
             return false;
         }
-        $this->accounts->assertValidUsername($userName);
+        $this->assertUserName($userName);
         if ($this->accounts->findByName($userName) !== null) {
             throw ScimError::conflict("a user named '" . $userName . "' already exists");
-        }
-        try {
-            $this->accounts->assertNotSystemName($userName);
-        } catch (\RuntimeException $e) {
-            throw ScimError::conflict("'" . $userName . "' is a system account name");
         }
         $previous = (string)$node->name;
         $changed = $this->accounts->setField($node, 'name', $userName);
