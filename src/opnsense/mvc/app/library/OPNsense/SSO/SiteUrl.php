@@ -64,7 +64,6 @@ final class SiteUrl
         return $scheme . '://' . self::ownName($system);
     }
 
-    /** Is $name one of the names this firewall answers to? */
     /**
      * True when $host is a name this firewall answers to: its hostname (bare or
      * qualified), a WebGUI alternate hostname, or its own address.
@@ -78,6 +77,7 @@ final class SiteUrl
         return self::isOwnName(Config::getInstance()->object()->system ?? null, $host);
     }
 
+    /** Is $name one of the names this firewall answers to? */
     private static function isOwnName($system, string $name): bool
     {
         foreach (self::ownNames($system) as $known) {

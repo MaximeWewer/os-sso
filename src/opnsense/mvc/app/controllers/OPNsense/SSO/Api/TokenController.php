@@ -82,7 +82,6 @@ class TokenController extends ApiControllerBase
         }
     }
 
-    /** The form or JSON body, bounded. */
     /**
      * The token to trade: the one in the request, or else -- behind the provider's trusted
      * proxy -- the one the proxy put in its header. That second case is how a person
@@ -116,6 +115,7 @@ class TokenController extends ApiControllerBase
         return $value;
     }
 
+    /** The form or JSON body, bounded. */
     private function input(): array
     {
         if (!empty($_POST)) {

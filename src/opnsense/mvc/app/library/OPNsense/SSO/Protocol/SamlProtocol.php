@@ -84,15 +84,13 @@ final class SamlProtocol implements ProtocolInterface
     /**
      * Build the AuthnRequest and record its in-flight state.
      *
-     * @return array{binding:string,url:string,html:string} binding "redirect" (send
-     *         the browser to url) or "post" (render html, a self-submitting form --
-     *         some IdPs only accept the request over HTTP-POST)
-     */
-    /**
      * @param string $browserBinding SHA-256 of the value of the cookie the caller sets
      *        in this browser (bindingCookie()); '' to bind nothing (plain-HTTP GUI)
      * @param string $stepUp a step-up: the account that started it, '*' when nobody
      *        was signed in; '' for an ordinary login (StepUp)
+     * @return array{binding:string,url:string,html:string} binding "redirect" (send
+     *         the browser to url) or "post" (render html, a self-submitting form --
+     *         some IdPs only accept the request over HTTP-POST)
      */
     public function beginLogin(
         string $returnUrl,

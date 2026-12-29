@@ -113,8 +113,11 @@ token or a signed userinfo response declaring another kind (`logout+jwt`, `at+jw
 `dpop+jwt`, `secevent+jwt`) is refused, and a back-channel logout token may declare only
 `logout+jwt` or the generic `JWT`. A token without `typ` is accepted, as most IdPs send.
 
-**Deliberately absent.** **Refresh tokens** would be an offline credential for calls
-os-sso never makes; and an **encrypted ID token or userinfo response** (JWE) is a
+**Refresh tokens** serve one purpose: [revalidating open
+sessions](security.md#revalidation-with-the-idp-oidc). Without *Revalidate sessions every*,
+none is kept.
+
+**Deliberately absent.** An **encrypted ID token or userinfo response** (JWE) is a
 decryption key to hold for something that already travels inside TLS to a back-channel
 endpoint.
 

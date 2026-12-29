@@ -63,7 +63,7 @@ final class ScimSchema
                 'id' => 'Group',
                 'name' => 'Group',
                 'endpoint' => '/Groups',
-                'description' => 'OPNsense group; membership only, groups are not created over SCIM',
+                'description' => 'OPNsense group; membership only, unless the provider may create groups',
                 'schema' => 'urn:ietf:params:scim:schemas:core:2.0:Group',
                 'meta' => ['resourceType' => 'ResourceType', 'location' => $base . '/ResourceTypes/Group'],
             ],

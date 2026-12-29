@@ -108,7 +108,6 @@ final class VpnAuthorizer
         return implode("\n", array_values(array_unique(array_filter($names, fn($n) => $n !== ''))));
     }
 
-    /** Minimal "close this window" page shown to the VPN client's browser. */
     /**
      * The provider as the hook script hashes it: vpn.conf holds the name with single
      * quotes dropped (the template quotes it with them).
@@ -118,6 +117,7 @@ final class VpnAuthorizer
         return hash('sha256', str_replace("'", '', $provider));
     }
 
+    /** Minimal "close this window" page shown to the VPN client's browser. */
     public static function donePage(string $username): string
     {
         $u = htmlspecialchars($username, ENT_QUOTES);

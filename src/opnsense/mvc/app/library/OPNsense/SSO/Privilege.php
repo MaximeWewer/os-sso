@@ -22,15 +22,6 @@ use OPNsense\Core\Config;
 final class Privilege
 {
     /**
-     * Privileges that amount to owning the firewall.
-     *
-     * Not an exhaustive list of dangerous pages -- it is the set from which everything
-     * else can be granted. page-all is unrestricted access, user-shell-access is a shell,
-     * and page-system-usermanager lets its holder put themselves in any group, including
-     * the ones this list protects. Restoring config.xml can grant any of those privileges
-     * and is therefore equivalent to already holding them.
-     */
-    /**
      * Privileges that hand over the firewall, whatever else a holder is limited to.
      *
      * OPNsense 26.7 marks these itself (<authority>unrestricted</authority> in the ACL
