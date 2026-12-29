@@ -238,6 +238,12 @@ reconciled.
 > addressing or revocation, and clients intentionally send a throwaway value. Both names
 > are logged on the firewall when that compatibility mode is used.
 
+**Strict User/CN Matching** on the OpenVPN instance is honoured: the client certificate's
+common name has to be the account that signs in, and the username the client sent. Leave
+it off and a certificate only proves that the device was given one: anyone who can sign in
+may use it. On a manually wired instance, add `strict-cn=1` (or `strict-cn=2` to ignore
+case) after the profile name.
+
 A revocation (back-channel logout, SCIM deactivation, the diagnostics page) kills the
 tunnel by the username the client sent and by its certificate's common name, since
 OpenVPN knows it by one or the other depending on `username-as-common-name`. When neither

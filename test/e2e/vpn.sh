@@ -189,6 +189,28 @@ SID9=$(defer 'Zoé Müller, IT' "$W/pending10" "$W/control10")
 [ "$(cat "$W/v10")" = "ok Zoé Müller, IT" ] && ok "the username rule and the verdict see it whole" \
     || ko "verdict said '$(cat "$W/v10")'"
 
+echo ">>> case 14b: strict User/CN matching binds the certificate to the account"
+set_enforce 0
+P=$(sed -n "s/^DEFAULT_PROFILE='\(.*\)'$/\1/p" "$CONF")
+strict() { # <1|2> <certificate CN> <username sent> <account that signs in>: the verdict, or the hook's refusal
+    : > "$W/pending11"; : > "$W/control11"
+    env IV_SSO=webauth username="$3" common_name="$2" auth_pending_file="$W/pending11" \
+        auth_control_file="$W/control11" untrusted_ip=203.0.113.7 sh "$HOOK" "$P" "strict-cn=$1" /creds 2>&1
+    [ $? = 2 ] || return 0
+    "$VERDICT" "$(sed -n 's/.*&vpn=//p' "$W/pending11")" 1 203.0.113.7 "$4" "$PSUM" 2>&1
+}
+is() { case "$2" in $1) ok "$3" ;; *) ko "$3: '$2'" ;; esac; }
+is 'ok*' "$(strict 1 real.alice real.alice real.alice)" "one's own certificate passes"
+is 'certificate mismatch' "$(strict 1 real.alice '' real.bob)" "another account's certificate is refused"
+[ "$(cat "$W/control11")" = "0" ] && ok "with a deny in the control file" || ko "control file holds '$(cat "$W/control11")'"
+is 'certificate mismatch' "$(strict 1 real.alice real.alice real.bob)" "even under the certificate's username"
+is '*does not match certificate*' "$(strict 1 real.alice real.bob real.bob)" "a username other than the certificate's never reaches the browser"
+is '*no certificate name*' "$(strict 1 '' real.bob real.bob)" "no certificate at all is refused"
+is 'certificate mismatch' "$(strict 1 Real.Alice '' real.alice)" "case counts"
+is 'ok*' "$(strict 2 Real.Alice real.alice real.alice)" "unless the instance ignores it"
+is '*invalid argument*' "$(strict 3 real.alice real.alice real.alice)" "an unknown value is refused"
+set_enforce 1
+
 echo ">>> case 15: a revocation drops a real tunnel, whatever its name"
 # An OpenVPN of its own, with a management socket where core puts the instances' ones and
 # a login anything passes: what is under test is only the kill, through configd.

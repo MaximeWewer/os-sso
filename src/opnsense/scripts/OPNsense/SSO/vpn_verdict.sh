@@ -46,6 +46,7 @@ CLAIMED_USER=$(sed -n 3p "$WORK")   # empty for a session started before the upg
 PROFILE=$(sed -n 4p "$WORK")        # likewise
 PROVIDER_SUM=$(sed -n 5p "$WORK" | tr -cd 'a-f0-9')   # likewise
 CERT_CN=$(sed -n 6p "$WORK" | LC_ALL=C tr -cd '\40-\176\200-\377')   # likewise
+STRICT_CN=$(sed -n 7p "$WORK" | tr -cd '0-2')   # likewise
 rm -f "$WORK"   # single use
 
 # The username rule belongs to the profile that deferred this attempt. A session file
@@ -104,6 +105,21 @@ if [ "$ENFORCE_USERNAME" = "1" ] && \
         "vpn: refused username binding, client='$CLAIMED_USER' authenticated='$AUTH_USER'"
     echo "username mismatch"
     exit 1
+fi
+# "Strict User/CN Matching" on the instance: the certificate has to be the account's.
+if [ "${STRICT_CN:-0}" != "0" ]; then
+    WANT=$CERT_CN; GOT=$AUTH_USER
+    if [ "$STRICT_CN" = "2" ]; then
+        WANT=$(printf '%s' "$WANT" | LC_ALL=C tr 'A-Z' 'a-z')
+        GOT=$(printf '%s' "$GOT" | LC_ALL=C tr 'A-Z' 'a-z')
+    fi
+    if [ -z "$GOT" ] || [ "$WANT" != "$GOT" ]; then
+        printf '0' > "$CONTROL"
+        logger -t os-sso -p auth.warning \
+            "vpn: refused certificate of '$CERT_CN' for '$AUTH_USER' (strict User/CN matching)"
+        echo "certificate mismatch"
+        exit 1
+    fi
 fi
 if [ -n "$CLAIMED_USER" ] && [ "$CLAIMED_USER" != "$AUTH_USER" ]; then
     logger -t os-sso -p auth.notice \

@@ -125,7 +125,10 @@ final class OpenVpnIntegration
             }
 
             if (isset($desired[$uuid])) {
-                $flags[] = self::hookDirective($desired[$uuid]);
+                $flags[] = self::hookDirective(
+                    $desired[$uuid],
+                    (string)($instance->strictusercn ?? ''),
+                );
                 $flags[] = self::OPTIONAL_DIRECTIVE;
             }
             $flags = array_values(array_unique($flags));
@@ -145,9 +148,14 @@ final class OpenVpnIntegration
     }
 
 
-    private static function hookDirective(string $profile): string
+    /**
+     * The instance's own "Strict User/CN Matching" travels as an argument: core only
+     * enforces it in the verifier it generates, which the hook takes the place of.
+     */
+    private static function hookDirective(string $profile, string $strictCn): string
     {
-        return sprintf('auth-user-pass-verify "%s %s" via-file', self::HOOK, $profile);
+        $strict = in_array($strictCn, ['1', '2'], true) ? ' strict-cn=' . $strictCn : '';
+        return sprintf('auth-user-pass-verify "%s %s%s" via-file', self::HOOK, $profile, $strict);
     }
 
 
@@ -169,7 +177,7 @@ final class OpenVpnIntegration
     private static function isOwnedHook(string $flag): bool
     {
         $path = preg_quote(self::HOOK, '~');
-        return preg_match('~^auth-user-pass-verify "' . $path . '(?: [A-Za-z0-9_]{1,32})?" via-file$~D', $flag) === 1;
+        return preg_match('~^auth-user-pass-verify "' . $path . '(?: [A-Za-z0-9_]{1,32}(?: strict-cn=[12])?)?" via-file$~D', $flag) === 1;
     }
 
 

@@ -108,6 +108,24 @@ eq('staff', $result['instances'][VPN_UUID_B]['profile'], 'the second selected in
 eq(3, count(vpnFlags($tree, VPN_UUID_A)), 'the first selected instance receives the managed directives');
 eq(3, count(vpnFlags($tree, VPN_UUID_B)), 'the second selected instance receives the managed directives');
 
+T::group('OpenVpnIntegration: strict User/CN matching follows the instance');
+
+$tree = vpnTree([vpnProfile('staff')], [vpnInstance(VPN_UUID_A) + ['strictusercn' => '2']]);
+OpenVpnIntegration::reconcile($tree);
+eq(
+	'auth-user-pass-verify "' . OpenVpnIntegration::HOOK . ' staff strict-cn=2" via-file',
+	vpnFlags($tree, VPN_UUID_A)[1],
+	'the hook is told, since it replaces the verifier core enforces it in',
+);
+falsy(OpenVpnIntegration::reconcile($tree)['changed'], 'and the directive is recognised as ours');
+$tree->OPNsense->OpenVPN->Instances->Instance->strictusercn = '0';
+OpenVpnIntegration::reconcile($tree);
+eq(
+	['float', 'auth-user-pass-verify "' . OpenVpnIntegration::HOOK . ' staff" via-file', 'auth-user-pass-optional'],
+	vpnFlags($tree, VPN_UUID_A),
+	'turning it off replaces the directive rather than adding one',
+);
+
 T::group('OpenVpnIntegration: moving and disabling profiles');
 
 $owned = 'auth-user-pass-verify "' . OpenVpnIntegration::HOOK . ' staff" via-file,auth-user-pass-optional';

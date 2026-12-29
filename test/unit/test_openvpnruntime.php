@@ -14,6 +14,14 @@ $runtimeB = '22222222-2222-4222-8222-222222222222';
 $validRuntime = 'auth-user-pass-verify "' . OpenVpnIntegration::HOOK . ' staff" via-file'
     . "\nauth-user-pass-optional\n";
 truthy(OpenVpnRuntime::configurationValid($validRuntime, 'staff'), 'the generated managed configuration is accepted');
+truthy(
+    OpenVpnRuntime::configurationValid(str_replace(' staff"', ' staff strict-cn=1"', $validRuntime), 'staff'),
+    'with strict User/CN matching as well: a saved option does not restart the instance'
+);
+falsy(
+    OpenVpnRuntime::configurationValid(str_replace(' staff"', ' staff strict-cn=0"', $validRuntime), 'staff'),
+    'but not with an argument os-sso does not write'
+);
 falsy(OpenVpnRuntime::configurationValid($validRuntime, 'other'), 'another profile is not the expected verifier');
 falsy(
     OpenVpnRuntime::configurationValid($validRuntime . "auth-user-pass-verify /other via-env\n", 'staff'),

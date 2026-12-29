@@ -38,6 +38,15 @@ if [ -z "$PROFILE" ]; then
     exit 1
 fi
 
+# The instance's "Strict User/CN Matching": 1, or 2 to ignore case. Core enforces it in
+# the verifier this script replaces, so it is ours to enforce.
+STRICT_CN=0
+case "${2:-}" in
+    strict-cn=1) STRICT_CN=1 ;;
+    strict-cn=2) STRICT_CN=2 ;;
+    strict-cn=*) echo "os-sso vpn: invalid argument '$2' (strict-cn=1|2)" >&2; exit 1 ;;
+esac
+
 # Resolve PROFILE_<name>_* into the plain names the rest of the script uses. eval
 # rather than ${!var}: this is /bin/sh, and the name has already been reduced to
 # letters, digits and underscores above.
@@ -84,6 +93,23 @@ CLAIMED_USER=$(printf '%s' "${username:-}" | LC_ALL=C tr -cd '\40-\176\200-\377'
 if [ "$ENFORCE_USERNAME" = "1" ] && [ -z "$CLAIMED_USER" ]; then
     echo "os-sso vpn: username binding is enabled but the client sent no username" >&2
     exit 1
+fi
+
+# Here on the name the client asked for, before anyone is sent through a browser; the
+# verdict checks the account that signs in, which is the one that counts.
+CERT_CN=$(printf '%s' "${common_name:-}" | LC_ALL=C tr -cd '\40-\176\200-\377')
+fold() {
+    if [ "$STRICT_CN" = "2" ]; then printf '%s' "$1" | LC_ALL=C tr 'A-Z' 'a-z'; else printf '%s' "$1"; fi
+}
+if [ "$STRICT_CN" != "0" ]; then
+    if [ -z "$CERT_CN" ]; then
+        echo "os-sso vpn: strict User/CN matching is on but the client has no certificate name" >&2
+        exit 1
+    fi
+    if [ -n "$CLAIMED_USER" ] && [ "$(fold "$CLAIMED_USER")" != "$(fold "$CERT_CN")" ]; then
+        echo "os-sso vpn: username '$CLAIMED_USER' does not match certificate '$CERT_CN'" >&2
+        exit 1
+    fi
 fi
 
 # The client must advertise web-auth SSO capability, else there is no browser to
@@ -171,7 +197,8 @@ fi
     printf '%s\n' "$(sha256_of "$PROVIDER")"
     # And the certificate's common name. Without username-as-common-name it is the name
     # OpenVPN knows the tunnel by, so a revocation has to be able to kill it by it.
-    printf '%s\n' "$(printf '%s' "${common_name:-}" | LC_ALL=C tr -cd '\40-\176\200-\377')"
+    printf '%s\n' "$CERT_CN"
+    printf '%s\n' "$STRICT_CN"
 } > "$STATE_DIR/$SID"
 chmod 600 "$STATE_DIR/$SID" || { rm -f "$STATE_DIR/$SID"; echo "os-sso vpn: cannot secure session file" >&2; exit 1; }
 

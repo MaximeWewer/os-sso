@@ -102,7 +102,12 @@ final class OpenVpnRuntime
         return ['restarted' => $restarted, 'errors' => $errors];
     }
 
-    /** Exactly the expected verifier for this profile, plus auth-user-pass-optional. */
+    /**
+     * Exactly the expected verifier for this profile, plus auth-user-pass-optional.
+     *
+     * Whichever strict-cn it carries: that one follows the instance's own option, which
+     * like any other takes effect on Apply -- not by a restart when the form is saved.
+     */
     public static function configurationValid(string|false $configuration, string $profile): bool
     {
         if ($configuration === false) {
@@ -114,6 +119,7 @@ final class OpenVpnRuntime
             static fn(string $line): bool => preg_match('/^(?:--)?auth-user-pass-verify(?:\s|$)/', $line) === 1
         ));
         $expected = sprintf('auth-user-pass-verify "%s %s" via-file', OpenVpnIntegration::HOOK, $profile);
+        $verifiers = preg_replace('/ strict-cn=[12](?=" via-file$)/D', '', $verifiers);
         return $verifiers === [$expected] && in_array('auth-user-pass-optional', $lines, true);
     }
 }
