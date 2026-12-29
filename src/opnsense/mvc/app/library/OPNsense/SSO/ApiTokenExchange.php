@@ -150,13 +150,21 @@ final class ApiTokenExchange
                 preg_replace('/[^\x20-\x7e]/', '', $identity->subject)
             ));
         }
-        $node = (new LocalAccountWriter())->findByName($username);
+        $accounts = new LocalAccountWriter();
+        $node = $accounts->findByName($username);
         if ($node === null) {
             throw new \RuntimeException(sprintf("SSO: the API rule names '%s', which does not exist", $username));
         }
         if ((string)$node->uid === '0') {
             // root's key is the firewall: never handed out by a rule.
             throw new \RuntimeException('SSO: an API rule may not name root');
+        }
+        if ($accounts->sharesUid($node)) {
+            // The key would act with the other account's groups (GHSA-wvvw-f723-h7ph).
+            throw new \RuntimeException(sprintf(
+                "SSO: the API rule names '%s', which shares its uid with another local account",
+                $username
+            ));
         }
         LocalAccount::assertUsable($node);
 

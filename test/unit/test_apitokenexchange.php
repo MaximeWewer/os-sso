@@ -41,10 +41,12 @@ $root = Tree::build([
     ['name' => 'ci-deploy', 'uid' => '2200'],
     ['name' => 'root', 'uid' => '0'],
     ['name' => 'old-bot', 'uid' => '2201', 'disabled' => '1'],
+    ['name' => 'twin', 'uid' => '2202'],
+    ['name' => 'admin-twin', 'uid' => '2202'],
 ]);
 $auth = new stdClass();
 $auth->ssoApiExchange = true;
-$auth->ssoApiUsers = 'repository=acme/infra => ci-deploy; repository=acme/root => root; repository=acme/old => old-bot; repository=acme/ghost => ghost';
+$auth->ssoApiUsers = 'repository=acme/infra => ci-deploy; repository=acme/root => root; repository=acme/old => old-bot; repository=acme/ghost => ghost; repository=acme/twin => twin';
 $auth->ssoApiKeyMinutes = 0;
 $minted = [];
 $exchange = new ApiTokenExchange(function (string $user, string $provider, int $expires) use (&$minted, $root) {
@@ -74,6 +76,7 @@ throws(fn() => $exchange->exchange($auth, 'github', $token('acme/web'), ''), 'no
 throws(fn() => $exchange->exchange($auth, 'github', $token('acme/root'), ''), 'may not name root', 'root is never handed out');
 throws(fn() => $exchange->exchange($auth, 'github', $token('acme/old'), ''), 'disabled', 'nor a disabled account');
 throws(fn() => $exchange->exchange($auth, 'github', $token('acme/ghost'), ''), 'does not exist', 'nor one that does not exist');
+throws(fn() => $exchange->exchange($auth, 'github', $token('acme/twin'), ''), 'shares its uid', 'nor one whose uid is another account\'s too');
 $auth->ssoRequiredGroups = ['deployers'];
 throws(fn() => $exchange->exchange($auth, 'github', $token('acme/infra'), ''), 'none of the groups required', 'nor one outside the provider\'s required groups, whatever the rules say');
 $member = $token('acme/infra');
