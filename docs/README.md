@@ -12,4 +12,5 @@
 | [SCIM 2.0](scim.md) | Endpoints, filters, the four absolute refusals, optional group creation |
 | [Diagnostics](diagnostics.md) | The URLs to register, live IdP tests, open sessions |
 | [Security model](security.md) | Sessions, account binding, groups, protocols, revocation |
+| [Threat model](threat-model.md) | Who is trusted, who attacks, what is left over, the settings that follow |
 | [Development](development.md) | Test lab, translations |

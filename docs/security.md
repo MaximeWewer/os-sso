@@ -1,7 +1,8 @@
 # Security model
 
 What os-sso refuses, and why. The [unit suite](../test/README.md) covers exactly this:
-every case is a refusal - the part an end-to-end run never reaches.
+every case is a refusal - the part an end-to-end run never reaches. What is trusted, and the
+risks that remain, are in the [threat model](threat-model.md).
 
 ## Sessions
 
