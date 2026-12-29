@@ -42,6 +42,26 @@ final class Elevation
     }
 
     /**
+     * Every group some provider marks as elevated.
+     *
+     * A group is elevated for all of them: an account can be reached through several, and
+     * the one that says nothing about the step-up would grant for good, with no MFA, what
+     * the other grants for minutes.
+     *
+     * @return array<string,bool> lower-cased group name => true
+     */
+    public static function everywhere(): array
+    {
+        $out = [];
+        foreach (Config::getInstance()->object()->system->authserver ?? [] as $server) {
+            if (in_array((string)$server->type, ['oidc', 'saml'], true)) {
+                $out += self::groups((string)($server->sso_elevated_groups ?? ''));
+            }
+        }
+        return $out;
+    }
+
+    /**
      * The elevations an account holds that have not ended yet.
      *
      * @return array<string,int> lower-cased group name => when it ends
@@ -178,12 +198,7 @@ final class Elevation
     public static function standing(): array
     {
         $root = Config::getInstance()->object();
-        $elevated = [];
-        foreach ($root->system->authserver ?? [] as $server) {
-            if (in_array((string)$server->type, ['oidc', 'saml'], true)) {
-                $elevated += self::groups((string)($server->sso_elevated_groups ?? ''));
-            }
-        }
+        $elevated = self::everywhere();
         $out = [];
         foreach ($elevated === [] ? [] : ($root->system->group ?? []) as $group) {
             $name = strtolower((string)$group->name);

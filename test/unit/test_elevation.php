@@ -115,6 +115,41 @@ $server->addChild('name', 'kc');
 $server->addChild('sso_elevated_groups', 'Admins');
 eq([['group' => 'admins', 'accounts' => ['alice']]], Elevation::standing(), 'the SSO account, not the elevated one nor the local one');
 
+T::group('Elevation: a group elevated on one provider is elevated for all');
+
+$twoProviders = function (string $members = '', array $stamps = []): SimpleXMLElement {
+    $root = elevTree($members, $stamps);
+    $server = $root->system->addChild('authserver');
+    $server->addChild('type', 'oidc');
+    $server->addChild('name', 'kc');
+    $server->addChild('sso_elevated_groups', 'Admins');
+    return $root;
+};
+$other = new stdClass(); // maps the same group and says nothing about a step-up
+$other->ssoGroupMap = 'idp-admins:admins,idp-staff:staff';
+$root = $twoProviders();
+$user = Tree::user($root, 'alice');
+StepUp::mapper($other, false, time())->sync($user, elevIdentity(['idp-admins', 'idp-staff']), []);
+eq([[], ['2100']], [Tree::members($root, 'admins'), Tree::members($root, 'staff')], 'the second provider does not grant it for good');
+$other->ssoElevatedGroups = 'staff';
+StepUp::mapper($other, true, time())->sync($user, elevIdentity(['idp-admins']), []);
+eq([], Tree::members($root, 'admins'), 'nor by a step-up of its own, which is into other groups');
+$root = $twoProviders('2100', ['sso_groups' => 'admins']);
+StepUp::mapper($other, false, time())->sync(Tree::user($root, 'alice'), elevIdentity(['idp-admins']), []);
+eq([], Tree::members($root, 'admins'), 'and it takes back what it had granted');
+$root = $twoProviders('2100', ['sso_elevated' => 'admins|' . $until]);
+StepUp::mapper($other, false, time())->sync(Tree::user($root, 'alice'), elevIdentity([]), []);
+eq(['2100'], Tree::members($root, 'admins'), 'but leaves an elevation that is running');
+
+$root = $twoProviders('', ['scim_ref' => 'kc|a']);
+$root->system->authserver->sso_elevated_groups = 'staff';
+$scim = new \OPNsense\SSO\Scim\ScimGroups('kc', 'https://fw/api/sso/scim');
+throws(
+    fn() => $scim->patch('2001', [['op' => 'add', 'path' => 'members', 'value' => [['value' => '2100']]]]),
+    'step-up',
+    'and a directory does not fill it over SCIM, ACL-bearing or not'
+);
+
 T::group('Elevation: the sweeper ends it');
 
 $lines = [];

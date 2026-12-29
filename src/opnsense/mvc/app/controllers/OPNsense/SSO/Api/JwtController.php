@@ -13,7 +13,6 @@ use OPNsense\SSO\AuditLog;
 use OPNsense\SSO\NormalizedIdentity;
 use OPNsense\SSO\AccessPolicy;
 use OPNsense\SSO\IdentityMapper;
-use OPNsense\SSO\GroupMapper;
 use OPNsense\SSO\NavigationGuard;
 use OPNsense\SSO\SessionEstablisher;
 use OPNsense\SSO\SignedInLogin;
@@ -24,6 +23,7 @@ use OPNsense\SSO\ServiceScope;
 use OPNsense\SSO\SourceGate;
 use OPNsense\SSO\FaviconProxy;
 use OPNsense\SSO\Protocol\JwtProtocol;
+use OPNsense\SSO\StepUp;
 
 /**
  * JWT forward-auth endpoint. A trusted upstream proxy authenticates the user and
@@ -115,10 +115,7 @@ class JwtController extends ApiControllerBase
             AccessPolicy::assert((array)$auth->ssoRequiredGroups, $identity, (bool)$auth->ssoDeprovision);
 
             $username = (new IdentityMapper(
-                new GroupMapper(
-                    GroupMapper::parseMap((string)$auth->ssoGroupMap),
-                    (bool)$auth->ssoGroupSync
-                ),
+                StepUp::mapper($auth, false, time()), // never a step-up, but bound by the others'
                 strictBinding: (bool)$auth->ssoStrictBinding
             ))->resolve(
                 $identity,

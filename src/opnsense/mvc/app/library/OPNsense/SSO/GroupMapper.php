@@ -50,25 +50,32 @@ final class GroupMapper
     /** the account a step-up was started by: no other is elevated ('' = whichever) */
     private string $elevateFor;
 
+    /** @var array<string,bool> the ones among them this provider's step-up grants */
+    private array $elevatable;
+
     /**
      * @param array<string,string> $explicitMap optional idp->opnsense name map
      * @param bool $reconcile opt-in strict group sync (deprovision on login)
      * @param array<string,bool> $elevated groups held only after a step-up (Elevation::groups)
      * @param int $elevateUntil a step-up login: when its elevation ends; 0 for an ordinary one
      * @param string $elevateFor the account the step-up was started by, '' for any
+     * @param array<string,bool>|null $elevatable the elevated groups a step-up here grants,
+     *        the others being another provider's; all of them when null
      */
     public function __construct(
         array $explicitMap = [],
         bool $reconcile = false,
         array $elevated = [],
         int $elevateUntil = 0,
-        string $elevateFor = ''
+        string $elevateFor = '',
+        ?array $elevatable = null
     ) {
         $this->explicitMap = array_change_key_case($explicitMap, CASE_LOWER);
         $this->reconcile = $reconcile;
         $this->elevated = $elevated;
         $this->elevateUntil = $elevateUntil;
         $this->elevateFor = $elevateFor;
+        $this->elevatable = $elevatable ?? $elevated;
     }
 
     /**
@@ -194,6 +201,7 @@ final class GroupMapper
     ): bool {
         $groupName = strtolower((string)$group->name);
         $elevating = $this->elevateUntil > 0
+            && isset($this->elevatable[$groupName])
             && ($this->elevateFor === '' || $this->elevateFor === (string)$userNode->name);
         // The 1:1 gate holds for a step-up too: past it, this is an ordinary login.
         $allowed = isset($targets[$groupName])
@@ -207,6 +215,13 @@ final class GroupMapper
                 return false;
             }
             return Elevation::grant($userNode, $groupName, $this->elevateUntil) || $added;
+        }
+        if ($allowed && !isset($this->elevatable[$groupName]) && !isset($live[$groupName])) {
+            \OPNsense\SSO\Syslog::write(LOG_NOTICE, sprintf(
+                "os-sso: not granting '%s' to %s: another provider grants it by step-up only",
+                (string)$group->name,
+                (string)$userNode->name
+            ));
         }
         if (isset($previous[$groupName]) && !isset($live[$groupName])) {
             return $this->removeMember($group, $uid);

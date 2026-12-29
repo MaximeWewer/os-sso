@@ -69,12 +69,14 @@ final class StepUp
      */
     public static function mapper(object $auth, bool $stepUp, int $now, string $startedBy = ''): GroupMapper
     {
+        $own = Elevation::groups((string)($auth->ssoElevatedGroups ?? ''));
         return new GroupMapper(
             GroupMapper::parseMap((string)($auth->ssoGroupMap ?? '')),
             (bool)($auth->ssoGroupSync ?? false),
-            Elevation::groups((string)($auth->ssoElevatedGroups ?? '')),
+            $own + Elevation::everywhere(),
             $stepUp ? self::until($auth, $now) : 0,
-            $stepUp ? $startedBy : ''
+            $stepUp ? $startedBy : '',
+            $own
         );
     }
 

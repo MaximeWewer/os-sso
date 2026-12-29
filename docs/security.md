@@ -183,6 +183,9 @@ before it waits on any IdP), and so does the account's next login.
   It grants nothing by itself.
 - The elevated group still has to come from the **Group mapping** or the **Default
   groups**: elevation decides *when*, not *which*.
+- A group elevated on one provider is elevated for all of them, JWT forward-auth and SCIM
+  included: a provider that maps it without listing it does not grant it, and takes back
+  what it had granted before. Only the providers that list it can step up into it.
 - A step-up elevates the account that started it: if the IdP signs in someone else,
   the login is refused and nobody is elevated. Started from the login page, it elevates
   whoever signs in.

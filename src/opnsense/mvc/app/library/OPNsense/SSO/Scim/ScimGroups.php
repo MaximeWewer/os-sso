@@ -10,6 +10,7 @@ namespace OPNsense\SSO\Scim;
 use OPNsense\SSO\AuditLog;
 use OPNsense\Core\Config;
 use OPNsense\SSO\ConfigLock;
+use OPNsense\SSO\Elevation;
 use OPNsense\SSO\GroupMembers;
 use OPNsense\SSO\LocalAccountWriter;
 use OPNsense\SSO\Privilege;
@@ -280,6 +281,12 @@ final class ScimGroups
         if (!Privilege::acceptsImplicitDirectoryMembership($group)) {
             throw new ScimError(403, sprintf(
                 "'%s' carries firewall ACL privileges; its membership is not managed over SCIM",
+                (string)$group->name
+            ));
+        }
+        if (isset(Elevation::everywhere()[strtolower((string)$group->name)])) {
+            throw new ScimError(403, sprintf(
+                "'%s' is only granted by a step-up login; its membership is not managed over SCIM",
                 (string)$group->name
             ));
         }
