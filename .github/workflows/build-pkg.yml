@@ -257,6 +257,14 @@ jobs:
             echo ""
           } > release_notes.md
 
+          # What an administrator must know, written by hand: the lists below are short.
+          if [ -f "docs/releases/${VERSION}.md" ]; then
+            cat "docs/releases/${VERSION}.md" >> release_notes.md
+            echo "" >> release_notes.md
+          else
+            echo "::warning::no docs/releases/${VERSION}.md: the notes list only the last commits"
+          fi
+
           if [ -n "${PREVIOUS_TAG}" ]; then
             echo "### Commits" >> release_notes.md
             echo "" >> release_notes.md

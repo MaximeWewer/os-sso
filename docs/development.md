@@ -32,3 +32,9 @@ wrap. The XML files' text - form labels and help, menu entries, ACL names, model
 validation messages and options - is translated by the WebGUI at display time;
 `tools/xml-strings.py` stages it for `xgettext` the way opnsense/lang's collector does for
 core. CI fails when the committed template is missing a string.
+
+## Release notes
+
+Before tagging `v<version>`, write `docs/releases/<version>.md`: what to check before
+upgrading, the security fixes and the new features. The release workflow puts it at the top
+of the GitHub release, above the last five commits and pull requests.
