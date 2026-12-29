@@ -31,15 +31,24 @@ use OPNsense\SSO\Protocol\OidcProtocol;
 final class SessionRevalidator
 {
     /**
+     * Seconds a run may lose to one provider's failures before it leaves that provider's
+     * other sessions for the next. An IdP that hangs costs a timeout per question, and
+     * the sweeper has more to do after this, every ten minutes.
+     */
+    private const MAX_LOST = 5;
+
+    /**
      * @param callable|null $serverFor fn(string $provider): ?array{object, object} the
      *        auth server and a protocol with refresh(), null for one that does not
      *        revalidate (gone, not OIDC); the configured servers when null
+     * @param callable|null $clock fn(): float, for how long an answer took
      * @return array{asked:int,revoked:int,failed:int}
      */
-    public static function run(?callable $serverFor = null, ?int $now = null): array
+    public static function run(?callable $serverFor = null, ?int $now = null, ?callable $clock = null): array
     {
         $now ??= time();
         $serverFor ??= [self::class, 'server'];
+        $clock ??= static fn(): float => microtime(true);
         $stats = ['asked' => 0, 'revoked' => 0, 'failed' => 0];
 
         // One run at a time: a rotated refresh token used twice reads to the IdP as a
@@ -55,6 +64,7 @@ final class SessionRevalidator
 
         $servers = [];
         $failures = [];
+        $lost = [];
         try {
             foreach (SessionRegistry::refreshable() as $id => $entry) {
                 $provider = (string)($entry['provider'] ?? '');
@@ -70,13 +80,20 @@ final class SessionRevalidator
                 if ($every <= 0 || $now - (int)($refresh['checked'] ?? 0) < $every) {
                     continue;
                 }
+                if (($lost[$provider] ?? 0) >= self::MAX_LOST) {
+                    self::failure($failures, $provider, $failures[$provider][1]);
+                    $stats['failed']++;
+                    continue;
+                }
                 $stats['asked']++;
+                $started = $clock();
                 $cause = self::ask($auth, $protocol, $id, $entry, $refresh, $now, $failures);
                 if ($cause === null) {
                     continue;
                 }
                 if ($cause === 'failed') {
                     $stats['failed']++;
+                    $lost[$provider] = ($lost[$provider] ?? 0) + $clock() - $started;
                 } elseif (SessionRegistry::destroyById($id, $cause) > 0) {
                     $stats['revoked']++;
                 }

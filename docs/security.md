@@ -33,6 +33,9 @@ once the interval has passed (so at a 10-minute granularity).
 | an identity holding none of the **Required groups** | ends: `cause=idp_access_lost` |
 | nothing (down, unreachable, `invalid_client`), or no identity or groups because its userinfo or Graph endpoint failed | carries on, `revalidation_failed` in the audit log, asked again next run |
 
+One that hangs is given up on for the rest of the run after a few seconds, so that it does
+not hold up the sweeper: its remaining sessions are counted in that event.
+
 An IdP outage never logs anyone out: those are the moments an administrator needs the
 firewall. A *login* at such a moment is refused when the provider has **Required groups**,
 but it does not count as a refusal of the account: nothing is disabled, and strict group

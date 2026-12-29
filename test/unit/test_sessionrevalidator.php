@@ -104,6 +104,25 @@ truthy(str_contains(implode("\n", $events), 'event=revalidation_failed provider=
 eq('rt-again', array_values(SessionRegistry::refreshable())[0]['refresh']['token'] ?? '', 'with the rotated token kept');
 eq(1, SessionRevalidator::run(fn() => [$auth, $fake], $later + 1303)['failed'], 'and asked again on the next sweep');
 
+SessionRegistry::destroyAll();
+foreach (['alice', 'bob', 'carol'] as $user) {
+    grantWithRefresh($user);
+}
+$events = [];
+$ticks = 0.0;
+$hanging = new FakeRefresher(function () use (&$ticks) {
+    $ticks += 8;
+    throw new RuntimeException('timed out');
+});
+$clock = function () use (&$ticks) {
+    return $ticks;
+};
+eq(['asked' => 1, 'revoked' => 0, 'failed' => 3], SessionRevalidator::run(fn() => [$auth, $hanging], $later, $clock), 'an IdP that hangs is asked once in a run, not once per session');
+truthy(str_contains(implode("\n", $events), 'provider=kc sessions=3'), 'and every session it left unanswered is counted');
+eq(3, count(SessionRegistry::listActive()), 'none of them ended');
+$quick = new FakeRefresher(fn() => throw new RuntimeException('HTTP 503'));
+eq(3, SessionRevalidator::run(fn() => [$auth, $quick], $later, $clock)['asked'], 'a quick failure costs nothing: the others are still asked');
+
 $cases = [
     'idp_revoked' => fn() => throw new OidcErrorResponse('refused', 'invalid_grant'),
     'idp_access_lost' => fn() => ['refresh_token' => 'rt3', 'identity' => refreshId('sub-alice', ['guests'])],
