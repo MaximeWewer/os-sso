@@ -102,6 +102,9 @@ and install it:
 pkg add os-sso-devel-*-FreeBSD-14.pkg   # pick the file matching your ABI
 ```
 
+On OPNsense 26.7, update the firewall before installing: the `pkg` it was first released with
+crashes on the package ([details](docs/install.md#from-a-release)).
+
 Reload the WebGUI (or reboot). The new server types appear under
 **System ▸ Access ▸ Servers**. Full requirements and a source build:
 [docs/install.md](docs/install.md).

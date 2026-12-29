@@ -12,6 +12,12 @@
 
 ## From a release
 
+**On OPNsense 26.7, update the firewall first** (**System ▸ Firmware**). The `pkg` that 26.7
+was first released with (`pkg -v` says 2.3.1) crashes on the FreeBSD 15 package: `pkg add` ends with
+`Segmentation fault`, and the plugin's files are there but the package is not installed.
+If that happened, update OPNsense and run the same `pkg add` again. OPNsense 25.7 and
+26.1 are not affected.
+
 Each release ships one package per FreeBSD ABI. Download the one matching your firewall's
 base from the [Releases](../../../releases) page - check it with `pkg config ABI`
 (e.g. `FreeBSD:14:amd64` → the `…-FreeBSD-14.pkg`), then install:
