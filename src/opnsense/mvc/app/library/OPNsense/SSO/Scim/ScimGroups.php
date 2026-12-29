@@ -490,21 +490,32 @@ final class ScimGroups
         return $name;
     }
 
-    /** First free gid from 2000, as core's GidField picks it, and past a legacy nextgid. */
+    /**
+     * A gid nothing points at: above every group, every setting that names a group by its
+     * gid, and system/nextgid, which remembers the ones handed out here.
+     *
+     * Never the lowest free one, as core's GidField picks: deleting a group leaves its gid
+     * in the captive-portal zone, VPN server or IPsec setting that required it, and the
+     * directory would then decide who that lets in.
+     */
     private function nextGid(\SimpleXMLElement $cnf): int
     {
-        $used = [];
+        $next = max(2000, (int)($cnf->system->nextgid ?? 0));
         foreach ($this->groups() as $group) {
-            $used[(int)$group->gid] = true;
+            $next = max($next, (int)$group->gid + 1);
         }
-        $gid = 2000;
-        while (isset($used[$gid])) {
-            $gid++;
+        $references = $cnf->xpath('//authEnforceGroup | //local_group | /opnsense/OPNsense/Swanctl//groups') ?: [];
+        foreach ($references as $reference) {
+            foreach (explode(',', (string)$reference) as $gid) {
+                $next = max($next, (int)$gid + 1); // a name, in an old setting, reads as 0
+            }
         }
-        if (isset($cnf->system->nextgid) && (int)$cnf->system->nextgid <= $gid) {
-            $cnf->system->nextgid = (string)($gid + 1);
+        if ($next > 65532) {
+            // FreeBSD keeps 65533 (nogroup) and 65534 (nobody).
+            throw new \RuntimeException('SSO: no unused gid left below 65533 for a new group');
         }
-        return $gid;
+        $cnf->system->nextgid = (string)($next + 1);
+        return $next;
     }
 
     /**

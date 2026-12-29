@@ -373,7 +373,7 @@ throws(fn() => $groups()->delete('2000'), 'not created', 'nor deleted');
 
 $made = $creator()->create(['displayName' => 'VPN Users', 'members' => [['value' => '2100'], ['value' => '2102']]]);
 eq('VPN Users', $made['displayName'] ?? null, 'the directory keeps the name it gave');
-eq('2001', $made['id'] ?? null, 'with the first free gid from 2000');
+eq('2001', $made['id'] ?? null, 'with a gid above every group');
 $node = null;
 foreach ($root->system->group as $g) {
     if ((string)$g->gid === '2001') {
@@ -411,6 +411,16 @@ unset($node->priv);
 nothrow(fn() => $creator()->delete('2001'), 'without one, its creator deletes it');
 throws(fn() => $creator()->get('2001'), 'not found', 'and it is gone');
 eq(0, count($root->OPNsense->SSO->scimgroups->group ?? []), 'with its record');
+
+T::group('ScimGroups: a new group never takes over a deleted one\'s gid');
+
+$root = Tree::build([], [['name' => 'admins', 'gid' => '1999'], ['name' => 'staff', 'gid' => '2003']]);
+eq('2004', $creator()->create(['displayName' => 'one'])['id'], 'the gaps below stay empty');
+$creator()->delete('2004');
+eq('2005', $creator()->create(['displayName' => 'two'])['id'], 'nor is one freed just now handed out again');
+$root = Tree::build([], [['name' => 'admins', 'gid' => '1999']]);
+$root->addChild('OPNsense')->addChild('captiveportal')->addChild('zones')->addChild('zone')->addChild('authEnforceGroup', '2007');
+eq('2008', $creator()->create(['displayName' => 'three'])['id'], 'nor one a captive-portal zone still requires');
 
 T::group('ScimFilter: what a directory may ask for');
 
