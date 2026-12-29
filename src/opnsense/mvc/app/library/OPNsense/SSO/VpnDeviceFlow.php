@@ -34,8 +34,18 @@ final class VpnDeviceFlow
     /** Consecutive errors (network, IdP down) after which the poller gives up. */
     private const MAX_ERRORS = 5;
 
+    /**
+     * Seconds the IdP gets to hand out a code. OpenVPN waits for the hook, and serves
+     * nobody else meanwhile; it reads the challenge when the hook returns, so this part
+     * cannot be left to the detached poller.
+     */
+    private const START_TIME = 3;
+
+    /** Seconds a provider that let that time pass is not asked again, for the same reason. */
+    private const HOLD = 60;
+
     private string $dir;
-    /** @var callable fn(string $provider): object (startDeviceAuthorization, pollDeviceAuthorization) */
+    /** @var callable fn(string $provider): object (limitTotalTime, startDeviceAuthorization, pollDeviceAuthorization) */
     private $protocolFor;
     /** @var callable fn(string $sid, string $provider, NormalizedIdentity $id, string $clientIp): void */
     private $grant;
@@ -75,7 +85,7 @@ final class VpnDeviceFlow
         if (!is_file($this->dir . '/' . $sid)) {
             throw new \RuntimeException('unknown VPN session');
         }
-        $code = ($this->protocolFor)($provider)->startDeviceAuthorization();
+        $code = $this->requestCode($provider);
         $state = [
             'provider' => $provider,
             'device_code' => $code['device_code'],
@@ -102,6 +112,38 @@ final class VpnDeviceFlow
             );
         }
         return self::oneLine($text);
+    }
+
+    /**
+     * The device code, or a refusal within START_TIME -- and at once for HOLD seconds
+     * after the IdP was too slow, or every client that retries would stall the server.
+     */
+    private function requestCode(string $provider): array
+    {
+        $hold = $this->dir . '/hold-' . hash('sha256', $provider);
+        $since = is_file($hold) ? ($this->now)() - (int)@file_get_contents($hold) : self::HOLD;
+        if ($since >= 0 && $since < self::HOLD) {
+            throw new \RuntimeException(sprintf(
+                'the IdP did not answer in time %d s ago; not asking it again before %d s',
+                $since,
+                self::HOLD
+            ));
+        }
+        $started = ($this->now)();
+        $protocol = ($this->protocolFor)($provider);
+        $protocol->limitTotalTime(self::START_TIME);
+        try {
+            $code = $protocol->startDeviceAuthorization();
+        } catch (\Throwable $e) {
+            // A refusal that came quickly held nobody up: the next client may try.
+            if (($this->now)() - $started >= self::START_TIME - 1) {
+                @file_put_contents($hold, (string)($this->now)(), LOCK_EX);
+                @chmod($hold, 0600);
+            }
+            throw $e;
+        }
+        @unlink($hold);
+        return $code;
     }
 
     /**

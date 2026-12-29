@@ -207,7 +207,9 @@ if [ "$METHOD" = "device" ]; then
     # leave a detached poller to write the verdict once the user has answered at the
     # IdP. The text asks for no response (no R flag): approving at the IdP is the answer.
     FLOW=/usr/local/opnsense/scripts/OPNsense/SSO/device_flow.php
-    if ! CHALLENGE=$(/usr/local/bin/php "$FLOW" start "$SID" "$PROVIDER" "$TIMEOUT"); then
+    # OpenVPN serves nobody while this runs: start gives the IdP 3 seconds, and timeout(1)
+    # is there for whatever that does not cover.
+    if ! CHALLENGE=$(timeout 6 /usr/local/bin/php "$FLOW" start "$SID" "$PROVIDER" "$TIMEOUT"); then
         rm -f "$STATE_DIR/$SID"
         echo "os-sso vpn: could not start a device authorization at '$PROVIDER'" >&2
         exit 1

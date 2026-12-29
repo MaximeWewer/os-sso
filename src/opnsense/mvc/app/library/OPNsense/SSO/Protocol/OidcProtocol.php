@@ -73,6 +73,8 @@ final class OidcProtocol implements ProtocolInterface
     private ClientAuth $clientAuth;
     /** follow an Entra ID group-overage claim to Microsoft Graph */
     private bool $graphOverage;
+    /** when the time given to all of this instance's requests is up (null = no such limit) */
+    private ?float $deadline = null;
     /** push the authorization request to the IdP instead of sending it through the browser */
     private bool $usePar;
     /** send the authorization request as a signed request object (JAR, RFC 9101) */
@@ -1813,13 +1815,14 @@ final class OidcProtocol implements ProtocolInterface
         if (self::$transport !== null) {
             return (self::$transport)($url, $postBody, $headers);
         }
+        $timeout = $this->requestTimeout();
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_CONNECTTIMEOUT => self::HTTP_TIMEOUT,
-            CURLOPT_TIMEOUT => self::HTTP_TIMEOUT,
+            CURLOPT_CONNECTTIMEOUT_MS => $timeout,
+            CURLOPT_TIMEOUT_MS => $timeout,
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_BUFFERSIZE => 16384,
@@ -1851,6 +1854,29 @@ final class OidcProtocol implements ProtocolInterface
             throw new \RuntimeException('OIDC: HTTP request failed: ' . $err);
         }
         return [$httpCode, $responseHeaders, (string)$resp];
+    }
+
+    /**
+     * Give every request this instance still makes this many seconds between them, on
+     * top of the limit each one has: for a caller that somebody is waiting behind.
+     */
+    public function limitTotalTime(int $seconds): void
+    {
+        $this->deadline = microtime(true) + $seconds;
+    }
+
+    /** Milliseconds the next request may take. */
+    private function requestTimeout(): int
+    {
+        $limit = self::HTTP_TIMEOUT * 1000;
+        if ($this->deadline === null) {
+            return $limit;
+        }
+        $left = (int)(($this->deadline - microtime(true)) * 1000);
+        if ($left <= 0) {
+            throw new \RuntimeException('OIDC: the IdP took too long to answer');
+        }
+        return min($limit, $left);
     }
 
     private function randomToken(int $bytes = 32): string

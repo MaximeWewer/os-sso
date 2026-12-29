@@ -17,9 +17,22 @@ final class FakeDeviceIdp
 {
     public array $answers = [];
     public int $polled = 0;
+    public int $started = 0;
+    public int $budget = 0;
+    /** @var ?callable what asking for a code does instead of answering */
+    public $failing = null;
+
+    public function limitTotalTime(int $seconds): void
+    {
+        $this->budget = $seconds;
+    }
 
     public function startDeviceAuthorization(): array
     {
+        $this->started++;
+        if ($this->failing !== null) {
+            ($this->failing)();
+        }
         return [
             'device_code' => 'dc-1', 'user_code' => 'WDJB-MJHT', 'verification_uri' => 'https://idp.test/device',
             'verification_uri_complete' => 'https://idp.test/device?user_code=WDJB-MJHT', 'expires_in' => 600, 'interval' => 5,
@@ -127,6 +140,28 @@ unlink("$dir/$sid");
 $denied = [];
 falsy($flow->poll($sid), 'a session OpenVPN gave up on (swept)');
 eq([], $denied, 'has nothing left to answer');
+
+T::group('VPN device flow: an IdP that hangs does not hold OpenVPN');
+
+$session();
+$idp->started = 0;
+$idp->failing = function () {
+    throw new RuntimeException('connection refused');
+};
+throws(fn() => $flow->start($sid, 'kc', 180), 'connection refused', 'a quick failure');
+throws(fn() => $flow->start($sid, 'kc', 180), 'connection refused', 'is tried again by the next client');
+eq([2, 3], [$idp->started, $idp->budget], 'each with 3 seconds in all');
+$idp->failing = function () use (&$clock) {
+    $clock += 3;
+    throw new RuntimeException('timed out');
+};
+throws(fn() => $flow->start($sid, 'kc', 180), 'timed out', 'one that used up its time');
+throws(fn() => $flow->start($sid, 'kc', 180), 'not asking it again', 'is not waited for again');
+eq(3, $idp->started, 'nor even asked');
+$idp->failing = null;
+nothrow(fn() => $flow->start($sid, 'other', 180), 'another provider is not concerned');
+$clock += 60;
+nothrow(fn() => $flow->start($sid, 'kc', 180), 'and after a minute it is asked again');
 
 AuditLog::$sink = null;
 array_map('unlink', glob("$dir/*") ?: []);

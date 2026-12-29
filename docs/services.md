@@ -173,6 +173,10 @@ client that advertises `webauth` keeps the browser path even when the profile of
 device flow; one that advertises neither is refused. Refusals are in the audit log as
 `login_failure` with `protocol=oidc-device`.
 
+OpenVPN serves nobody else while the firewall asks for the code, so the IdP has 3 seconds
+to answer. One that does not is not asked again for a minute: device-flow logins at it are
+refused at once meanwhile, and everybody else's traffic is left alone.
+
 **A code can be passed on.** Whoever starts a connection gets a genuine link to your IdP,
 and can send it to somebody else: if that person approves, the sender's tunnel comes up
 under their name. Nothing on the firewall can tell the two apart - this is how the device
