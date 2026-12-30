@@ -35,7 +35,7 @@ refused? See [Troubleshooting](troubleshooting.md).
 | Page                             | What you find                                               |
 |----------------------------------|-------------------------------------------------------------|
 | [API keys from your IdP](api.md) | Short-lived keys for scripts, CI and people, with workflows |
-| [Automation](automation.md)      | SSO servers and VPN profiles from Ansible                   |
+| [Automation](automation.md)      | The firewall, SSO servers and VPN profiles from Ansible     |
 
 ## Operate
 

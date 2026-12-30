@@ -16,7 +16,8 @@ flowchart LR
 | A CI pipeline                   | GitHub Actions, GitLab          | [Blocklist from Git](#publish-a-blocklist-from-github-actions) |
 | A person behind an access proxy | Teleport, oauth2-proxy          | [Through a proxy](#get-a-key-through-an-access-proxy)          |
 
-To manage SSO servers and VPN profiles by API, see [Automation](automation.md).
+To run Ansible with these keys, or to manage SSO servers and VPN profiles by API, see
+[Automation](automation.md).
 
 ## Set it up
 

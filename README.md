@@ -39,20 +39,21 @@ pkg add os-sso-devel-*-FreeBSD-14.pkg   # the matching file from the Releases pa
 
 ## What it does
 
-| You want to                                                    | Use                                                                                                |
-|----------------------------------------------------------------|----------------------------------------------------------------------------------------------------|
-| Send each user to the right IdP from their e-mail address      | [E-mail box](docs/webgui.md#set-up-the-e-mail-box)                                                 |
-| Give guests portal access for 2 hours, contractors on weekdays | [Portal time by group](docs/captive-portal.md#limit-time-and-access-hours)                         |
-| Open a VPN tunnel after a browser login with MFA               | [OpenVPN web-auth](docs/openvpn.md)                                                                |
-| Connect a headless VPN client                                  | [Device flow](docs/openvpn.md#clients-without-a-browser-device-flow)                               |
-| Call the OPNsense API from CI with a key that lives 15 minutes | [API access](docs/api.md)                                                                          |
-| Manage SSO servers and VPN profiles from Ansible               | [Servers API](docs/automation.md#sso-servers), [profiles API](docs/automation.md#openvpn-profiles) |
-| Disable an account the moment the IdP does                     | [SCIM](docs/scim.md)                                                                               |
-| End open sessions when the IdP cannot push                     | [Revalidation](docs/sessions.md#check-sessions-with-the-idp)                                       |
-| Grant `admins` for 15 minutes after a fresh MFA                | [Step-up elevation](docs/step-up.md)                                                               |
-| Send logins and refusals to a SIEM                             | [Audit log](docs/audit-log.md)                                                                     |
-| Hear about an expiring secret or an IdP outage                 | [Monitoring](docs/monitoring.md)                                                                   |
-| Run two firewalls                                              | [High availability](docs/high-availability.md)                                                     |
+| You want to                                                    | Use                                                                                                        |
+|----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| Send each user to the right IdP from their e-mail address      | [E-mail box](docs/webgui.md#set-up-the-e-mail-box)                                                         |
+| Give guests portal access for 2 hours, contractors on weekdays | [Portal time by group](docs/captive-portal.md#limit-time-and-access-hours)                                 |
+| Open a VPN tunnel after a browser login with MFA               | [OpenVPN web-auth](docs/openvpn.md)                                                                        |
+| Connect a headless VPN client                                  | [Device flow](docs/openvpn.md#clients-without-a-browser-device-flow)                                       |
+| Call the OPNsense API from CI with a key that lives 15 minutes | [API access](docs/api.md)                                                                                  |
+| Run Ansible without a stored API key                           | [oxlorg.opnsense collection](docs/automation.md#firewall-configuration-with-the-oxlorgopnsense-collection) |
+| Manage SSO servers and VPN profiles from Ansible               | [Servers API](docs/automation.md#sso-servers), [profiles API](docs/automation.md#openvpn-profiles)         |
+| Disable an account the moment the IdP does                     | [SCIM](docs/scim.md)                                                                                       |
+| End open sessions when the IdP cannot push                     | [Revalidation](docs/sessions.md#check-sessions-with-the-idp)                                               |
+| Grant `admins` for 15 minutes after a fresh MFA                | [Step-up elevation](docs/step-up.md)                                                                       |
+| Send logins and refusals to a SIEM                             | [Audit log](docs/audit-log.md)                                                                             |
+| Hear about an expiring secret or an IdP outage                 | [Monitoring](docs/monitoring.md)                                                                           |
+| Run two firewalls                                              | [High availability](docs/high-availability.md)                                                             |
 
 ## Screenshots
 
