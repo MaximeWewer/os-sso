@@ -39,8 +39,10 @@ there loses the firewall right away, open sessions included.
 
 Each token only sees the accounts of its own server.
 
-**A privileged user leaves?** SCIM answers 403 and ends the sessions that server opened, but
-the account stays. Disable it by hand. The audit log shows `deprovision_skipped`.
+### When a privileged user leaves
+
+SCIM answers 403 and ends the sessions that server opened, but the account stays. Disable it by
+hand. The audit log shows `deprovision_skipped`.
 
 ## Let the IdP create groups
 

@@ -68,5 +68,5 @@ echo 'setenv IV_SSO crtext' >> client.ovpn
 ## When it is refused
 
 Read `/var/log/openvpn-sso.log` in the VM, then the
-[troubleshooting table](../../docs/diagnostics.md#troubleshooting). The usual cause here is an
+[troubleshooting table](../../docs/troubleshooting.md). The usual cause here is an
 address mismatch: the client and the browser must both use `192.168.60.10`.

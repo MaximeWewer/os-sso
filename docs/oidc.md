@@ -1,6 +1,7 @@
 # OpenID Connect
 
-New here? Do the [Keycloak quick start](../README.md#quick-start-keycloak) first.
+Works with any OpenID Connect provider. The values for Keycloak, Authentik, Entra ID, Okta and
+Google are [below](#providers), with a [full example](#example-keycloak).
 
 ## At the IdP
 
@@ -26,15 +27,45 @@ Diagnostics lists them ready to copy.
 
 Copy the issuer exactly as the discovery document gives it, trailing slash included.
 
-**Nested groups.** The **Groups claim** takes a path: `realm_access.roles` for Keycloak realm
-roles, `resource_access.<client-id>.roles` for client roles.
+### Nested groups
 
-**Entra ID users with more than about 200 groups** arrive with no groups and are refused.
-Either:
+The **Groups claim** takes a path: `realm_access.roles` for Keycloak realm roles,
+`resource_access.<client-id>.roles` for client roles.
+
+### Entra ID: users in more than about 200 groups
+
+They arrive with no groups and are refused. Either:
 
 - tick **Follow Entra ID group overage** and give the app registration the *application*
   permission `GroupMember.Read.All` with admin consent; or
 - keep the claim small with app roles or a group filter.
+
+## Example: Keycloak
+
+1. In Keycloak, create a **confidential** client:
+
+   | Setting            | Value                                                          |
+   |--------------------|----------------------------------------------------------------|
+   | Client ID          | `opnsense`                                                     |
+   | Valid redirect URI | `https://fw.example.com/api/sso/oidc/callback`                 |
+   | Mapper             | *Group Membership*, claim name `groups`, *Full group path* off |
+
+2. In OPNsense, open **System ▸ Access ▸ Servers ▸ ＋** and choose the type **OpenID Connect**:
+
+   | Field                     | Value                                 |
+   |---------------------------|---------------------------------------|
+   | Preset                    | Keycloak                              |
+   | Issuer URL                | `https://kc.example.com/realms/corp`  |
+   | Client ID / Client Secret | `opnsense` / the secret from Keycloak |
+   | Base URL                  | `https://fw.example.com`              |
+   | Required groups           | `firewall-admins`                     |
+   | Group mapping             | `firewall-admins:admins`              |
+   | Automatic user creation   | on                                    |
+
+3. Open **System ▸ Access ▸ SSO Diagnostics** and click **Test**.
+4. Log out and use the new button.
+
+**Required groups** decides who gets in. Left empty, every account of your IdP can sign in.
 
 ## Require MFA
 
@@ -43,8 +74,7 @@ asks for it, then refuses a login that comes back without it.
 
 **Maximum authentication age** works the same way: a login older than N seconds is refused.
 
-To ask for MFA only for administrator rights, use [step-up
-elevation](security.md#step-up-elevation).
+To ask for MFA only for administrator rights, use [step-up elevation](step-up.md).
 
 ## Client authentication
 
@@ -57,8 +87,8 @@ elevation](security.md#step-up-elevation).
 | `private_key_jwt`                                | **Client private key (PEM)** and the signing algorithm | JWKS URL: `https://<opnsense>/api/sso/oidc/jwks?provider=<name>` |
 | `tls_client_auth`, `self_signed_tls_client_auth` | **Mutual-TLS** certificate and key                     | The certificate                                                  |
 
-Write the secret's end date in **Client secret expires on** to be
-[warned 30 days ahead](diagnostics.md#expiring-credentials).
+Write the secret's end date in **Client secret expires on** to be [warned 30 days
+ahead](monitoring.md#expiring-secrets-and-certificates).
 
 Not supported: RSA-PSS signatures (`PS256`, `PS384`, `PS512`) and encrypted tokens (JWE). Use
 `RS256` or an EC algorithm.
@@ -86,5 +116,4 @@ ID** empty.
 | A parameter your IdP expects        | **Extra authorization parameters** | `prompt=login`                                  |
 | A claim it does not send by default | **Requested claims**               | `{"id_token": {"groups": {"essential": true}}}` |
 
-What the firewall checks on every login: [Security
-model](security.md#what-is-checked-on-a-login).
+What the firewall checks on every login: [Security](security.md#what-is-checked-on-a-login).

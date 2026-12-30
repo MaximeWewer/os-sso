@@ -1,22 +1,7 @@
 # Threat model
 
-What os-sso protects, what it trusts, and which risks remain for you to accept. How each
-defence works is in the [security model](security.md).
-
-## Recommended settings
-
-| Setting                                                        | Value                                                                                                        |
-|----------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------|
-| **Required groups**                                            | Always set. If your IdP sends no groups (Google): user creation off, accounts created by hand, and no portal |
-| **Applies to**                                                 | Only the services this server is for                                                                         |
-| **Strict account binding**, **Strict group sync**              | On, unless two servers front one directory                                                                   |
-| **Username claim**                                             | A value the user cannot change                                                                               |
-| **Elevated groups** + **Step-up authentication context**       | Your privileged groups, and the value that means MFA                                                         |
-| **Maximum session lifetime**                                   | One working day at most for administrators                                                                   |
-| **Back-channel logout**, SCIM or **Revalidate sessions every** | At least one per server                                                                                      |
-| **Maximum token age** or **Single-use tokens**                 | One of them on every server with **API token exchange**                                                      |
-| **Require the username to match**, **Strict User/CN Matching** | On, for a VPN with one certificate per user                                                                  |
-| Access to the WebGUI                                           | As narrow as possible. VPN web-auth, back-channel logout and SCIM use the same web server and must reach it  |
+What os-sso protects, what it trusts, and which risks remain for you to accept. For what to
+configure, see [Security](security.md).
 
 ## Risks that remain
 

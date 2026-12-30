@@ -17,9 +17,9 @@ certificate still proves the device; the IdP login proves the person.
 
 3. Click **Apply**. It configures the instance for you.
 
-To do it from Ansible, see the [profiles API](api.md#manage-the-openvpn-profiles).
-
 ![OpenVPN web-auth profile](../assets/vpn_settings.png)
+
+## What the user sees
 
 The user first confirms that they started the connection, then signs in:
 
@@ -32,8 +32,10 @@ Info command was pushed by server ('WEB_AUTH::https://vpn.example.com/api/sso/oi
 Initialization Sequence Completed
 ```
 
-The browser must reach the firewall from the **same address as the VPN client**: same NAT, and
-IPv4 for both or IPv6 for both.
+> The browser must reach the firewall from the **same address as the VPN client**: same NAT,
+> and IPv4 for both or IPv6 for both.
+
+To manage profiles from Ansible, see [Automation](automation.md#openvpn-profiles).
 
 ## Who may use which tunnel
 
