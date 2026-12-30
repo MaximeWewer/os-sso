@@ -20,7 +20,8 @@ namespace OPNsense\SSO;
  *     BEFORE it is requested, and an absolute <link href> pointing off-origin is
  *     ignored. Letting curl chase a Location would put the request on the wire first
  *     and leave us judging the effective URL afterwards, which is a blind SSRF.
- *   - literal private / loopback / link-local / reserved IPs are refused outright,
+ *   - loopback / link-local / reserved addresses are refused outright (a private one is
+ *     not: the host is the operator's own choice, and an internal IdP lives there),
  *     and the vetted addresses are pinned into curl (no attacker-timed re-resolve).
  *   - the result is cached on disk, so an anonymous caller cannot use the pre-auth
  *     icon endpoint as an outbound request amplifier.
@@ -77,15 +78,15 @@ final class FaviconProxy
         }
         $host = (string)$p['host'];
         if (self::isBlockedHost($host)) {
-            throw new \RuntimeException('icon: refusing non-public issuer host');
+            throw new \RuntimeException('icon: refusing a loopback, link-local or reserved issuer host');
         }
         // Resolve the host once and vet every address, then pin curl to those IPs.
         // Closes the DNS-rebinding window an origin check on its own cannot:
-        // a hostname that resolves to an internal/loopback IP is refused here, and
+        // a hostname that resolves to a loopback or link-local IP is refused here, and
         // curl is not allowed a second (attacker-timed) resolution.
         $ips = self::resolveHostIps($host);
         if (empty($ips)) {
-            throw new \RuntimeException('icon: issuer host does not resolve to a public address');
+            throw new \RuntimeException('icon: issuer host does not resolve to a usable address');
         }
         $port = (int)($p['port'] ?? 443);
         $resolve = [sprintf('%s:%d:%s', $host, $port, implode(',', $ips))];
@@ -344,12 +345,16 @@ final class FaviconProxy
         }
         foreach ($ips as $ip) {
             if (self::isBlockedHost($ip)) {
-                return []; // any non-public address poisons the whole host
+                return []; // one refused address poisons the whole host
             }
         }
         return array_values(array_unique($ips));
     }
 
+    /**
+     * An address the icon is never fetched from: this firewall itself, a link-local
+     * service (cloud metadata), a reserved range. RFC 1918 and ULA addresses are fine.
+     */
     private static function isBlockedHost(string $host): bool
     {
         $host = trim($host, '[]'); // strip IPv6 brackets
@@ -357,11 +362,11 @@ final class FaviconProxy
             return true;
         }
         if (filter_var($host, FILTER_VALIDATE_IP)) {
-            return !filter_var(
-                $host,
-                FILTER_VALIDATE_IP,
-                FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
-            );
+            $binary = (string)@inet_pton($host);
+            if (strlen($binary) === 16 && str_starts_with($binary, str_repeat("\0", 10) . "\xff\xff")) {
+                $host = (string)inet_ntop(substr($binary, 12)); // ::ffff:127.0.0.1 is 127.0.0.1
+            }
+            return !filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_RES_RANGE);
         }
         return false;
     }
