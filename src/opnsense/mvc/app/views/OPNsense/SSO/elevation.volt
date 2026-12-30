@@ -33,10 +33,13 @@
                 $('#elevation-drop').toggle(held.length > 0);
 
                 var providers = (data.providers || []).map(function (p) {
+                    // The API answers with & already written &amp;: escaped once more, the
+                    // link lost its stepup parameter and only led back to the dashboard.
+                    var url = String(p.url).replace(/&amp;/g, '&');
                     return '<tr><td>' + escapeHtml(p.name) + '</td>'
                         + '<td>' + escapeHtml(p.groups.join(', ')) + '</td>'
                         + '<td>' + escapeHtml(String(p.minutes)) + ' min</td>'
-                        + '<td><a class="btn btn-primary btn-xs" href="' + escapeHtml(p.url) + '">'
+                        + '<td><a class="btn btn-primary btn-xs" href="' + escapeHtml(url) + '">'
                         + '<i class="fa fa-level-up"></i> ' + {{ lang._("Step up")|json_encode }} + '</a></td></tr>';
                 });
                 $('#providers-body').html(providers.length ? providers.join('')
