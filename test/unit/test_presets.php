@@ -45,3 +45,5 @@ truthy($jwt['sso_jwt_trusted_proxies']['validate']('') !== [], 'required for for
 $_POST['sso_api_exchange'] = 'on';
 eq([], $jwt['sso_jwt_trusted_proxies']['validate'](''), 'not when the server does the API token exchange');
 unset($_POST['sso_api_exchange']);
+eq([], $jwt['sso_jwt_trusted_proxies']['validate']('', ['sso_api_exchange' => '1']), 'nor when the servers API says so');
+truthy($jwt['sso_jwt_trusted_proxies']['validate']('', ['sso_api_exchange' => '']) !== [], 'still required over the API without it');

@@ -144,9 +144,9 @@ class SsoJwt extends Local implements IAuthConnector
                     . 'exchange: the exchange does not read this header, and an empty list lets no '
                     . 'source sign in to the WebGUI with it.'),
                 'type' => 'text',
-                // The legacy form hands a validator its own field only; the exchange box is read
-                // from the same submitted form.
-                'validate' => fn($v) => !empty($v) || !empty($_POST['sso_api_exchange']) ? []
+                // The legacy form hands a validator its own field only, so the exchange box is
+                // read from the submitted form; the servers API passes the other values.
+                'validate' => fn($v, $all = null) => !empty($v) || !empty(($all ?? $_POST)['sso_api_exchange']) ? []
                     : [gettext('At least one trusted proxy IP/CIDR is required, unless the server '
                         . 'is used for the API token exchange.')],
             ],

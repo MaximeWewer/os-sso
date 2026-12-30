@@ -287,7 +287,7 @@ final class ProviderAdmin
                 continue;
             }
             // As the page posts it: '' for a field left empty.
-            $messages = (array)($field['validate'])($values[$key]);
+            $messages = (array)($field['validate'])($values[$key], $values);
             if ($messages !== []) {
                 $errors[$key] = implode(' ', array_map('strval', $messages));
             }
