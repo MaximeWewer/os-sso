@@ -2,66 +2,62 @@
 
 ## Requirements
 
-- **OPNsense 25.7 or newer** - the login-page SSO button hook (`ISSOContainer` /
-  `listSSOproviders`) landed in core in 25.7.
-- For OpenVPN login: **OpenVPN 2.6+** on the firewall and a web-auth-capable client
-  (OpenVPN Connect, OpenVPN 3 Linux, Windows 2.6+). Managed OpenVPN instances use
-  client-certificate verification plus browser authentication; leave the instance's
-  core **Authentication** field empty.
-- An Identity Provider you control or use (Keycloak, Authentik, Entra ID, Zitadel, …).
+- OPNsense **25.7 or newer**.
+- An identity provider: Keycloak, Authentik, Entra ID, Okta, Google...
+- For OpenVPN login: OpenVPN 2.6+ on the firewall and a client that supports web-auth
+  (OpenVPN Connect, OpenVPN 3 Linux, OpenVPN 2.6+ on Windows).
 
 ## From a release
 
-**On OPNsense 26.7, update the firewall first** (**System ▸ Firmware**). The `pkg` that 26.7
-was first released with (`pkg -v` says 2.3.1) crashes on the FreeBSD 15 package: `pkg add` ends with
-`Segmentation fault`, and the plugin's files are there but the package is not installed.
-If that happened, update OPNsense and run the same `pkg add` again. OPNsense 25.7 and
-26.1 are not affected.
+> **OPNsense 26.7: update the firewall first** (**System ▸ Firmware**). The `pkg` it was
+> released with (2.3.1) crashes on this package. If `pkg add` ended with
+> `Segmentation fault`, update OPNsense and run the same command again.
 
-Each release ships one package per FreeBSD ABI. Download the one matching your firewall's
-base from the [Releases](../../../releases) page - check it with `pkg config ABI`
-(e.g. `FreeBSD:14:amd64` → the `…-FreeBSD-14.pkg`), then install:
+1. Find your ABI and download the matching package from [Releases](../../../releases):
 
-```sh
-pkg add os-sso-devel-*-FreeBSD-14.pkg   # pick the file matching your ABI
-```
+   ```sh
+   pkg config ABI     # FreeBSD:14:amd64 -> ...-FreeBSD-14.pkg
+   ```
 
-The package is installed as root and is not signed by OPNsense, so check it first. On any
-machine with the [GitHub CLI](https://cli.github.com), this proves it was built by this
-repository's release workflow, from its source:
+2. Check that this repository built it. Run this on any machine with the
+   [GitHub CLI](https://cli.github.com):
 
-```sh
-gh attestation verify os-sso-devel-*-FreeBSD-14.pkg --repo MaximeWewer/os-sso
-```
+   ```sh
+   gh attestation verify os-sso-devel-*-FreeBSD-14.pkg --repo MaximeWewer/os-sso
+   ```
 
-`SHA256SUMS`, next to it on the release page, only shows that the download is intact
-(`sha256 os-sso-devel-*.pkg` on the firewall). Releases older than this section have neither.
+   `SHA256SUMS`, on the release page, only shows that the download is intact.
 
-Then reload the WebGUI (or reboot). The new server types appear under
-**System ▸ Access ▸ Servers**.
+3. Install it on the firewall, then reload the WebGUI:
 
-os-sso points **Lobby ▸ Logout** at its own logout endpoint, so the menu shows that item
-only to users with the *Lobby: Logout* privilege (`page-system-sso-logout`). Members of
-groups with *All pages* already have it, and installing or upgrading grants it to every
-group and user that holds core's `page-system-login-logout`. Add it to any group
-created afterwards whose members should see Logout, local or SSO.
+   ```sh
+   pkg add os-sso-devel-*-FreeBSD-14.pkg
+   ```
+
+The new types are in **System ▸ Access ▸ Servers**. Next: [Configuration](configuration.md).
+
+**No Logout item in the menu?** The user needs the *Lobby: Logout* privilege. Groups that had
+core's logout privilege, or *All pages*, have it already. Add it to groups you create later.
+
+## Upgrading
+
+Install the new package with `pkg add -f`. Settings are kept. If you come from an old version:
+
+| From | Do this |
+|---|---|
+| 2026.12.1 or older | Groups granted with **Strict group sync** off were not recorded as SSO grants. Review them once by hand. |
+| 2026.11.2 or older | Read the system log after the upgrade. It names the SSO-created accounts that have a local password: check who they belong to. |
+| 2026.11.1 or older | Check SSO Diagnostics for accounts that share a uid ([advisory](https://github.com/MaximeWewer/os-sso/security/advisories/GHSA-wvvw-f723-h7ph)). [How to separate them](security.md#two-accounts-on-one-uid). |
+| 2026.10.2 or older | Register `https://<opnsense>/api/sso/oidc/loggedout` at the IdP as post-logout redirect, instead of `https://<opnsense>/`. |
 
 ## Firmware upgrades and removal
 
-The durable plugin configuration lives under `OPNsense/SSO` in `/conf/config.xml`.
-OPNsense package removal deletes the plugin files, not that configuration branch, so a
-firmware upgrade that temporarily drops the package does not erase providers, profiles
-or their assignments. They return when a compatible package is installed again, and the
-same data is included in a normal OPNsense configuration backup.
+Removing the package leaves its settings in `config.xml` (`OPNsense/SSO`). They come back when
+you reinstall it, and they are part of a normal configuration backup.
 
-The code and authentication endpoints are unavailable while the package is missing.
-Managed directives deliberately remain in OpenVPN configuration, so new authentication
-fails instead of silently falling back to certificate-only access. Reinstalling the
-plugin restores the endpoint without taking managed instances down during the package
-upgrade. Files below `/var/db/os-sso*` are runtime sessions, caches and locks, not durable
-configuration, and may be recreated or lost.
+While the package is missing, SSO logins fail. OpenVPN servers under SSO also refuse new
+logins; they never fall back to the client certificate alone.
 
 ## From source
 
-`make package` on an OPNsense dev VM, or the `.github/workflows/build-pkg.yml` job CI runs
-on a `v*.*.*` tag.
+Run `make package` on an OPNsense development VM.

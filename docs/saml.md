@@ -1,81 +1,63 @@
 # SAML 2.0
 
-Reference for the **SAML 2.0** server type. The first steps are in the README
-[quick start](../README.md#quick-start); this page holds the options and the reasoning.
+## Set it up
 
-## Trusting the IdP
+1. In **System ▸ Access ▸ Servers ▸ ＋**, choose **SAML 2.0** and fill:
 
-Two ways, and anything filled in by hand wins over the document:
+   | Field | Value |
+   |---|---|
+   | IdP metadata URL | From your IdP |
+   | Base URL | `https://fw.example.com` |
+   | Groups attribute | The attribute your IdP sends |
+   | Required groups | `firewall-admins` |
 
-- **IdP metadata URL** (https), the rest left empty. The EntityID, SSO/SLO endpoints and
-  signing certificate are read from it and cached for 24 h, so an IdP **signing-key
-  rotation is picked up on its own**. Set the **metadata signing certificate** as well and
-  the document's own XML signature is checked against it before anything is read from it -
-  worth it wherever the document comes from a federation rather than from your own IdP,
-  since TLS only says which host sent the thing that names every future signing key.
-- By hand: **IdP EntityID**, **IdP SSO URL** (HTTP-Redirect) and the **IdP x509
-  certificate** (full PEM of the signing cert - not a fingerprint).
-- **IdP SLO URL** (optional): the IdP's Single Logout endpoint. Empty disables SLO - the
-  WebGUI Logout then only ends the local session.
+2. Give these URLs to the IdP. The name of the server is part of them:
 
-## SP endpoints
+   | | URL |
+   |---|---|
+   | Metadata / EntityID | `https://<opnsense>/api/sso/saml/metadata?provider=<name>` |
+   | ACS | `https://<opnsense>/api/sso/saml/acs?provider=<name>` |
+   | Single Logout | `https://<opnsense>/api/sso/saml/slo?provider=<name>` |
 
-Each SAML server is its own SP identity, so every endpoint carries
-`?provider=<server name>` - two IdPs never share an EntityID or ACS. The form shows
-them live.
+3. Click **Test** in **SSO Diagnostics**.
 
-| | URL |
-|---|---|
-| ACS | `https://<opnsense>/api/sso/saml/acs?provider=<name>` |
-| Metadata / EntityID | `https://<opnsense>/api/sso/saml/metadata?provider=<name>` |
-| SLO | `https://<opnsense>/api/sso/saml/slo?provider=<name>` |
-
-SLO takes HTTP-Redirect or HTTP-POST; a posted message must carry an XML signature, since
-it has no query string to sign.
-
-## What the assertion must carry
-
-- **A signature** with RSA-SHA256. A SHA-1 signature *or digest* is refused, unless
-  **Accept SHA-1 signatures** is ticked for an IdP that cannot be moved yet.
-- **At least one attribute.** An empty `<AttributeStatement/>` is invalid per the schema
-  and the strict validation rejects it - and you need the groups attribute anyway.
-
-**NameID format** is what the AuthnRequest asks for: `persistent` suits most IdPs, some
-want `unspecified` or `emailAddress`. Map the NameID to the username; set the username/email/display-name attributes explicitly
-when your IdP emits OID-style names (`urn:oid:0.9.2342.19200300.100.1.1`).
-
-## Optional, all off by default
-
-- **Force re-authentication** + **maximum authentication age** - `ForceAuthn` is only a
-  request, so the age check on the assertion's `AuthnInstant` is what proves the IdP
-  honoured it. The SAML counterpart of OIDC's `max_age`/`auth_time`.
-- **Required authentication context** - sent as a `RequestedAuthnContext` *and* checked
-  against the `AuthnContextClassRef` the assertion comes back with, which is the only way
-  to actually require the IdP's MFA context. The SAML counterpart of OIDC's
-  `acr_values`/`acr`.
-- **Sign the AuthnRequest** (needs the SP certificate + key) - required by ADFS in a strict
-  configuration and by Keycloak with *Client signature required*; it also makes the SP
-  metadata declare `AuthnRequestsSigned`.
-- **Sign the SP metadata** (needs the SP certificate + key) - for federations that only
-  load signed metadata (Shibboleth, eduGAIN). Signed with SHA-256, digest included.
-- **HTTP-POST binding** for the AuthnRequest, when the IdP will not take a redirect.
-- **Require signed response** - the `Response` message signed as well as the assertion;
-  turn it on whenever the IdP can, it closes off signature-wrapping.
-- **Encrypted assertions** (needs the SP certificate + key), and **Require encrypted
-  NameID** for the NameID alone.
-- **IdP-initiated login** - an unsolicited assertion proves nothing about who asked to log
-  in, hence off. A login the firewall started is tied to the browser that started it, by
-  a cookie the ACS checks (over HTTPS), so a signed response posted from any other browser
-  is refused; an unsolicited one cannot be.
+With the metadata URL, a new IdP signing certificate is picked up within 24 hours. Without one,
+fill **IdP EntityID**, **IdP SSO URL** and the **IdP x509 certificate** (the full PEM, not a
+fingerprint). Fields you fill by hand win over the metadata.
 
 ## Providers
 
-| Provider | IdP EntityID | SSO URL (redirect) |
+| Provider | IdP EntityID | SSO URL |
 |---|---|---|
 | **Keycloak** | `https://<kc>/realms/<realm>` | `https://<kc>/realms/<realm>/protocol/saml` |
-| **Authentik** | `https://<authentik>/application/saml/<slug>/metadata/` (the response Issuer - note the `/metadata/` suffix) | `…/application/saml/<slug>/sso/binding/redirect/` |
-| **Google Workspace** | `https://accounts.google.com/o/saml2?idpid=<idp-id>` | `https://accounts.google.com/o/saml2/idp?idpid=<idp-id>` (no metadata URL: paste the certificate) |
+| **Authentik** | `https://<authentik>/application/saml/<slug>/metadata/` | `https://<authentik>/application/saml/<slug>/sso/binding/redirect/` |
+| **Google Workspace** | `https://accounts.google.com/o/saml2?idpid=<id>` | `https://accounts.google.com/o/saml2/idp?idpid=<id>` |
+| **Entra ID**, **Okta** | From the metadata URL | From the metadata URL |
 
-Entra ID and Okta publish a metadata URL, which fills the rest. The form's **Preset**
-fills these in, with the attribute names each IdP uses - see
-[Configuring](configuration.md).
+Google has no metadata URL: paste its certificate. The form's **Preset** fills these values and
+the attribute names.
+
+## What the assertion needs
+
+- A **signature** in RSA-SHA256. Tick **Accept SHA-1 signatures** only for an IdP you cannot
+  change yet.
+- **At least one attribute.** An empty attribute statement is refused.
+
+If your IdP names attributes by OID (`urn:oid:0.9.2342.19200300.100.1.1`), fill the username,
+e-mail and display-name attributes yourself.
+
+## Options
+
+All off by default. Those marked * need the **SP certificate** and **SP private key**.
+
+| Option | Turn it on when |
+|---|---|
+| **Require signed response** | Your IdP can sign the response as well as the assertion. Recommended. |
+| **Required authentication context** | You require MFA. The answer is checked, not only requested. |
+| **Force re-authentication** + **Maximum authentication age** | Users must sign in again each time. Set both: the age is what proves it happened. |
+| **Sign the AuthnRequest** * | Strict ADFS, or Keycloak with *Client signature required*. |
+| **Sign the SP metadata** * | Your federation only loads signed metadata (Shibboleth, eduGAIN). |
+| **Require encrypted assertions**, **Require encrypted NameID** * | Your policy asks for it. |
+| **IdP metadata signing certificate** | The metadata comes from a federation, not from your own IdP. |
+| **Send AuthnRequest by HTTP-POST** | Your IdP refuses a redirect. |
+| **Allow IdP-initiated login** | Users start from the IdP portal. Weaker: such a login is not tied to a browser that asked for it. |

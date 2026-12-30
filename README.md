@@ -1,164 +1,89 @@
-# os-sso - Single Sign-On (SSO) and SCIM provisioning for OPNsense
+# os-sso: single sign-on for OPNsense
 
-Add **OpenID Connect**, **SAML 2.0** and **JWT forward-auth** as authentication types in
-OPNsense, for the **WebGUI**, the **Captive Portal** and **OpenVPN**. The firewall is a
-pure consumer (Relying Party / Service Provider): your users sign in at your existing
-Identity Provider, and MFA and passkeys stay there - nothing to re-implement on the
-firewall. IdP groups drive OPNsense privileges, **SCIM 2.0** takes account lifecycle from
-the same IdP, and the local password (+ native TOTP) always stays available as a
-break-glass path.
+Sign in to the OPNsense **WebGUI**, **captive portal** and **OpenVPN** with your identity
+provider, over **OpenID Connect**, **SAML 2.0** or **JWT forward-auth**. Your IdP keeps the
+passwords, MFA and passkeys. Its groups become OPNsense groups.
 
-**[Documentation](docs/)** - [install](docs/install.md) ·
-[configuration](docs/configuration.md) · [OIDC](docs/oidc.md) · [SAML](docs/saml.md) ·
-[JWT](docs/jwt.md) · [portal & VPN](docs/services.md) · [SCIM](docs/scim.md) ·
-[high availability](docs/high-availability.md) · [security](docs/security.md)
+The local password keeps working, so you can still get in when the IdP is down.
 
-## Features
-
-- **OpenID Connect** - discovery, PKCE, pushed authorization requests, signed request
-  objects (JAR, by value or by reference) and signed responses (JARM), DPoP-bound codes
-  and access tokens, requested claims,
-  JWKS rotation, and client authentication beyond the shared secret: `client_secret_jwt`,
-  `private_key_jwt` or mutual TLS. The response issuer (RFC 9207) and token types
-  (RFC 8725) are checked. Keycloak, Authentik, Entra ID, Zitadel, … → [docs](docs/oidc.md)
-- **SAML 2.0** - signed (RSA-SHA256; SHA-1 refused) and optionally encrypted assertions,
-  metadata import and generation (optionally signed, for federations), signed
-  AuthnRequests, Single Logout over either binding. → [docs](docs/saml.md)
-- **JWT forward-auth** - trust a signed JWT from a reverse proxy in front of OPNsense
-  (oauth2-proxy, Authelia, Authentik forward-auth, Cloudflare Access). → [docs](docs/jwt.md)
-- **Three doors** - a login button per provider on the WebGUI page, the same on the
-  captive portal, and OpenVPN login through the browser (deferred web-auth /
-  `WEB_AUTH`) - or, for a client with no browser, with a device code approved on another
-  device (RFC 8628). → [docs](docs/services.md)
-- **Portal time by group** - a portal session lasts what the user's IdP groups allow, and
-  only during the hours and days they allow. → [docs](docs/services.md#time-and-access-hours)
-- **Scoped per service** - a provider says which of the WebGUI, the portal and the VPN it
-  serves, so one added for guest wifi is not also a door into the firewall.
-- **MFA actually required** - the authentication context (`acr`) and re-authentication age
-  (`max_age` / `ForceAuthn`) are *enforced* on the way back, not merely requested.
-- **Step-up elevation** - sensitive groups are granted only after a fresh MFA login, and
-  taken back after a few minutes. → [docs](docs/security.md#step-up-elevation)
-- **Revalidation with the IdP** - open OIDC sessions are checked against the IdP's refresh
-  token, so a user disabled there loses the firewall within minutes even without SCIM.
-  → [docs](docs/security.md#revalidation-with-the-idp-oidc)
-- **Group mapping** - IdP groups become OPNsense group membership; privileges are resolved
-  by the normal ACL. Reads nested claims (`resource_access.<client>.roles`) and follows
-  Entra's group-overage pointer. An administrator can link an account to an IdP subject by
-  hand. → [docs](docs/security.md#account-binding)
-- **API keys for workloads** - a CI job or a service account trades its platform's signed
-  token (GitHub Actions, Kubernetes, …) for an OPNsense API key that lives a few minutes,
-  instead of a long-lived secret. → [docs](docs/services.md#api-access)
-- **Single Logout** - a revocation from any side (back-channel or front-channel logout -
-  the only kind Entra ID offers -, SLO, SCIM, an administrator) ends the WebGUI session,
-  disconnects the portal client and drops the VPN tunnel. → [docs](docs/security.md#revocation-reaches-all-three-doors)
-- **SCIM 2.0 provisioning** - the IdP pushes account lifecycle, so a revoked user is
-  disabled when the directory says so, not at their next login attempt. Groups the
-  directory pushes can be created on demand, with no privilege. → [docs](docs/scim.md)
-- **Audit log and dashboard** - every login, refusal, revocation, elevation and API key in
-  one structured log, and a dashboard widget for open sessions and recent alerts. Presets
-  fill the form for Keycloak, Authentik, Entra ID, Google and Okta.
-  → [docs](docs/diagnostics.md#audit-log)
-- **Sign in with an e-mail address** - with several IdPs, one e-mail box on the WebGUI and
-  portal sign-in pages routes the address's domain to its provider, and hands it to an
-  OIDC IdP as `login_hint`. → [docs](docs/services.md#sign-in-with-an-e-mail-address)
-- **Expiring credentials** - certificates and client secrets that end within a month are
-  shown on the dashboard and SSO Diagnostics and logged once a day, before logins stop.
-  → [docs](docs/diagnostics.md#expiring-credentials)
-- **IdP outages noticed** - every ten minutes the firewall checks that each IdP still
-  answers. One that stops answering, and its return, are logged before anybody needs to
-  sign in. → [docs](docs/diagnostics.md#idp-reachability)
-- **Unused accounts disabled** - without SCIM, accounts a provider created that nobody
-  has signed in to for N days are disabled, and come back at the next allowed login.
-  → [docs](docs/security.md#unused-accounts)
-- **Servers through the API** - add, change and remove SSO servers from Ansible or
-  Terraform through `/api/sso/servers`, with the page's checks and secrets never read
-  back. → [docs](docs/configuration.md#through-the-api)
-- **HA configuration sync** - exposes the plugin's profiles to OPNsense XMLRPC sync and
-  reconfigures OpenVPN on the backup. Account changes (SCIM, deprovisioning, elevation,
-  API keys) are pushed to the backup as they happen, so a failover cannot bring back an
-  account the IdP revoked. → [docs](docs/high-availability.md)
-
-## Screenshots
-
-| Authentication servers | Server configuration | SCIM provisioning |
-|---|---|---|
-| ![Authentication servers](assets/servers.png) | ![Server configuration](assets/server_config.png) | ![SCIM settings](assets/scim_settings.png) |
-
-| WebGUI login | Captive Portal login | OpenVPN web-auth settings |
-|---|---|---|
-| ![WebGUI login form](assets/login_form.png) | ![Captive portal login page](assets/cp_portal.png) | ![OpenVPN web-auth settings](assets/vpn_settings.png) |
-
-| SSO diagnostics |
-|---|
-| ![SSO diagnostics](assets/sso_diagnostics.png) |
+![OPNsense login page with SSO buttons](assets/login_form.png)
 
 ## Install
 
-Needs **OPNsense 25.7 or newer**. Each release ships one package per FreeBSD ABI - check
-yours with `pkg config ABI`, download the match from the [Releases](../../releases) page,
-and install it:
+Needs **OPNsense 25.7 or newer**. On 26.7, [update the firewall
+first](docs/install.md#from-a-release).
 
 ```sh
-pkg add os-sso-devel-*-FreeBSD-14.pkg   # pick the file matching your ABI
+pkg config ABI                          # FreeBSD:14:amd64 or FreeBSD:15:amd64
+pkg add os-sso-devel-*-FreeBSD-14.pkg   # the matching file from the Releases page
 ```
 
-On OPNsense 26.7, update the firewall before installing: the `pkg` it was first released with
-crashes on the package ([details](docs/install.md#from-a-release)).
+Download the package from [Releases](../../releases), then reload the WebGUI.
 
-Reload the WebGUI (or reboot). The new server types appear under
-**System ▸ Access ▸ Servers**. Full requirements and a source build:
-[docs/install.md](docs/install.md).
+## Quick start: Keycloak
 
-## Quick start
+1. In Keycloak, create a **confidential** client:
 
-**System ▸ Access ▸ Servers ▸ ＋ Add**, pick the **Type**, and fill the **Base URL** of the
-firewall - every URL handed to the IdP is built from it. The form shows the exact
-redirect/ACS URL to register at the other end.
+   | Setting | Value |
+   |---|---|
+   | Client ID | `opnsense` |
+   | Valid redirect URI | `https://fw.example.com/api/sso/oidc/callback` |
+   | Mapper | *Group Membership*, claim name `groups`, *Full group path* off |
 
-- **OpenID Connect** - create a *confidential* client with redirect URL
-  `https://<opnsense>/api/sso/oidc/callback`, then fill **Issuer URL** + **Client
-  ID/Secret**. Discovery and keys are fetched from
-  `<issuer>/.well-known/openid-configuration`. Keep **PKCE** on; scopes
-  `openid email profile`, plus a groups scope if you map groups.
-- **SAML 2.0** - set the **IdP metadata URL** and leave the rest empty (endpoints and the
-  signing certificate are read from it and refreshed on their own), then give your IdP the
-  SP URLs shown in the form. The assertion must be signed and carry at least one
-  attribute.
-- **JWT forward-auth** - fill **Issuer**, **Audience** and the **JWKS URL**, and set the
-  **trusted proxy IPs** - required, since that is what stops anyone else forging the
-  header.
+2. In OPNsense, open **System ▸ Access ▸ Servers ▸ ＋** and choose the type **OpenID Connect**:
 
-Then mind three fields: **Applies to** (OIDC/SAML; empty = all three doors),
-**Required groups** (empty lets in every account the IdP authenticates) and **Username
-claim** (must be immutable - `preferred_username` where there is one). The rest of the options,
-with what each one decides: [docs/configuration.md](docs/configuration.md).
+   | Field | Value |
+   |---|---|
+   | Preset | Keycloak |
+   | Issuer URL | `https://kc.example.com/realms/corp` |
+   | Client ID / Client Secret | `opnsense` / the secret from Keycloak |
+   | Base URL | `https://fw.example.com` |
+   | Required groups | `firewall-admins` |
+   | Group mapping | `firewall-admins:admins` |
+   | Automatic user creation | on |
 
-Check the result under **System ▸ Access ▸ SSO Diagnostics**: the URLs to register, the
-effective policy per provider, a live **Test** against the IdP, and the open SSO sessions.
+3. Open **System ▸ Access ▸ SSO Diagnostics** and click **Test**.
+4. Log out and use the new button. **Keep a local administrator** in case SSO fails.
 
-## Security
+> **Required groups** decides who gets in. Left empty, every account of your IdP can sign in.
 
-os-sso is a login path into a firewall, so the [security model](docs/security.md) is
-documented in its own right: what binds to which account, which groups a directory can
-never fill, what is checked on the way back from the IdP, and how a revocation reaches all
-three doors. The short version:
+Other providers: [Entra ID, Okta, Google, Authentik](docs/oidc.md#providers) ·
+[SAML](docs/saml.md) · [oauth2-proxy, Authelia, Cloudflare Access](docs/jwt.md)
 
-- Privileges are never stored in the session - the ACL resolves them per request.
-- An asserted identity never binds to an account with a real local password, nor to a
-  privileged account os-sso did not create.
-- `admins` and any group carrying full-GUI / shell / user-manager rights only gain members
-  through an explicit operator mapping.
-- The local password (+ native TOTP) stays active as break-glass: keep one local admin.
+## What it does
 
-## Development
+| You want to | Use |
+|---|---|
+| Give guests portal access for 2 hours, contractors on weekdays | [Portal time by group](docs/services.md#time-and-access-hours) |
+| Open a VPN tunnel after a browser login with MFA | [OpenVPN web-auth](docs/openvpn.md) |
+| Connect a headless VPN client | [Device flow](docs/openvpn.md#clients-without-a-browser-device-flow) |
+| Call the OPNsense API from CI with a key that lives 15 minutes | [API access](docs/api.md) |
+| Manage SSO servers from Ansible or Terraform | [Servers API](docs/api.md#manage-the-sso-servers) |
+| Disable an account the moment the IdP does | [SCIM](docs/scim.md) |
+| End open sessions when the IdP cannot push | [Revalidation](docs/security.md#revalidation-with-the-idp-oidc) |
+| Grant `admins` for 15 minutes after a fresh MFA | [Step-up elevation](docs/security.md#step-up-elevation) |
+| Send logins and refusals to a SIEM | [Audit log](docs/diagnostics.md#audit-log) |
+| Hear about an expiring secret or an IdP outage | [Diagnostics](docs/diagnostics.md) |
+| Run two firewalls | [High availability](docs/high-availability.md) |
 
-Unit suite and an nine-suite end-to-end lab (Vagrant OPNsense + Authentik + Keycloak in
-Docker), plus the translation template:
-[docs/development.md](docs/development.md), [`test/`](test/).
+## Screenshots
 
-```sh
-php test/unit/run.php    # ~1,500 assertions, no setup
-```
+| Server form | OpenVPN profile |
+|---|---|
+| ![Server form with the Keycloak preset](assets/server_config.png) | ![OpenVPN web-auth profile](assets/vpn_settings.png) |
+
+![SSO Diagnostics: URLs to register, policy, open sessions](assets/sso_diagnostics.png)
+
+## Documentation
+
+[Install](docs/install.md) · [Configuration](docs/configuration.md) ·
+[OIDC](docs/oidc.md) · [SAML](docs/saml.md) · [JWT](docs/jwt.md) ·
+[WebGUI and portal](docs/services.md) · [OpenVPN](docs/openvpn.md) · [API](docs/api.md) ·
+[SCIM](docs/scim.md) · [Diagnostics](docs/diagnostics.md) ·
+[High availability](docs/high-availability.md) · [Security](docs/security.md) ·
+[Threat model](docs/threat-model.md) · [Development](docs/development.md)
+
+A login is refused? Start with [Troubleshooting](docs/diagnostics.md#troubleshooting).
 
 ## License
 

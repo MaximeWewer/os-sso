@@ -1,16 +1,30 @@
 # os-sso documentation
 
+## Set up
+
 | | |
 |---|---|
-| [Install](install.md) | Requirements, packages per ABI, building from source |
-| [Configuration](configuration.md) | The options shared by all server types, and what they decide |
-| [High availability](high-availability.md) | XMLRPC sections, dependent services and failover boundaries |
-| [OpenID Connect](oidc.md) | Client authentication, hardening, groups claim, Entra ID overage |
-| [SAML 2.0](saml.md) | Metadata, SP endpoints, assertion requirements, options |
-| [JWT forward-auth](jwt.md) | Trusted proxies, replay window |
-| [WebGUI, Captive Portal, OpenVPN](services.md) | The three doors, logout, API access |
-| [SCIM 2.0](scim.md) | Endpoints, filters, the four absolute refusals, optional group creation |
-| [Diagnostics](diagnostics.md) | The URLs to register, live IdP tests, open sessions |
-| [Security model](security.md) | Sessions, account binding, groups, protocols, revocation |
-| [Threat model](threat-model.md) | Who is trusted, who attacks, what is left over, the settings that follow |
-| [Development](development.md) | Test lab, translations |
+| [Install](install.md) | Package, verification, upgrade notes, removal |
+| [Configuration](configuration.md) | The options every server type shares |
+| [OpenID Connect](oidc.md) | Keycloak, Authentik, Entra ID, Okta, Google |
+| [SAML 2.0](saml.md) | Metadata, SP URLs, what the assertion needs |
+| [JWT forward-auth](jwt.md) | oauth2-proxy, Authelia, Cloudflare Access, Teleport |
+
+## Use
+
+| | |
+|---|---|
+| [WebGUI and captive portal](services.md) | Buttons, e-mail box, portal template, access hours, logout |
+| [OpenVPN](openvpn.md) | Browser login, device flow, taking a server off SSO |
+| [API](api.md) | Short-lived API keys from your IdP or CI, with workflows; the servers API |
+| [SCIM 2.0](scim.md) | Accounts created and disabled by the IdP |
+
+## Run
+
+| | |
+|---|---|
+| [Diagnostics](diagnostics.md) | Troubleshooting, audit log, alerts, expiring credentials |
+| [High availability](high-availability.md) | What to synchronize, what stays local |
+| [Security model](security.md) | Account binding, groups, step-up, revocation |
+| [Threat model](threat-model.md) | What is trusted, what is left over, recommended settings |
+| [Development](development.md) | Tests, lab, translations |

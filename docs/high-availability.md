@@ -1,67 +1,42 @@
 # High availability
 
-os-sso registers **Single Sign-On** as an OPNsense XMLRPC synchronization area. It
-contains the plugin-owned `OPNsense.SSO` model: OpenVPN web-auth profiles, their provider
-selection, assigned OpenVPN instance UUIDs, public host and timeout.
+## Set it up
 
-Install the same os-sso version on both firewalls before synchronizing. Configure XMLRPC
-only on the primary node under **System - High Availability - Settings** and select:
+1. Install the **same version** of os-sso on both firewalls.
+2. Use the shared (CARP) DNS name as **Base URL** of every server and as host of every VPN
+   profile. Register that name at the IdP.
+3. On the primary, in **System ▸ High Availability ▸ Settings**, select:
 
-- **Single Sign-On** for the os-sso OpenVPN web-auth profiles;
-- **Authentication Servers** for the OIDC and SAML providers and their credentials;
-- **OpenVPN** for the server instances and managed authentication directives;
-- **Users and Groups** when automatic account creation, group mapping or SCIM is used;
-- **Certificates and Authorities** when a provider references certificates from the
-  OPNsense trust store.
+   | Item | Needed for |
+   |---|---|
+   | **Single Sign-On** | OpenVPN web-auth profiles |
+   | **Authentication Servers** | The OIDC, SAML and JWT servers |
+   | **OpenVPN** | The instances. Always together with *Single Sign-On* |
+   | **Users and Groups** | SSO accounts, group membership, SCIM |
+   | **Certificates and Authorities** | Servers that use certificates from the trust store |
 
-The profile assignments use OpenVPN instance UUIDs, so **Single Sign-On** and **OpenVPN**
-must be synchronized together. After changing either, use **System - High Availability -
-Status - Synchronize and reconfigure all**. OPNsense configuration synchronization is
-on demand; schedule its **HA update and reconfigure backup** cron action if delayed
-replication is acceptable.
-
-Use a shared DNS name on the CARP virtual address as every provider's Base URL and every
-VPN profile's firewall host. Register callback, logout and metadata URLs with that shared
-name, never a node-specific address.
-
-## What is deliberately not synchronized
-
-XMLRPC copies durable configuration, not live authentication state. Browser sessions,
-OIDC state/nonce/PKCE records, SAML request and replay records, rate limits, captive-portal
-grants and active OpenVPN tunnels remain local. A failover during a browser ceremony
-therefore requires the user to start the login again. Existing OpenVPN clients reconnect
-to the newly active node and authenticate again.
+4. Run **System ▸ High Availability ▸ Status ▸ Synchronize and reconfigure all**. Repeat after
+   each change, or schedule the *HA update and reconfigure backup* cron job.
 
 ## Account changes reach the backup at once
 
-SCIM changes, deprovisioned and unused accounts, elevations and exchanged API keys are
-all writes to `config.xml` on the node that makes them. Core's synchronization is on
-demand, so until the next one a failover would bring back an account the directory had
-just disabled. When **Users and Groups** is selected for synchronization, os-sso pushes
-each change of its own to the backup right away, without waiting for that next sync:
+OPNsense synchronizes on demand. Until the next run, a failover could bring back an account the
+IdP just disabled. So when **Users and Groups** is selected, os-sso pushes its own account
+changes itself: SCIM, disabled accounts, elevations, exchanged API keys.
 
-- only `system.user`, `system.group` and os-sso's own records about them
-  (`OPNsense.SSO.accounts`, `OPNsense.SSO.scimgroups`: IdP bindings, when an elevation
-  ends, which groups SCIM created) are sent, through the same XMLRPC call and with
-  the same credentials and peer as core's own sync. Nothing else leaves the master, and
-  no service is reloaded on the backup, so a firewall rule that was saved but not applied
-  yet stays on the master;
-- the push waits until changes have stopped for 10 seconds, but never longer than a
-  minute, so a directory provisioning a thousand accounts makes one push, not a thousand.
-  Logins and SCIM requests never wait on the peer;
-- nothing is sent from a CARP backup, nor when **Users and Groups** is not selected:
-  whether accounts replicate stays the operator's choice;
-- a push that fails (peer down, credentials refused) is logged as `ha_sync_failed` in
-  the [audit log](diagnostics.md#audit-log). The change stays pending, and the scheduled
-  sweeper tries it again within ten minutes.
+- It sends only users, groups and os-sso's records about them. Unapplied firewall rules stay on
+  the primary.
+- Changes are grouped: one push after 10 quiet seconds, or after a minute at most.
+- A failed push is logged as `ha_sync_failed` and tried again within 10 minutes.
 
-Shell accounts are an exception: the backup does not update its system users (the
-`login` service) until a full sync. That matters only for an SSO account that was
-given shell access. To revoke on both nodes even while the link between them is down,
-point the IdP at both node-specific SCIM endpoints as well, if it supports more than
-one target. The shared CARP endpoint reaches only the node that is active at that moment.
+Accounts with a **shell** are the exception: the backup updates its system users at the next
+full synchronization.
 
-The generated `vpn.conf` is not copied. OPNsense reloads templates and services on the
-backup after synchronization, so each node derives it from synchronized configuration.
-If a profile or dependent section is missing, os-sso refuses VPN authentication instead
-of falling back to certificate-only access.
+If your IdP supports several SCIM targets, add the address of each node. Revocation then works
+even when the link between the nodes is down.
+
+## After a failover
+
+Sessions are not synchronized. Users sign in again on the WebGUI and the portal. VPN clients
+reconnect and sign in again, unless the instance uses an [auth
+token](openvpn.md#avoid-a-new-login-at-each-renegotiation) with the same secret on both nodes.

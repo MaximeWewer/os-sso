@@ -1,102 +1,75 @@
-# SCIM 2.0 provisioning
+# SCIM 2.0
 
-Without it, os-sso only learns that someone was revoked when they try to log in - until
-then a disabled directory account keeps working here. SCIM inverts that: the IdP pushes
-creations, updates and deactivations as they happen, and pre-provisions accounts so they
-exist before the first login (which matters as soon as you reference a user in a rule or a
-certificate).
+With SCIM, the IdP creates, updates and disables firewall accounts itself. A user disabled
+there loses the firewall right away, open sessions included.
 
-## Enabling it
+## Turn it on
 
-Enable SCIM on any authentication server - OIDC, SAML or JWT. Three fields, all required:
-**Enable SCIM provisioning**, a **bearer token**, and the **source IPs** the IdP connects
-from. With no source list every request is refused, rather than every source being allowed
-to try the token.
+1. On any server in **System ▸ Access ▸ Servers**, fill:
 
-Then register the base URL at the IdP:
+   | Field | Value |
+   |---|---|
+   | Enable SCIM provisioning | on |
+   | SCIM bearer token | A long random value: `openssl rand -base64 32` |
+   | SCIM source IPs/CIDRs | The addresses your IdP connects from. Empty refuses everyone. |
 
-```text
-https://<opnsense>/api/sso/scim
-```
+   ![SCIM fields of a server](../assets/scim_settings.png)
 
-One base URL serves every provider: the bearer token is what says which one a request
-belongs to, and an account provisioned under one provider is not silently adopted by
-another. The provider boundary applies to reads and group membership too: one provider's
-token cannot enumerate another provider's users, expose them as group members, or move
-them into and out of groups.
+2. At the IdP, register the URL and the token. The same URL serves every server; the token says
+   which one is meant:
 
-Each source gets 600 requests a minute; over that, and after 20 refused tokens in a
-minute, the answer is **429** with `Retry-After`, and a source in the second case is not
-even compared against the tokens until the minute is over.
+   ```text
+   https://<opnsense>/api/sso/scim
+   ```
 
-An account disabled on the firewall by an administrator stays disabled: SCIM re-enables
-only what it (or a refused login) disabled itself, and answers **409** otherwise. A `PUT`
-that leaves out `active` leaves the state alone, and a disabled local account is not
-adopted. Accounts SCIM had already disabled before this rule are still its to reactivate.
+3. Check it from an allowed address:
 
-## Upgrading
+   ```sh
+   curl -H "Authorization: Bearer $TOKEN" https://fw.example.com/api/sso/scim/Users?count=0
+   ```
 
-- SCIM membership changes now return **403** for every group carrying a firewall ACL.
-  The IdP will report provisioning errors for groups that SCIM filled previously. Remove
-  the group's privileges, or grant access through an explicit group mapping or a default
-  group instead.
-- Accounts provisioned without an optional `externalId` previously had no provider stamp.
-  After upgrading they are absent from that provider's SCIM view, and GET or PATCH by id
-  returns **404**; SSO login is unaffected. A client that looks the account up by
-  `userName` and POSTs it again, including Entra, adopts it automatically. Clients that
-  only PATCH by id must re-provision those users, for example by restarting provisioning
-  at the IdP.
+## What SCIM can and cannot do
 
-## Supported
+| Object | Can | Cannot |
+|---|---|---|
+| Accounts | Create, rename, disable, enable again what it disabled | Touch a privileged account, one with a local password, or one an administrator disabled |
+| Accounts, on `DELETE` | Disable | Remove: the user may own rules, certificates or keys |
+| Groups without privileges | Add and remove members | - |
+| Groups with privileges | - | Change members: use a [group mapping](configuration.md#groups) |
 
-`/ServiceProviderConfig`, `/ResourceTypes`, `/Schemas`, `/Users` (GET/POST/PUT/PATCH/
-DELETE, pagination, `count=0` as a total-only probe) and `/Groups` (GET plus PATCH of
-membership; POST, PUT and DELETE for a provider allowed to create groups, below).
+Each token only sees the accounts of its own server.
 
-- `POST /Users` answers **201** when it created the account, **200** when it adopted one
-  already carrying the `userName`, **409** on a repeated `externalId`.
-- Filters take `eq` on `userName`, `externalId`, `id`, `displayName`, `emails` and
-  `active`, combined with `and`, `or` and parentheses.
-- Resources carry `meta.created` / `meta.lastModified` (os-sso keeps its own timestamps -
-  config.xml has none), the groups the account is in (read-only, the
-  ones SCIM may not change included), and a weak **ETag** that `If-Match`
-  is honoured against, so a conditional write that lost a race gets **412** instead of
-  overwriting a change it never saw.
+**A privileged user leaves?** SCIM answers 403 and ends the sessions that server opened, but
+the account stays. Disable it by hand. The audit log shows `deprovision_skipped`.
 
-**Not supported:** bulk, sort, and anything beyond that filter subset - an unsupported
-filter is refused rather than silently answered with the wrong set.
+## Let the IdP create groups
 
-## Four absolute refusals
+Entra ID and Okta create the groups they push. Turn on **SCIM may create groups** to accept
+them:
 
-This is a write API into a firewall's account database:
+- a new group has **no privilege**; you grant them in **System ▸ Access ▸ Groups**;
+- the IdP can rename or delete only the groups it created, and only while they have no
+  privilege;
+- names are adapted: `VPN Users` becomes `VPN_Users`, 32 characters at most.
 
-- a **privileged** account (system, uid 0, `admins` member, or holder of an
-  escalation-equivalent ACL such as configuration restore) is never touched. Asking to
-  deactivate one still answers **403**, but ends the sessions this provider's logins
-  opened on it and leaves a `deprovision_skipped` line in the audit log: disable the
-  account by hand;
-- an account with a **real local password** is never taken over;
-- **DELETE deactivates** rather than removes, because a user can own rules, certificates
-  and API keys;
-- a **group carrying any firewall ACL privileges** takes no membership from SCIM.
+## Error codes
 
-By default, groups themselves are never created or deleted either - the client fills the
-ones that exist.
+| Code | Cause |
+|---|---|
+| 401 on every call | Wrong token, or the source address is not allowed. See `scim_auth_refused` in the audit log |
+| 403 on one account or group | It is privileged, or has a local password |
+| 404 on a known account | It belongs to another server, or was created before SCIM recorded its owner. Provision it again with a `POST` |
+| 409 | The name or `externalId` is taken, or an administrator disabled the account |
+| 412 | The object changed since the IdP read it |
+| 429 | More than 600 requests a minute, or 20 wrong tokens. Wait for `Retry-After` |
 
-## Letting the IdP create groups
+## Supported operations
 
-Entra's group provisioning and Okta's Push Groups create the groups they push, and log an
-error for each one the firewall refuses. **SCIM may create groups**, per authentication
-server and off by default, lets them, on these terms:
+| Endpoint | Methods |
+|---|---|
+| `/Users` | GET, POST, PUT, PATCH, DELETE |
+| `/Groups` | GET, PATCH; POST, PUT, DELETE when groups may be created |
+| `/ServiceProviderConfig`, `/ResourceTypes`, `/Schemas` | GET |
 
-- a created group has **no privilege at all**: what its members may do stays your
-  decision, granted in System > Access > Groups;
-- the IdP may rename, replace (`PUT`) or delete **only the groups it created** itself,
-  and only while they carry no privilege - once you grant one, the group is yours and
-  its membership leaves SCIM's reach like any other privileged group;
-- a directory name core does not accept as a group name (`VPN Users`) becomes one it
-  does (`VPN_Users`, at most 32 characters); the directory still sees, and finds the
-  group by, its own name. A name already taken on the firewall is a **409**.
-
-Which provider created which group is kept under `OPNsense/SSO` in config.xml, so it
-follows HA sync like the account records.
+Filters: `eq` on `userName`, `externalId`, `id`, `displayName`, `emails` and `active`, with
+`and`, `or` and parentheses. Pagination and ETags work. Bulk and sort do not.
