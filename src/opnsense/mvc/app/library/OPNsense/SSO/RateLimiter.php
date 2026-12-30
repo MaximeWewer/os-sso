@@ -128,6 +128,58 @@ final class RateLimiter
         return count(self::recent($bucket, time() - $window)) >= $limit;
     }
 
+    /** Logins per window one identity can take off its address's count. */
+    private const COMPLETED_MAX = 10;
+
+    /**
+     * A login that went through no longer counts against its address.
+     *
+     * An office behind one NAT, or everybody behind a reverse proxy, is one address: with
+     * every login counted, sixty people signing in within a minute locked the others out.
+     * What is left in the bucket is what a stranger produces -- logins never finished, or
+     * refused. An identity only gets COMPLETED_MAX of them back, so that one valid account
+     * in a loop is still throttled.
+     *
+     * @param string[] $actions the buckets the login went through
+     * @param string $identity who signed in, "<provider>|<subject>"
+     */
+    public static function completed(array $actions, string $clientIp, string $identity): void
+    {
+        $who = 'identity:' . $identity;
+        if ($clientIp === '' || self::isOver('completed', $who, self::COMPLETED_MAX)) {
+            return;
+        }
+        try {
+            self::hit('completed', $who, self::COMPLETED_MAX);
+            foreach ($actions as $action) {
+                self::giveBack(self::bucketFile($action, $clientIp));
+            }
+        } catch (\RuntimeException $e) {
+            return; // the login stands; its requests simply stay counted
+        }
+    }
+
+    /** Take the latest request out of a bucket. */
+    private static function giveBack(string $file): void
+    {
+        $fp = is_file($file) ? @fopen($file, 'r+') : false;
+        if ($fp === false) {
+            return;
+        }
+        try {
+            if (!flock($fp, LOCK_EX)) {
+                return;
+            }
+            $bucket = json_decode((string)stream_get_contents($fp), true);
+            $hits = self::recent($bucket, 0);
+            array_pop($hits);
+            self::store($fp, $hits, (int)($bucket['told'] ?? 0));
+        } finally {
+            flock($fp, LOCK_UN);
+            fclose($fp);
+        }
+    }
+
     /** @return int[] the requests of a bucket made after a time */
     private static function recent($bucket, int $after): array
     {

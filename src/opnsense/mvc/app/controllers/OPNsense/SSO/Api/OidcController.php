@@ -210,6 +210,7 @@ class OidcController extends ApiControllerBase
             // Provider-level door policy, before ANY path below (captive portal, VPN
             // or WebGUI) and before any local account is touched or created.
             AccessPolicy::assert((array)$auth->ssoRequiredGroups, $identity, (bool)$auth->ssoDeprovision);
+            RateLimiter::completed(['oidc-login', 'oidc-callback'], $this->clientIp(), $provider . '|' . $identity->subject);
 
             // Captive Portal path: authorize the captive client's IP in its zone. No
             // WebGUI session, and no local account required -- evaluated from the

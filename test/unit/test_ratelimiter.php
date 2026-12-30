@@ -84,3 +84,29 @@ if (stateDirUsable()) {
     eq([5, 1], [$refused, count($lines)], 'every request is refused, the first is reported');
     \OPNsense\SSO\AuditLog::$sink = null;
 }
+
+T::group('RateLimiter: a login that went through is not counted');
+
+if (stateDirUsable()) {
+    $login = 'unit-' . bin2hex(random_bytes(4));
+    $nat = '203.0.113.' . random_int(1, 254);
+    nothrow(function () use ($login, $nat) {
+        foreach (range(1, 8) as $n) {
+            RateLimiter::hit($login, $nat, 2);
+            RateLimiter::completed([$login], $nat, $login . '|user-' . $n);
+        }
+    }, 'eight people behind one address sign in under a limit of two');
+    RateLimiter::hit($login, $nat, 2);
+    RateLimiter::hit($login, $nat, 2);
+    throws(fn() => RateLimiter::hit($login, $nat, 2), 'too many requests', 'unfinished logins still reach the limit');
+
+    $login = 'unit-' . bin2hex(random_bytes(4));
+    $loop = function () use ($login, $nat) {
+        foreach (range(1, 30) as $n) {
+            RateLimiter::hit($login, $nat, 5);
+            RateLimiter::completed([$login], $nat, $login . '|one-user');
+        }
+    };
+    throws($loop, 'too many requests', 'one account signing in over and over is still throttled');
+    nothrow(fn() => RateLimiter::completed(['unit-none'], $nat, $login . '|x'), 'an empty bucket is left alone');
+}
