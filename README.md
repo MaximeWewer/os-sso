@@ -52,19 +52,19 @@ Other providers: [Entra ID, Okta, Google, Authentik](docs/oidc.md#providers) ·
 
 ## What it does
 
-| You want to                                                    | Use                                                                  |
-|----------------------------------------------------------------|----------------------------------------------------------------------|
-| Give guests portal access for 2 hours, contractors on weekdays | [Portal time by group](docs/services.md#time-and-access-hours)       |
-| Open a VPN tunnel after a browser login with MFA               | [OpenVPN web-auth](docs/openvpn.md)                                  |
-| Connect a headless VPN client                                  | [Device flow](docs/openvpn.md#clients-without-a-browser-device-flow) |
-| Call the OPNsense API from CI with a key that lives 15 minutes | [API access](docs/api.md)                                            |
-| Manage SSO servers from Ansible or Terraform                   | [Servers API](docs/api.md#manage-the-sso-servers)                    |
-| Disable an account the moment the IdP does                     | [SCIM](docs/scim.md)                                                 |
-| End open sessions when the IdP cannot push                     | [Revalidation](docs/security.md#revalidation-with-the-idp-oidc)      |
-| Grant `admins` for 15 minutes after a fresh MFA                | [Step-up elevation](docs/security.md#step-up-elevation)              |
-| Send logins and refusals to a SIEM                             | [Audit log](docs/diagnostics.md#audit-log)                           |
-| Hear about an expiring secret or an IdP outage                 | [Diagnostics](docs/diagnostics.md)                                   |
-| Run two firewalls                                              | [High availability](docs/high-availability.md)                       |
+| You want to                                                    | Use                                                                                                        |
+|----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| Give guests portal access for 2 hours, contractors on weekdays | [Portal time by group](docs/services.md#time-and-access-hours)                                             |
+| Open a VPN tunnel after a browser login with MFA               | [OpenVPN web-auth](docs/openvpn.md)                                                                        |
+| Connect a headless VPN client                                  | [Device flow](docs/openvpn.md#clients-without-a-browser-device-flow)                                       |
+| Call the OPNsense API from CI with a key that lives 15 minutes | [API access](docs/api.md)                                                                                  |
+| Manage SSO servers and VPN profiles from Ansible               | [Servers API](docs/api.md#manage-the-sso-servers), [profiles API](docs/api.md#manage-the-openvpn-profiles) |
+| Disable an account the moment the IdP does                     | [SCIM](docs/scim.md)                                                                                       |
+| End open sessions when the IdP cannot push                     | [Revalidation](docs/security.md#revalidation-with-the-idp-oidc)                                            |
+| Grant `admins` for 15 minutes after a fresh MFA                | [Step-up elevation](docs/security.md#step-up-elevation)                                                    |
+| Send logins and refusals to a SIEM                             | [Audit log](docs/diagnostics.md#audit-log)                                                                 |
+| Hear about an expiring secret or an IdP outage                 | [Diagnostics](docs/diagnostics.md)                                                                         |
+| Run two firewalls                                              | [High availability](docs/high-availability.md)                                                             |
 
 ## Screenshots
 

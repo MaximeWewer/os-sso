@@ -12,12 +12,12 @@
 
 ## Use
 
-|                                          |                                                                           |
-|------------------------------------------|---------------------------------------------------------------------------|
-| [WebGUI and captive portal](services.md) | Buttons, e-mail box, portal template, access hours, logout                |
-| [OpenVPN](openvpn.md)                    | Browser login, device flow, taking a server off SSO                       |
-| [API](api.md)                            | Short-lived API keys from your IdP or CI, with workflows; the servers API |
-| [SCIM 2.0](scim.md)                      | Accounts created and disabled by the IdP                                  |
+|                                          |                                                                                             |
+|------------------------------------------|---------------------------------------------------------------------------------------------|
+| [WebGUI and captive portal](services.md) | Buttons, e-mail box, portal template, access hours, logout                                  |
+| [OpenVPN](openvpn.md)                    | Browser login, device flow, taking a server off SSO                                         |
+| [API](api.md)                            | Short-lived API keys from your IdP or CI, with workflows; the servers and VPN profiles APIs |
+| [SCIM 2.0](scim.md)                      | Accounts created and disabled by the IdP                                                    |
 
 ## Run
 

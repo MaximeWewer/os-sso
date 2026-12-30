@@ -26,7 +26,7 @@ Ending access:
 
 API and automation:
   * A signed token traded for a short-lived OPNsense API key.
-  * An API to manage the SSO servers.
+  * An API to manage the SSO servers and the OpenVPN profiles.
 
 Operations:
   * Diagnostics page, dashboard widget and structured audit log.
