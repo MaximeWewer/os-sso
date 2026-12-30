@@ -509,14 +509,28 @@ fi
 # (a fresh authentication at the IdP), and the sweeper takes it back at the end.
 echo ">>> case 10e: step-up elevation"
 vm "php /home/vagrant/os-sso/test/vagrant/add_group.php elevated-ops" >/dev/null
-vm "php /home/vagrant/os-sso/test/vagrant/set_authserver.php $PROVIDER sso_default_groups=elevated-ops sso_elevated_groups=elevated-ops sso_elevation_minutes=5" >/dev/null
+vm "php /home/vagrant/os-sso/test/vagrant/add_group.php stepup-users page-system-sso-elevation" >/dev/null
+vm "php /home/vagrant/os-sso/test/vagrant/set_authserver.php $PROVIDER sso_default_groups=elevated-ops,stepup-users sso_elevated_groups=elevated-ops sso_elevation_minutes=5" >/dev/null
 vm "rm -f /var/db/os-sso/ratelimit/*.json" >/dev/null
 check "an ordinary login" 302 "$(login "$W/jar-el")"
 case "$(vm "php /home/vagrant/os-sso/test/vagrant/dump_user.php $IDP_USER")" in
     *elevated-ops*) ko "an ordinary login granted the elevated group" ;; *) ok "does not grant the elevated group" ;; esac
 case "$(curl -sk -o /dev/null -w '%{redirect_url}' "$GUI/api/sso/oidc/login?provider=$PROVIDER&stepup=1")" in
     *prompt=login*) ok "a step-up asks the IdP for a new authentication" ;; *) ko "the step-up request has no prompt=login" ;; esac
-check "a step-up login" 302 "$(login "$W/jar-el2" --start-url "$GUI/api/sso/oidc/login?provider=$PROVIDER&stepup=1")"
+# The button of the page itself: its own script, run on the API's own answer.
+STEPUP_URL="$GUI/api/sso/oidc/login?provider=$PROVIDER&stepup=1"
+if command -v node >/dev/null; then
+    check "the user opens the SSO Elevation page" 200 \
+        "$(curl -sk -b "$W/jar-el" -o "$W/elevation.html" -w '%{http_code}' "$GUI/ui/sso/elevation")"
+    curl -sk -b "$W/jar-el" "$GUI/api/sso/elevation/status" > "$W/elevation.json"
+    BUTTON=$(node lib/stepup_link.js "$W/elevation.html" "$W/elevation.json" "$PROVIDER")
+    case "$BUTTON" in
+        /api/sso/oidc/login\?*"&stepup=1"*) ok "its Step up button starts a step-up"; STEPUP_URL="$GUI$BUTTON" ;;
+        *) ko "the Step up button leads to '$BUTTON'" ;; esac
+else
+    echo "  SKIP the Step up button: node is not installed"
+fi
+check "a step-up login" 302 "$(login "$W/jar-el2" --start-url "$STEPUP_URL")"
 case "$(vm "php /home/vagrant/os-sso/test/vagrant/dump_user.php $IDP_USER")" in
     *elevated-ops*) ok "grants it" ;; *) ko "the step-up did not grant the elevated group" ;; esac
 case "$(vm "grep event=elevation_granted /var/log/audit/latest.log | tail -1")" in

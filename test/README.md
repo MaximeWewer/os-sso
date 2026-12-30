@@ -124,6 +124,8 @@ e2e/run-all.sh oidc saml          # some suites
 | `cp`         | VM      | Captive portal authorization and CORS                                                                                                                |
 | `vpn`        | VM      | OpenVPN hook, profiles, address and username checks, revocation                                                                                      |
 
+`oidc` needs `node` on the host to check the **Step up** button; without it, that check is skipped.
+
 `vpn-client` needs `openvpn` on the host and the [lab VPN server](vpn-client/README.md). It is
 reported as skipped when `openvpn` is missing.
 
