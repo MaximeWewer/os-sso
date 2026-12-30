@@ -3,8 +3,10 @@
 The OPNsense API only accepts its own keys. os-sso trades a token from your identity provider
 for a **key that lasts minutes**, so no long-lived key sits in a pipeline or on a laptop.
 
-```text
-IdP or CI ──signed token──▶ /api/sso/token/exchange ──key, 15 min──▶ OPNsense API
+```mermaid
+flowchart LR
+    A[IdP or CI] -->|signed token| B["/api/sso/token/exchange"]
+    B -->|key, 15 min| C[OPNsense API]
 ```
 
 | Who calls the API               | Token from                      | Example                                                                 |
