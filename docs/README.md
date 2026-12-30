@@ -13,4 +13,4 @@
 | [Diagnostics](diagnostics.md) | The URLs to register, live IdP tests, open sessions |
 | [Security model](security.md) | Sessions, account binding, groups, protocols, revocation |
 | [Threat model](threat-model.md) | Who is trusted, who attacks, what is left over, the settings that follow |
-| [Development](development.md) | Test lab, translations, release notes |
+| [Development](development.md) | Test lab, translations |
