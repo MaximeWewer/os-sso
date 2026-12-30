@@ -17,6 +17,8 @@ certificate still proves the device; the IdP login proves the person.
 
 3. Click **Apply**. It configures the instance for you.
 
+To do it from Ansible, see the [profiles API](api.md#manage-the-openvpn-profiles).
+
 ![OpenVPN web-auth profile](../assets/vpn_settings.png)
 
 The user first confirms that they started the connection, then signs in:
