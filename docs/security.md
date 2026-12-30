@@ -32,8 +32,8 @@ use the name your users open.
   asked for it. With the options on: authentication context and age.
 - **JWT**: source address of the proxy, signature, issuer, audience, expiry. With the options
   on: age and single use.
-- **All**: a disabled or expired local account is refused, and requests are rate limited by
-  address.
+- **All**: a disabled or expired local account is refused, and requests are [limited by
+  address](limits.md#request-limits).
 
 A token made for another purpose, such as a logout token, is refused as a login.
 

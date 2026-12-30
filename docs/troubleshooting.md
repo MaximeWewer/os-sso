@@ -31,6 +31,13 @@ whether the IdP answers, open [SSO Diagnostics](monitoring.md#sso-diagnostics).
 | `outside the portal access hours`                       | See [Portal time by group](captive-portal.md#limit-time-and-access-hours).                                               |
 | `no API rule of`                                        | No [API rule](api.md#set-it-up) matches the token's claims.                                                              |
 
+### Other causes
+
+| Symptom                                      | Do this                                                                                         |
+|----------------------------------------------|-------------------------------------------------------------------------------------------------|
+| `SSL certificate problem` in the general log | Import the IdP's CA. [How](configuration.md#if-your-idp-uses-an-internal-certificate-authority) |
+| Error 429, `rate_limited` in the audit log   | Too many unfinished or refused logins from one address. [Limits](limits.md#request-limits)      |
+
 ## A VPN connection is refused
 
 | Symptom                                                                | Cause                                                                                                                         |

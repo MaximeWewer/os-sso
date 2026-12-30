@@ -22,6 +22,17 @@ in.
 To remove a button and keep its login, tick **Hide login button** and give users the **Login
 (direct link)** shown in SSO Diagnostics. It suits bookmarks and IdP app launchers.
 
+To open a given page after the login, add its path to the link:
+
+```text
+https://fw.example.com/api/sso/oidc/login?provider=keycloak&url=/ui/core/dashboard
+```
+
+Someone already signed in goes straight to that page. Links to another site are ignored.
+
+The button shows the icon of the IdP, when it has one. The firewall fetches it and keeps it for
+a day.
+
 To refuse WebGUI logins through a server, leave `webgui` out of **Applies to**.
 
 ## Set up the e-mail box

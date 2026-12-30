@@ -9,6 +9,11 @@ forward-auth*. Every field has its own help in the form.
 Okta, and says what to set up at the IdP. Replace the `<placeholders>`: the form refuses to
 save them.
 
+## If your IdP uses an internal certificate authority
+
+The firewall checks the IdP's certificate and refuses an unknown one. Import your CA in
+**System ▸ Trust ▸ Authorities** first.
+
 ## Set these first
 
 | Option                       | Recommended                | Why                                                                                             |

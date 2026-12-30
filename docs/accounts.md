@@ -45,6 +45,9 @@ The page needs *System: Access: SSO account links*. Treat it like an administrat
 > A link names the server, not the IdP behind it. Never point an existing server at an
 > unrelated IdP: its users could inherit the links. Add a new server instead.
 
+If a server that accounts are linked to starts naming another IdP, the audit log shows
+`provider_issuer_changed`.
+
 ## Which groups a user gets
 
 | Group on the firewall | Filled by                                         |

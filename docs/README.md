@@ -39,12 +39,13 @@ refused? See [Troubleshooting](troubleshooting.md).
 
 ## Operate
 
-| Page                                      | What you find                                       |
-|-------------------------------------------|-----------------------------------------------------|
-| [Troubleshooting](troubleshooting.md)     | Why a login is refused, and the fix                 |
-| [Monitoring](monitoring.md)               | SSO Diagnostics, widget, expiry and outage warnings |
-| [Audit log](audit-log.md)                 | SIEM, alerts, every event                           |
-| [High availability](high-availability.md) | What to synchronize, what happens at a failover     |
+| Page                                           | What you find                                              |
+|------------------------------------------------|------------------------------------------------------------|
+| [Troubleshooting](troubleshooting.md)          | Why a login is refused, and the fix                        |
+| [Monitoring](monitoring.md)                    | SSO Diagnostics, widget, expiry and outage warnings        |
+| [Audit log](audit-log.md)                      | SIEM, alerts, every event                                  |
+| [Limits, timings and network flows](limits.md) | Request limits, scheduled job, what to open on the network |
+| [High availability](high-availability.md)      | What to synchronize, what happens at a failover            |
 
 ## Review the security
 

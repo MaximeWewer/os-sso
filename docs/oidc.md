@@ -93,6 +93,12 @@ ahead](monitoring.md#expiring-secrets-and-certificates).
 Not supported: RSA-PSS signatures (`PS256`, `PS384`, `PS512`) and encrypted tokens (JWE). Use
 `RS256` or an EC algorithm.
 
+### Replace the client private key
+
+The JWKS URL always serves the public half of the current key. Paste the new key, and give it a
+new **Client key ID** so the IdP can tell them apart. If the IdP keeps a copy of the old key,
+refresh it there.
+
 ## Hardening
 
 PKCE is on by default; leave it on. The rest is off, and depends on what your IdP supports:

@@ -37,6 +37,12 @@ Initialization Sequence Completed
 
 To manage profiles from Ansible, see [Automation](automation.md#openvpn-profiles).
 
+## What happens when you edit the instance
+
+Saving the instance in **VPN ▸ OpenVPN ▸ Instances** removes the SSO settings from it. os-sso
+puts them back right after. If the instance was restarted in between, it is restarted once
+more, so that it never accepts a client certificate alone.
+
 ## Who may use which tunnel
 
 | Setting                           | Where                  | Effect                                                                                                                |

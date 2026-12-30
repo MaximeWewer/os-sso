@@ -64,14 +64,14 @@ pkg add os-sso-devel-*-FreeBSD-14.pkg   # the matching file from the Releases pa
 
 ## Documentation
 
-| Topic                        | Pages                                                                                                                                                        |
-|------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Connect an identity provider | [Install](docs/install.md), [Configuration](docs/configuration.md), [OIDC](docs/oidc.md), [SAML](docs/saml.md), [JWT](docs/jwt.md)                           |
-| Choose where users sign in   | [WebGUI](docs/webgui.md), [Captive portal](docs/captive-portal.md), [OpenVPN](docs/openvpn.md)                                                               |
-| Manage accounts and rights   | [Accounts and groups](docs/accounts.md), [Step-up](docs/step-up.md), [Sessions](docs/sessions.md), [SCIM](docs/scim.md)                                      |
-| Automate                     | [API keys](docs/api.md), [Automation](docs/automation.md)                                                                                                    |
-| Operate                      | [Troubleshooting](docs/troubleshooting.md), [Monitoring](docs/monitoring.md), [Audit log](docs/audit-log.md), [High availability](docs/high-availability.md) |
-| Review the security          | [Security](docs/security.md), [Threat model](docs/threat-model.md)                                                                                           |
+| Topic                        | Pages                                                                                                                                                                                            |
+|------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Connect an identity provider | [Install](docs/install.md), [Configuration](docs/configuration.md), [OIDC](docs/oidc.md), [SAML](docs/saml.md), [JWT](docs/jwt.md)                                                               |
+| Choose where users sign in   | [WebGUI](docs/webgui.md), [Captive portal](docs/captive-portal.md), [OpenVPN](docs/openvpn.md)                                                                                                   |
+| Manage accounts and rights   | [Accounts and groups](docs/accounts.md), [Step-up](docs/step-up.md), [Sessions](docs/sessions.md), [SCIM](docs/scim.md)                                                                          |
+| Automate                     | [API keys](docs/api.md), [Automation](docs/automation.md)                                                                                                                                        |
+| Operate                      | [Troubleshooting](docs/troubleshooting.md), [Monitoring](docs/monitoring.md), [Audit log](docs/audit-log.md), [Limits and flows](docs/limits.md), [High availability](docs/high-availability.md) |
+| Review the security          | [Security](docs/security.md), [Threat model](docs/threat-model.md)                                                                                                                               |
 
 A login is refused? Start with [Troubleshooting](docs/troubleshooting.md).
 
