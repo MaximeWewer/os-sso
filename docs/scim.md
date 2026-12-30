@@ -7,11 +7,11 @@ there loses the firewall right away, open sessions included.
 
 1. On any server in **System ▸ Access ▸ Servers**, fill:
 
-   | Field | Value |
-   |---|---|
-   | Enable SCIM provisioning | on |
-   | SCIM bearer token | A long random value: `openssl rand -base64 32` |
-   | SCIM source IPs/CIDRs | The addresses your IdP connects from. Empty refuses everyone. |
+   | Field                    | Value                                                         |
+   |--------------------------|---------------------------------------------------------------|
+   | Enable SCIM provisioning | on                                                            |
+   | SCIM bearer token        | A long random value: `openssl rand -base64 32`                |
+   | SCIM source IPs/CIDRs    | The addresses your IdP connects from. Empty refuses everyone. |
 
    ![SCIM fields of a server](../assets/scim_settings.png)
 
@@ -30,12 +30,12 @@ there loses the firewall right away, open sessions included.
 
 ## What SCIM can and cannot do
 
-| Object | Can | Cannot |
-|---|---|---|
-| Accounts | Create, rename, disable, enable again what it disabled | Touch a privileged account, one with a local password, or one an administrator disabled |
-| Accounts, on `DELETE` | Disable | Remove: the user may own rules, certificates or keys |
-| Groups without privileges | Add and remove members | - |
-| Groups with privileges | - | Change members: use a [group mapping](configuration.md#groups) |
+| Object                    | Can                                                    | Cannot                                                                                  |
+|---------------------------|--------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| Accounts                  | Create, rename, disable, enable again what it disabled | Touch a privileged account, one with a local password, or one an administrator disabled |
+| Accounts, on `DELETE`     | Disable                                                | Remove: the user may own rules, certificates or keys                                    |
+| Groups without privileges | Add and remove members                                 | -                                                                                       |
+| Groups with privileges    | -                                                      | Change members: use a [group mapping](configuration.md#groups)                          |
 
 Each token only sees the accounts of its own server.
 
@@ -54,22 +54,22 @@ them:
 
 ## Error codes
 
-| Code | Cause |
-|---|---|
-| 401 on every call | Wrong token, or the source address is not allowed. See `scim_auth_refused` in the audit log |
-| 403 on one account or group | It is privileged, or has a local password |
-| 404 on a known account | It belongs to another server, or was created before SCIM recorded its owner. Provision it again with a `POST` |
-| 409 | The name or `externalId` is taken, or an administrator disabled the account |
-| 412 | The object changed since the IdP read it |
-| 429 | More than 600 requests a minute, or 20 wrong tokens. Wait for `Retry-After` |
+| Code                        | Cause                                                                                                         |
+|-----------------------------|---------------------------------------------------------------------------------------------------------------|
+| 401 on every call           | Wrong token, or the source address is not allowed. See `scim_auth_refused` in the audit log                   |
+| 403 on one account or group | It is privileged, or has a local password                                                                     |
+| 404 on a known account      | It belongs to another server, or was created before SCIM recorded its owner. Provision it again with a `POST` |
+| 409                         | The name or `externalId` is taken, or an administrator disabled the account                                   |
+| 412                         | The object changed since the IdP read it                                                                      |
+| 429                         | More than 600 requests a minute, or 20 wrong tokens. Wait for `Retry-After`                                   |
 
 ## Supported operations
 
-| Endpoint | Methods |
-|---|---|
-| `/Users` | GET, POST, PUT, PATCH, DELETE |
-| `/Groups` | GET, PATCH; POST, PUT, DELETE when groups may be created |
-| `/ServiceProviderConfig`, `/ResourceTypes`, `/Schemas` | GET |
+| Endpoint                                               | Methods                                                  |
+|--------------------------------------------------------|----------------------------------------------------------|
+| `/Users`                                               | GET, POST, PUT, PATCH, DELETE                            |
+| `/Groups`                                              | GET, PATCH; POST, PUT, DELETE when groups may be created |
+| `/ServiceProviderConfig`, `/ResourceTypes`, `/Schemas` | GET                                                      |
 
 Filters: `eq` on `userName`, `externalId`, `id`, `displayName`, `emails` and `active`, with
 `and`, `or` and parentheses. Pagination and ETags work. Bulk and sort do not.

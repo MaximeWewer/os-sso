@@ -18,14 +18,14 @@ else's account.
 
 At a first login, os-sso looks for an account by username or verified e-mail:
 
-| The account found is | Result |
-|---|---|
-| Created by os-sso, or has no usable local password | Bound |
-| Protected by a local password | Refused |
-| Privileged, and not created by os-sso | Refused |
-| Already bound to another user of this server | Refused |
-| Already used by another server | Refused with **Strict account binding**; always refused if privileged |
-| Not found | Created if **Automatic user creation** is on |
+| The account found is                               | Result                                                                |
+|----------------------------------------------------|-----------------------------------------------------------------------|
+| Created by os-sso, or has no usable local password | Bound                                                                 |
+| Protected by a local password                      | Refused                                                               |
+| Privileged, and not created by os-sso              | Refused                                                               |
+| Already bound to another user of this server       | Refused                                                               |
+| Already used by another server                     | Refused with **Strict account binding**; always refused if privileged |
+| Not found                                          | Created if **Automatic user creation** is on                          |
 
 *Privileged* means `root`, `admins`, and anyone whose privileges hand over the firewall: all
 pages, users and groups, authentication servers, configuration restore, firmware, shell,
@@ -70,10 +70,10 @@ They share their groups, so os-sso refuses both. SSO Diagnostics lists them. To 
 
 ## Groups
 
-| Group on the firewall | Filled by |
-|---|---|
-| Without privileges | An IdP group of the same name, a mapping, or SCIM |
-| With any privilege | Only a **Group mapping** or **Default groups** |
+| Group on the firewall | Filled by                                         |
+|-----------------------|---------------------------------------------------|
+| Without privileges    | An IdP group of the same name, a mapping, or SCIM |
+| With any privilege    | Only a **Group mapping** or **Default groups**    |
 
 **Strict group sync** removes a group once the IdP stops sending it. It never removes a group
 you assigned by hand, nor the last member of an administrator group. When several servers share
@@ -88,11 +88,11 @@ fresh MFA login.
 
 1. On the OIDC or SAML server, set:
 
-   | Field | Example |
-   |---|---|
-   | Elevated groups (step-up) | `admins` |
-   | Group mapping | `firewall-admins:admins` |
-   | Elevation time (minutes) | `15` |
+   | Field                          | Example                         |
+   |--------------------------------|---------------------------------|
+   | Elevated groups (step-up)      | `admins`                        |
+   | Group mapping                  | `firewall-admins:admins`        |
+   | Elevation time (minutes)       | `15`                            |
    | Step-up authentication context | The value your IdP uses for MFA |
 
 2. Give those users the privilege *System: Access: SSO elevation*, through a group they always
@@ -112,14 +112,14 @@ Good to know:
 
 ## Ending access
 
-| Trigger | When it acts |
-|---|---|
-| Logout at the IdP ([back- or front-channel](services.md#logout), SAML SLO) | At once |
-| [SCIM](scim.md) deactivation | At once |
-| **End** in SSO Diagnostics | At once |
-| **Maximum session lifetime** | Within 10 minutes |
-| Revalidation | At the interval you set |
-| **Deprovision on refused login** | At the user's next login attempt |
+| Trigger                                                                    | When it acts                     |
+|----------------------------------------------------------------------------|----------------------------------|
+| Logout at the IdP ([back- or front-channel](services.md#logout), SAML SLO) | At once                          |
+| [SCIM](scim.md) deactivation                                               | At once                          |
+| **End** in SSO Diagnostics                                                 | At once                          |
+| **Maximum session lifetime**                                               | Within 10 minutes                |
+| Revalidation                                                               | At the interval you set          |
+| **Deprovision on refused login**                                           | At the user's next login attempt |
 
 Privileged accounts and accounts with a local password are never disabled from outside, so that
 a mistake at the IdP cannot lock you out. Their sessions still end, and the audit log shows
@@ -130,19 +130,19 @@ a mistake at the IdP cannot lock you out. Their sessions still end, and the audi
 For an IdP that cannot reach the firewall. **Revalidate sessions every (minutes)** makes the
 firewall ask the IdP about each open session.
 
-| The IdP answers | The session |
-|---|---|
-| Still valid, required group still held | Continues |
-| Revoked, account disabled, or required group lost | Ends |
-| Nothing: down or unreachable | Continues. Logged as `revalidation_failed` |
+| The IdP answers                                   | The session                                |
+|---------------------------------------------------|--------------------------------------------|
+| Still valid, required group still held            | Continues                                  |
+| Revoked, account disabled, or required group lost | Ends                                       |
+| Nothing: down or unreachable                      | Continues. Logged as `revalidation_failed` |
 
 The IdP must issue a refresh token:
 
-| IdP | Add |
-|---|---|
-| Keycloak | Nothing |
-| Entra ID, Okta, Authentik | `offline_access` in **Scopes** |
-| Google | `access_type=offline` and `prompt=consent` in **Extra authorization parameters** |
+| IdP                       | Add                                                                              |
+|---------------------------|----------------------------------------------------------------------------------|
+| Keycloak                  | Nothing                                                                          |
+| Entra ID, Okta, Authentik | `offline_access` in **Scopes**                                                   |
+| Google                    | `access_type=offline` and `prompt=consent` in **Extra authorization parameters** |
 
 It runs every 10 minutes at most. Group changes are applied at the next login.
 
@@ -171,9 +171,9 @@ auth token keep their tunnel.
 
 ## Where secrets are
 
-| Secret | Where |
-|---|---|
+| Secret                                    | Where                                                                         |
+|-------------------------------------------|-------------------------------------------------------------------------------|
 | Client secrets, private keys, SCIM tokens | `config.xml`, in clear like other OPNsense credentials. Encrypt your backups. |
-| Refresh tokens | `/var/db/os-sso`, readable by root only, deleted with the session |
+| Refresh tokens                            | `/var/db/os-sso`, readable by root only, deleted with the session             |
 
 They are never written to the logs.

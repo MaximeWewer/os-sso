@@ -1,52 +1,36 @@
-Interactive Single Sign-On (SSO) and SCIM provisioning for OPNsense.
+Single sign-on (SSO) and SCIM provisioning for OPNsense.
 
-Adds OpenID Connect (OIDC), SAML 2.0 and JWT forward-auth as authentication
-types under System > Access > Servers. OPNsense acts as a pure Relying Party /
-Service Provider: MFA and passkeys live at the Identity Provider
-(Authentik, Keycloak, Entra ID, Zitadel, ...).
+Sign in to the WebGUI, the captive portal and OpenVPN with an identity provider
+(Keycloak, Authentik, Entra ID, Okta, Google, ...), over OpenID Connect or
+SAML 2.0. The WebGUI also accepts JWT forward-auth. Passwords, MFA and passkeys
+stay at the identity provider. The local password keeps working.
 
-Features:
-  * WebGUI login via an SSO button on the login page (OIDC, SAML and JWT).
-  * Captive Portal login via OIDC/SAML.
-  * OpenVPN login via the deferred web flow (WEB_AUTH / pending auth), or
-    with a device code (RFC 8628) for clients without a browser.
-  * Captive Portal session time and access hours per IdP group.
-  * JWT forward-auth: trust a signed JWT from a trusted upstream proxy,
-    gated to the proxy's source IP (verified signature, iss/aud/exp).
-  * OIDC client authentication without a shared secret if you need it:
-    client_secret_jwt, private_key_jwt (we serve the public JWKS) or mutual TLS.
-    The IdP's MFA context (acr) and re-authentication age (max_age) are checked
-    on the way back, not merely requested.
-  * OIDC hardening, each optional: pushed authorization requests (PAR),
-    signed request objects (JAR, by value or by reference), signed responses
-    (JARM), DPoP-bound codes and access tokens, requested claims. The response
-    issuer (RFC 9207) and token types (RFC 8725) are always checked.
-  * SAML: signed (and optionally encrypted) assertions, signed AuthnRequests,
-    metadata import and generation (optionally signed, for federations).
-  * Single Logout: back-channel and front-channel logout, SAML SLO, SCIM and
-    the diagnostics page end the WebGUI session, the portal client and the
-    VPN tunnel alike.
-  * IdP group -> OPNsense group mapping (privileges resolved by the ACL),
-    nested claims and Entra ID group-overage included; manual account links.
-  * Step-up elevation: sensitive groups granted only after a fresh MFA
-    login, and removed after a few minutes.
-  * OIDC session revalidation with the IdP's refresh token.
-  * Token exchange: a workload's signed JWT traded for a short-lived
-    OPNsense API key.
-  * Structured audit log, dashboard widget, presets for common IdPs.
-  * Warnings before a certificate or client secret expires.
-  * Each IdP probed every ten minutes, its outage and return logged.
-  * Account changes pushed to the HA backup as they happen.
-  * Unused SSO-created accounts disabled after N days without a login.
-  * One e-mail box routing each domain to its IdP (home realm discovery).
-  * API to manage the SSO servers (core has none for System > Access >
-    Servers), with secrets never read back.
-  * SCIM 2.0 provisioning: the IdP pushes account creations, updates and
-    deactivations, so a revoked user is disabled - and their open sessions
-    ended - when the directory says so, rather than at their next login
-    attempt. Bearer token plus source-address gated. It never touches a
-    privileged account or one owning a local password, and a SCIM delete
-    deactivates instead of removing. Groups the directory pushes can be
-    created on demand when allowed, always without privileges.
+Servers are added under System > Access > Servers.
 
-The local password path (+ native TOTP) stays active as break-glass.
+Sign-in:
+  * SSO buttons on the login page, or one e-mail box that picks the provider.
+  * Captive portal session time and access hours per group.
+  * OpenVPN login in the browser, or with a code for clients without one.
+  * JWT forward-auth behind oauth2-proxy, Authelia, Cloudflare Access, ...
+
+Accounts and rights:
+  * Identity provider groups mapped to OPNsense groups.
+  * SCIM 2.0: accounts created, updated and disabled by the directory.
+  * Step-up: sensitive groups for a few minutes, after a fresh MFA login.
+  * Accounts linked by hand, unused accounts disabled.
+
+Ending access:
+  * Logout, SCIM or an administrator ends the WebGUI session, the portal
+    access and the VPN tunnels.
+  * Sessions checked again with the identity provider (OIDC).
+
+API and automation:
+  * A signed token traded for a short-lived OPNsense API key.
+  * An API to manage the SSO servers.
+
+Operations:
+  * Diagnostics page, dashboard widget and structured audit log.
+  * Warnings for expiring secrets and unreachable identity providers.
+  * Account changes pushed to the high availability backup.
+
+Documentation: https://github.com/MaximeWewer/os-sso

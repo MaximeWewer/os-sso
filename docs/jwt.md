@@ -7,12 +7,12 @@ request: oauth2-proxy, Authelia, Authentik forward-auth, Cloudflare Access, Tele
 
 1. In **System ▸ Access ▸ Servers ▸ ＋**, choose **JWT forward-auth** and fill:
 
-   | Field | Value |
-   |---|---|
-   | Issuer (iss), Audience (aud) | As in the token. Both are checked. |
-   | JWKS URL | The proxy's or IdP's keys. A static public key also works, without rotation. |
-   | Trusted proxy IPs/CIDRs | The address that connects to the firewall |
-   | JWT header | `X-Auth-Request-Jwt` by default; `Authorization` also works |
+   | Field                        | Value                                                                        |
+   |------------------------------|------------------------------------------------------------------------------|
+   | Issuer (iss), Audience (aud) | As in the token. Both are checked.                                           |
+   | JWKS URL                     | The proxy's or IdP's keys. A static public key also works, without rotation. |
+   | Trusted proxy IPs/CIDRs      | The address that connects to the firewall                                    |
+   | JWT header                   | `X-Auth-Request-Jwt` by default; `Authorization` also works                  |
 
 2. Point the proxy at `https://<opnsense>/api/sso/jwt/login?provider=<name>`.
 
@@ -25,10 +25,10 @@ Accepted signatures: `RS256`, `ES256`, `EdDSA` and their longer variants. Not `P
 
 A JWT works for whoever holds it until it expires. Choose one:
 
-| Option | Use it when |
-|---|---|
+| Option                             | Use it when                                                                             |
+|------------------------------------|-----------------------------------------------------------------------------------------|
 | **Maximum token age** (e.g. `300`) | The proxy reuses one token for a whole session (oauth2-proxy), or for Kubernetes tokens |
-| **Single-use tokens** | Every login or CI job gets a new token (GitHub Actions, GitLab) |
+| **Single-use tokens**              | Every login or CI job gets a new token (GitHub Actions, GitLab)                         |
 
 Set one of them on any server that [trades tokens for API keys](api.md). SSO Diagnostics lists
 the servers that have neither.

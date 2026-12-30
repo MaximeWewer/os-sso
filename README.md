@@ -24,23 +24,23 @@ Download the package from [Releases](../../releases), then reload the WebGUI.
 
 1. In Keycloak, create a **confidential** client:
 
-   | Setting | Value |
-   |---|---|
-   | Client ID | `opnsense` |
-   | Valid redirect URI | `https://fw.example.com/api/sso/oidc/callback` |
-   | Mapper | *Group Membership*, claim name `groups`, *Full group path* off |
+   | Setting            | Value                                                          |
+   |--------------------|----------------------------------------------------------------|
+   | Client ID          | `opnsense`                                                     |
+   | Valid redirect URI | `https://fw.example.com/api/sso/oidc/callback`                 |
+   | Mapper             | *Group Membership*, claim name `groups`, *Full group path* off |
 
 2. In OPNsense, open **System ▸ Access ▸ Servers ▸ ＋** and choose the type **OpenID Connect**:
 
-   | Field | Value |
-   |---|---|
-   | Preset | Keycloak |
-   | Issuer URL | `https://kc.example.com/realms/corp` |
+   | Field                     | Value                                 |
+   |---------------------------|---------------------------------------|
+   | Preset                    | Keycloak                              |
+   | Issuer URL                | `https://kc.example.com/realms/corp`  |
    | Client ID / Client Secret | `opnsense` / the secret from Keycloak |
-   | Base URL | `https://fw.example.com` |
-   | Required groups | `firewall-admins` |
-   | Group mapping | `firewall-admins:admins` |
-   | Automatic user creation | on |
+   | Base URL                  | `https://fw.example.com`              |
+   | Required groups           | `firewall-admins`                     |
+   | Group mapping             | `firewall-admins:admins`              |
+   | Automatic user creation   | on                                    |
 
 3. Open **System ▸ Access ▸ SSO Diagnostics** and click **Test**.
 4. Log out and use the new button. **Keep a local administrator** in case SSO fails.
@@ -52,24 +52,24 @@ Other providers: [Entra ID, Okta, Google, Authentik](docs/oidc.md#providers) ·
 
 ## What it does
 
-| You want to | Use |
-|---|---|
-| Give guests portal access for 2 hours, contractors on weekdays | [Portal time by group](docs/services.md#time-and-access-hours) |
-| Open a VPN tunnel after a browser login with MFA | [OpenVPN web-auth](docs/openvpn.md) |
-| Connect a headless VPN client | [Device flow](docs/openvpn.md#clients-without-a-browser-device-flow) |
-| Call the OPNsense API from CI with a key that lives 15 minutes | [API access](docs/api.md) |
-| Manage SSO servers from Ansible or Terraform | [Servers API](docs/api.md#manage-the-sso-servers) |
-| Disable an account the moment the IdP does | [SCIM](docs/scim.md) |
-| End open sessions when the IdP cannot push | [Revalidation](docs/security.md#revalidation-with-the-idp-oidc) |
-| Grant `admins` for 15 minutes after a fresh MFA | [Step-up elevation](docs/security.md#step-up-elevation) |
-| Send logins and refusals to a SIEM | [Audit log](docs/diagnostics.md#audit-log) |
-| Hear about an expiring secret or an IdP outage | [Diagnostics](docs/diagnostics.md) |
-| Run two firewalls | [High availability](docs/high-availability.md) |
+| You want to                                                    | Use                                                                  |
+|----------------------------------------------------------------|----------------------------------------------------------------------|
+| Give guests portal access for 2 hours, contractors on weekdays | [Portal time by group](docs/services.md#time-and-access-hours)       |
+| Open a VPN tunnel after a browser login with MFA               | [OpenVPN web-auth](docs/openvpn.md)                                  |
+| Connect a headless VPN client                                  | [Device flow](docs/openvpn.md#clients-without-a-browser-device-flow) |
+| Call the OPNsense API from CI with a key that lives 15 minutes | [API access](docs/api.md)                                            |
+| Manage SSO servers from Ansible or Terraform                   | [Servers API](docs/api.md#manage-the-sso-servers)                    |
+| Disable an account the moment the IdP does                     | [SCIM](docs/scim.md)                                                 |
+| End open sessions when the IdP cannot push                     | [Revalidation](docs/security.md#revalidation-with-the-idp-oidc)      |
+| Grant `admins` for 15 minutes after a fresh MFA                | [Step-up elevation](docs/security.md#step-up-elevation)              |
+| Send logins and refusals to a SIEM                             | [Audit log](docs/diagnostics.md#audit-log)                           |
+| Hear about an expiring secret or an IdP outage                 | [Diagnostics](docs/diagnostics.md)                                   |
+| Run two firewalls                                              | [High availability](docs/high-availability.md)                       |
 
 ## Screenshots
 
-| Server form | OpenVPN profile |
-|---|---|
+| Server form                                                       | OpenVPN profile                                      |
+|-------------------------------------------------------------------|------------------------------------------------------|
 | ![Server form with the Keycloak preset](assets/server_config.png) | ![OpenVPN web-auth profile](assets/vpn_settings.png) |
 
 ![SSO Diagnostics: URLs to register, policy, open sessions](assets/sso_diagnostics.png)

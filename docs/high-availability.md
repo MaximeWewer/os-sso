@@ -7,13 +7,13 @@
    profile. Register that name at the IdP.
 3. On the primary, in **System ▸ High Availability ▸ Settings**, select:
 
-   | Item | Needed for |
-   |---|---|
-   | **Single Sign-On** | OpenVPN web-auth profiles |
-   | **Authentication Servers** | The OIDC, SAML and JWT servers |
-   | **OpenVPN** | The instances. Always together with *Single Sign-On* |
-   | **Users and Groups** | SSO accounts, group membership, SCIM |
-   | **Certificates and Authorities** | Servers that use certificates from the trust store |
+   | Item                             | Needed for                                           |
+   |----------------------------------|------------------------------------------------------|
+   | **Single Sign-On**               | OpenVPN web-auth profiles                            |
+   | **Authentication Servers**       | The OIDC, SAML and JWT servers                       |
+   | **OpenVPN**                      | The instances. Always together with *Single Sign-On* |
+   | **Users and Groups**             | SSO accounts, group membership, SCIM                 |
+   | **Certificates and Authorities** | Servers that use certificates from the trust store   |
 
 4. Run **System ▸ High Availability ▸ Status ▸ Synchronize and reconfigure all**. Repeat after
    each change, or schedule the *HA update and reconfigure backup* cron job.

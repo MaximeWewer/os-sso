@@ -1,21 +1,19 @@
-# Teleport lab (kind)
+# Teleport lab
 
-Teleport Community 19 on a one-node kind cluster, in front of the lab firewall in two
-ways:
+Teleport Community 19 on a one-node kind cluster, in front of the lab firewall:
 
-- **WebGUI** - Teleport App Access proxies `https://192.168.60.10` and signs every
-  request with `Teleport-Jwt-Assertion` (ES256); os-sso's JWT forward-auth provider
-  verifies it. Teleport roles arrive in the `roles` claim.
-- **API** - a Machine ID bot (`tbot`) gets a JWT-SVID from Workload Identity (RS256) and
-  trades it at `/api/sso/token/exchange` for a short-lived OPNsense API key.
+| Path   | How it works                                                                                                                                 |
+|--------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| WebGUI | Teleport proxies `https://192.168.60.10` and signs each request in `Teleport-Jwt-Assertion`. The JWT server `teleport` checks it.            |
+| API    | A bot (`tbot`) gets a signed token from Workload Identity and trades it for a short-lived API key. The JWT server `teleport-bots` checks it. |
 
-Names: `teleport.192.168.60.1.nip.io:3443`, apps under it. nip.io resolves to the IP it
-carries, for the host and kind alike; `*.localhost` will not do, as curl (and so PHP)
-never resolves it past the loopback. The firewall's Unbound refuses private answers
-from public DNS, so it needs a host override (`teleport` / `192.168.60.1.nip.io` ->
-`192.168.60.1`).
+Teleport answers on `teleport.192.168.60.1.nip.io:3443`, a name that resolves to the host. On the
+firewall, add an Unbound host override for it, to `192.168.60.1`: Unbound drops private addresses
+sent by public DNS.
 
-## Up
+## Start it
+
+From `test/teleport/`, with the lab CA of the [main lab](../README.md#first-time-setup):
 
 ```sh
 # certificate from the lab CA, for the proxy and every app
@@ -52,8 +50,8 @@ tbot start workload-identity-jwt --proxy-server=teleport.192.168.60.1.nip.io:344
     --name-selector=opnsense-backup --audience=opnsense-api --oneshot
 ```
 
-To reach the API *through* Teleport as well (no route from the job to the firewall),
-run tbot with an application tunnel next to the JWT-SVID (the bot's role allows the app):
+If the job has no route to the firewall, reach the API through Teleport too, with an application
+tunnel:
 
 ```yaml
 version: v2
@@ -80,18 +78,31 @@ curl -s -u "$KEY:$SECRET" $T/api/core/firmware/status
 
 ## Firewall side
 
-- WebGUI alternate hostname `opnsense.teleport.192.168.60.1.nip.io`.
-- JWT server `teleport`: issuer `teleport-lab`, audience `https://192.168.60.10`, trusted
-  proxy `192.168.60.1`, header `Teleport-Jwt-Assertion`, JWKS
-  `https://teleport.192.168.60.1.nip.io:3443/.well-known/jwks.json`, ES256, username claim
-  `username`, groups claim `roles`, group map `opnsense-admins:admins`.
-- JWT server `teleport-bots`: issuer `https://teleport.192.168.60.1.nip.io:3443/workload-identity`,
-  audience `opnsense-api`, JWKS `…/workload-identity/jwt-jwks.json`, RS256, API token
-  exchange on, rules `sub=spiffe://teleport-lab/ci/* => ci-backup`, no trusted proxies.
+Add `opnsense.teleport.192.168.60.1.nip.io` to the alternate host names of the WebGUI, then two
+JWT servers:
 
-Open the WebGUI through Teleport straight at the SSO login:
-`https://teleport.192.168.60.1.nip.io:3443/web/launch/opnsense.teleport.192.168.60.1.nip.io/teleport-lab/opnsense.teleport.192.168.60.1.nip.io?path=%2Fapi%2Fsso%2Fjwt%2Flogin%3Fprovider%3Dteleport`
+| Field              | `teleport`                                                        | `teleport-bots`                                                             |
+|--------------------|-------------------------------------------------------------------|-----------------------------------------------------------------------------|
+| Issuer             | `teleport-lab`                                                    | `https://teleport.192.168.60.1.nip.io:3443/workload-identity`               |
+| Audience           | `https://192.168.60.10`                                           | `opnsense-api`                                                              |
+| JWKS URL           | `https://teleport.192.168.60.1.nip.io:3443/.well-known/jwks.json` | `https://teleport.192.168.60.1.nip.io:3443/workload-identity/jwt-jwks.json` |
+| Algorithm          | `ES256`                                                           | `RS256`                                                                     |
+| Trusted proxies    | `192.168.60.1`                                                    | None                                                                        |
+| Header             | `Teleport-Jwt-Assertion`                                          | -                                                                           |
+| Username claim     | `username`                                                        | -                                                                           |
+| Groups claim       | `roles`                                                           | -                                                                           |
+| Group mapping      | `opnsense-admins:admins`                                          | -                                                                           |
+| API token exchange | Off                                                               | On                                                                          |
+| API rules          | -                                                                 | `sub=spiffe://teleport-lab/ci/* => ci-backup`                               |
 
-## Down
+Open the WebGUI through Teleport, straight at the SSO login:
 
-`kind delete cluster --name teleport-lab`
+```text
+https://teleport.192.168.60.1.nip.io:3443/web/launch/opnsense.teleport.192.168.60.1.nip.io/teleport-lab/opnsense.teleport.192.168.60.1.nip.io?path=%2Fapi%2Fsso%2Fjwt%2Flogin%3Fprovider%3Dteleport
+```
+
+## Stop it
+
+```sh
+kind delete cluster --name teleport-lab
+```

@@ -7,12 +7,12 @@ for a **key that lasts minutes**, so no long-lived key sits in a pipeline or on 
 IdP or CI ──signed token──▶ /api/sso/token/exchange ──key, 15 min──▶ OPNsense API
 ```
 
-| Who calls the API | Token from | Example |
-|---|---|---|
-| A script or cron job | Keycloak service account (OIDC) | [Nightly backup](#workflow-nightly-configuration-backup) |
-| A person on the command line | Keycloak device login, with MFA | [Block an address](#workflow-block-an-address-from-the-command-line) |
-| A CI pipeline | GitHub Actions, GitLab | [Blocklist from Git](#workflow-publish-a-blocklist-from-github-actions) |
-| A person behind an access proxy | Teleport, oauth2-proxy | [Through a proxy](#through-an-access-proxy) |
+| Who calls the API               | Token from                      | Example                                                                 |
+|---------------------------------|---------------------------------|-------------------------------------------------------------------------|
+| A script or cron job            | Keycloak service account (OIDC) | [Nightly backup](#workflow-nightly-configuration-backup)                |
+| A person on the command line    | Keycloak device login, with MFA | [Block an address](#workflow-block-an-address-from-the-command-line)    |
+| A CI pipeline                   | GitHub Actions, GitLab          | [Blocklist from Git](#workflow-publish-a-blocklist-from-github-actions) |
+| A person behind an access proxy | Teleport, oauth2-proxy          | [Through a proxy](#through-an-access-proxy)                             |
 
 **With SAML?** A SAML assertion cannot be traded for a key. If your IdP also speaks OIDC
 (Keycloak, Authentik, Entra ID, Okta do), keep SAML for the WebGUI and add an OIDC client there
@@ -24,25 +24,25 @@ Users**: it gets the privileges of the groups SSO gave them.
 **1. Create the accounts** in **System ▸ Access ▸ Users**, one per use. Put each in a group
 that holds only the privileges it needs. The key can do what the account can do.
 
-| Account | Privilege |
-|---|---|
-| `fw-backup` | *Diagnostics: Configuration History* |
+| Account                 | Privilege                            |
+|-------------------------|--------------------------------------|
+| `fw-backup`             | *Diagnostics: Configuration History* |
 | `fw-blocklist`, `alice` | *Diagnostics: PF Table IP addresses* |
 
 **2. Add a server** in **System ▸ Access ▸ Servers**. The type is **JWT forward-auth**, even
 when the tokens come from an OIDC provider:
 
-| Field | Value |
-|---|---|
-| Descriptive name | `automation` |
-| Issuer (iss) | `https://kc.example.com/realms/corp` |
-| Audience (aud) | `opnsense-api` |
-| JWKS URL | `https://kc.example.com/realms/corp/protocol/openid-connect/certs` |
-| Maximum token age (s) | `300` |
-| Hide login button | on |
-| API token exchange | on |
-| API rules | see below |
-| API key lifetime (minutes) | `15` (the default; at most `1440`) |
+| Field                      | Value                                                              |
+|----------------------------|--------------------------------------------------------------------|
+| Descriptive name           | `automation`                                                       |
+| Issuer (iss)               | `https://kc.example.com/realms/corp`                               |
+| Audience (aud)             | `opnsense-api`                                                     |
+| JWKS URL                   | `https://kc.example.com/realms/corp/protocol/openid-connect/certs` |
+| Maximum token age (s)      | `300`                                                              |
+| Hide login button          | on                                                                 |
+| API token exchange         | on                                                                 |
+| API rules                  | see below                                                          |
+| API key lifetime (minutes) | `15` (the default; at most `1440`)                                 |
 
 Leave **Trusted proxy IPs/CIDRs** empty: only the WebGUI login needs it.
 
@@ -61,10 +61,10 @@ azp=fw-backup-job => fw-backup; azp=fw-cli & preferred_username=alice => alice
 `<client>`-dedicated ▸ Add mapper ▸ By configuration ▸ Audience**, with *Included Custom
 Audience* = `opnsense-api`.
 
-| Client | Type | Turn on |
-|---|---|---|
-| `fw-backup-job` | Confidential | *Service accounts roles* only |
-| `fw-cli` | Public | *OAuth 2.0 Device Authorization Grant* only |
+| Client          | Type         | Turn on                                     |
+|-----------------|--------------|---------------------------------------------|
+| `fw-backup-job` | Confidential | *Service accounts roles* only               |
+| `fw-cli`        | Public       | *OAuth 2.0 Device Authorization Grant* only |
 
 ## Workflow: nightly configuration backup
 
@@ -136,14 +136,14 @@ GitHub.
 
 Add a second server for GitHub, named `github`:
 
-| Field | Value |
-|---|---|
-| Issuer (iss) | `https://token.actions.githubusercontent.com` |
-| Audience (aud) | `opnsense-api` |
-| JWKS URL | `https://token.actions.githubusercontent.com/.well-known/jwks` |
-| Single-use tokens | on |
-| API token exchange | on |
-| API rules | `repository=acme/infra & ref=refs/heads/main => fw-blocklist` |
+| Field              | Value                                                          |
+|--------------------|----------------------------------------------------------------|
+| Issuer (iss)       | `https://token.actions.githubusercontent.com`                  |
+| Audience (aud)     | `opnsense-api`                                                 |
+| JWKS URL           | `https://token.actions.githubusercontent.com/.well-known/jwks` |
+| Single-use tokens  | on                                                             |
+| API token exchange | on                                                             |
+| API rules          | `repository=acme/infra & ref=refs/heads/main => fw-blocklist`  |
 
 ```yaml
 # .github/workflows/blocklist.yml
@@ -182,10 +182,10 @@ any branch of any of your repositories in.
 
 **Other platforms** work the same way:
 
-| Platform | Issuer | JWKS URL | Claims for the rule |
-|---|---|---|---|
-| GitLab.com | `https://gitlab.com` | `https://gitlab.com/oauth/discovery/keys` | `project_path`, `ref` |
-| Kubernetes | Your cluster's issuer | Its JWKS, reachable over HTTPS | `sub=system:serviceaccount:<namespace>:<name>` |
+| Platform   | Issuer                | JWKS URL                                  | Claims for the rule                            |
+|------------|-----------------------|-------------------------------------------|------------------------------------------------|
+| GitLab.com | `https://gitlab.com`  | `https://gitlab.com/oauth/discovery/keys` | `project_path`, `ref`                          |
+| Kubernetes | Your cluster's issuer | Its JWKS, reachable over HTTPS            | `sub=system:serviceaccount:<namespace>:<name>` |
 
 A Kubernetes token is reused for its whole life: set **Maximum token age**, not **Single-use
 tokens**.
@@ -209,11 +209,11 @@ curl -s -X POST -d provider=teleport http://127.0.0.1:18443/api/sso/token/exchan
 {"api_key": "...", "api_secret": "...", "username": "fw-backup", "expires_in": 900, "token_type": "opnsense-api-key"}
 ```
 
-| Status | Meaning |
-|---|---|
-| 200 | Use `api_key` as user and `api_secret` as password |
-| 400 `invalid_grant` | Refused. The reason is in the audit log only |
-| 429 | More than 30 requests in a minute from this address |
+| Status              | Meaning                                             |
+|---------------------|-----------------------------------------------------|
+| 200                 | Use `api_key` as user and `api_secret` as password  |
+| 400 `invalid_grant` | Refused. The reason is in the audit log only        |
+| 429                 | More than 30 requests in a minute from this address |
 
 ```text
 os-sso: event=api_key_issued user=fw-backup provider=automation subject=3a6f3aab-... minutes=15 ip=192.0.2.10
@@ -231,14 +231,14 @@ Ansible or Terraform. The API user needs the privilege *System: Access: SSO serv
 
 > Whoever holds that privilege can make anyone an administrator. Treat its key like root's.
 
-| Call | Does |
-|---|---|
-| `GET /api/sso/servers/search` | List the servers |
+| Call                                 | Does                                       |
+|--------------------------------------|--------------------------------------------|
+| `GET /api/sso/servers/search`        | List the servers                           |
 | `GET /api/sso/servers/schema/{type}` | List the fields of `oidc`, `saml` or `jwt` |
-| `GET /api/sso/servers/get/{name}` | Read one |
-| `POST /api/sso/servers/add` | Create one |
-| `POST /api/sso/servers/set/{name}` | Change the fields you send |
-| `POST /api/sso/servers/del/{name}` | Delete one |
+| `GET /api/sso/servers/get/{name}`    | Read one                                   |
+| `POST /api/sso/servers/add`          | Create one                                 |
+| `POST /api/sso/servers/set/{name}`   | Change the fields you send                 |
+| `POST /api/sso/servers/del/{name}`   | Delete one                                 |
 
 ```sh
 curl -u "$KEY:$SECRET" -H 'Content-Type: application/json' \

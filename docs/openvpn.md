@@ -9,11 +9,11 @@ certificate still proves the device; the IdP login proves the person.
    required and leave **Authentication** empty.
 2. In **System ▸ Access ▸ SSO VPN web-auth**, add a profile:
 
-   | Field | Value |
-   |---|---|
-   | Protocol, Authentication server | Your OIDC or SAML server |
-   | OpenVPN server instances | The server from step 1 |
-   | Firewall host[:port] | The name the user's browser opens, e.g. `vpn.example.com` |
+   | Field                           | Value                                                     |
+   |---------------------------------|-----------------------------------------------------------|
+   | Protocol, Authentication server | Your OIDC or SAML server                                  |
+   | OpenVPN server instances        | The server from step 1                                    |
+   | Firewall host[:port]            | The name the user's browser opens, e.g. `vpn.example.com` |
 
 3. Click **Apply**. It configures the instance for you.
 
@@ -35,10 +35,10 @@ IPv4 for both or IPv6 for both.
 
 ## Who may use which tunnel
 
-| Setting | Where | Effect |
-|---|---|---|
+| Setting                           | Where                  | Effect                                                                                                                |
+|-----------------------------------|------------------------|-----------------------------------------------------------------------------------------------------------------------|
 | **Require the username to match** | Profile, on by default | The name sent by the client must be the account that signs in. OpenVPN uses that name for client overrides and rules. |
-| **Strict User/CN Matching** | OpenVPN instance | The certificate must belong to that account too. Without it, anyone who can sign in may use anyone's certificate. |
+| **Strict User/CN Matching**       | OpenVPN instance       | The certificate must belong to that account too. Without it, anyone who can sign in may use anyone's certificate.     |
 
 ## Avoid a new login at each renegotiation
 

@@ -43,12 +43,12 @@ core's logout privilege, or *All pages*, have it already. Add it to groups you c
 
 Install the new package with `pkg add -f`. Settings are kept. If you come from an old version:
 
-| From | Do this |
-|---|---|
-| 2026.12.1 or older | Groups granted with **Strict group sync** off were not recorded as SSO grants. Review them once by hand. |
-| 2026.11.2 or older | Read the system log after the upgrade. It names the SSO-created accounts that have a local password: check who they belong to. |
+| From               | Do this                                                                                                                                                                                                       |
+|--------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 2026.12.1 or older | Groups granted with **Strict group sync** off were not recorded as SSO grants. Review them once by hand.                                                                                                      |
+| 2026.11.2 or older | Read the system log after the upgrade. It names the SSO-created accounts that have a local password: check who they belong to.                                                                                |
 | 2026.11.1 or older | Check SSO Diagnostics for accounts that share a uid ([advisory](https://github.com/MaximeWewer/os-sso/security/advisories/GHSA-wvvw-f723-h7ph)). [How to separate them](security.md#two-accounts-on-one-uid). |
-| 2026.10.2 or older | Register `https://<opnsense>/api/sso/oidc/loggedout` at the IdP as post-logout redirect, instead of `https://<opnsense>/`. |
+| 2026.10.2 or older | Register `https://<opnsense>/api/sso/oidc/loggedout` at the IdP as post-logout redirect, instead of `https://<opnsense>/`.                                                                                    |
 
 ## Firmware upgrades and removal
 

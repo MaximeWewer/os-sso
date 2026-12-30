@@ -47,12 +47,12 @@ so users do not type it twice. The box only picks the IdP; that IdP still decide
 guests:2h, contractors:8h@08:00-19:00/mon-fri, night:10h@22:00-07:00, *:1d
 ```
 
-| Part | Format |
-|---|---|
-| Group | IdP group name, or `*` for everyone |
-| Duration | `30m`, `2h`, `1d`. A bare number is minutes |
+| Part              | Format                                               |
+|-------------------|------------------------------------------------------|
+| Group             | IdP group name, or `*` for everyone                  |
+| Duration          | `30m`, `2h`, `1d`. A bare number is minutes          |
 | Window (optional) | `@HH:MM-HH:MM`, firewall time. It can cross midnight |
-| Days (optional) | `/mon-fri` or `/sat,sun` |
+| Days (optional)   | `/mon-fri` or `/sat,sun`                             |
 
 Outside the window the login is refused, and a session never runs past its end.
 
@@ -66,11 +66,11 @@ shorter one wins. With neither, the zone's own timeouts apply.
 
 To let the IdP end firewall sessions:
 
-| IdP | Use |
-|---|---|
-| Keycloak, Authentik, Okta... | **Back-channel logout** URL. The IdP calls the firewall, so it must reach it. |
-| Entra ID | **Front-channel logout** URL. The IdP must send `sid`. |
-| SAML | **Single Logout** URL |
-| None of these | [Revalidation](security.md#revalidation-with-the-idp-oidc) or a session lifetime |
+| IdP                          | Use                                                                              |
+|------------------------------|----------------------------------------------------------------------------------|
+| Keycloak, Authentik, Okta... | **Back-channel logout** URL. The IdP calls the firewall, so it must reach it.    |
+| Entra ID                     | **Front-channel logout** URL. The IdP must send `sid`.                           |
+| SAML                         | **Single Logout** URL                                                            |
+| None of these                | [Revalidation](security.md#revalidation-with-the-idp-oidc) or a session lifetime |
 
 A logout ends the WebGUI session, the portal access and the VPN tunnels opened by that login.
